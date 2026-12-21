@@ -68,7 +68,7 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
               const canConfirm = r.status === "expected" && !masked && r.accountId !== null && mine.has(r.accountId);
               const canReopen = r.reopenable === true && !masked && r.accountId !== null && mine.has(r.accountId);
               return (
-                <li key={r.id + (l.amount !== r.amount ? "s" : "")} className="grid gap-2 border-t border-line py-3 first:border-t-0 sm:flex sm:items-center sm:gap-3">
+                <li key={r.id + (l.amount !== r.amount ? "s" : "")} className="grid gap-2 border-t border-line py-2 first:border-t-0 sm:flex sm:items-center sm:gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{label}</div>
                     <div className="truncate text-xs text-muted">

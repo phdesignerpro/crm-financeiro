@@ -24,7 +24,7 @@ export default async function Contas() {
         {accounts.length === 0 ? <p className="text-muted">Nenhuma conta ainda. Cadastre a primeira abaixo.</p> : (
           <ul className="grid">
             {accounts.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
+              <li key={a.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
                 <div className="av" style={{ background: a.ownerId === ctx.userId ? "var(--ma)" : "var(--mb)" }}>{owner(a.ownerId)[0]}</div>
                 <div className="flex-1"><div className="font-semibold">{a.name}</div><div className="text-xs text-muted">{KIND[a.kind]} · {a.ownerId === ctx.userId ? "sua" : owner(a.ownerId)}</div></div>
                 <div className={`font-bold ${a.balance !== null && a.balance < 0 ? "text-bad" : ""}`}>{a.balance === null ? "—" : formatBRL(a.balance)}</div>

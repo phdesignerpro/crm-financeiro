@@ -90,7 +90,7 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
         </div>
         <ul className="grid">
           {sel.rows.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
+            <li key={r.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
               <div className="min-w-0 flex-1"><div className="truncate font-semibold">{r.description}{r.installmentNumber ? ` (${r.installmentNumber}/${d.plans.find((p) => p.id === r.planId)?.count ?? "?"})` : ""}</div>
                 <div className="text-xs text-muted">{formatDate(r.purchaseDate ?? r.occurredOn)} · {r.scope === "family" ? "Família" : "Pessoal"}{r.occurredOn > today ? " · Previsto" : ""}</div></div>
               <div className="font-bold">{formatBRL(r.amount)}</div>

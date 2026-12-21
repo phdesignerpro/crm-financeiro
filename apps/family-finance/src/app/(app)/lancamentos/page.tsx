@@ -145,7 +145,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
             <Row key={l.row.id + (l.amount !== l.row.amount ? "s" : "")} l={l} me={ctx.userId} nm={nm} catName={catName} accName={accName} />
           ))}
           {(filter === "all" || filter === "out") && !filtered && outside.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
+            <li key={t.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
               <div className="av" style={{ background: "var(--surface2)", color: "var(--muted)", border: "1px solid var(--line)" }}>⇄</div>
               <div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.kind === "own" ? "Transferência entre contas" : t.kind === "card_payment" ? "Pagamento de fatura" : t.kind === "reimbursement" ? "Reembolso" : "Acerto de contas"}{t.note ? ` · ${t.note}` : ""}</div>
                 <div className="text-xs text-muted">{formatDate(t.occurredOn)} · {nm(t.fromMember)} → {nm(t.toMember)}</div></div>
@@ -193,13 +193,13 @@ function Row({ l, me, nm, catName, accName }: {
   const title = l.masked ? `Gasto pessoal de ${nm(r.beneficiary)}` : (r.description ?? "—");
   const cat = l.masked ? "Privado" : r.categoryId ? (catName.get(r.categoryId) ?? "Sem categoria") : "Sem categoria";
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-3 first:border-t-0 sm:flex-nowrap">
+    <li className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-t border-line py-2 first:border-t-0 sm:flex-nowrap">
       {canDelete && !l.masked ? <input type="checkbox" name="ids" value={r.id} form="bulk-cat" className="size-4 shrink-0" aria-label={`Marcar ${title}`} /> : <span className="size-4 shrink-0" aria-hidden />}
       <div className="av" style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? "F" : nm(r.beneficiary)[0]}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{title}</div>
         <div className="truncate text-xs text-muted">{formatDate(r.purchaseDate ?? r.occurredOn)} · {cat}{!l.masked && (r.accountId || r.cardId) ? ` · ${accName.get((r.accountId ?? r.cardId)!) ?? (r.cardId ? "cartão de outro membro" : "conta de outro membro")}` : ""}{!l.masked && !income && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
-        <div className="mt-1 flex flex-wrap gap-1.5">
+        <div className="mt-0.5 flex flex-wrap gap-1">
           <span className="chip">{fam ? "Família" : "Pessoal"}</span>
           {future && <span className="chip">Previsto</span>}
           {expectedBucket && <Link href={`/renda?m=${r.occurredOn.slice(0, 7)}`} className="chip" style={expectedBucket === "overdue" ? { color: "var(--bad)", borderColor: "var(--bad)" } : undefined}>{expectedBucket === "overdue" ? "Atrasado" : "A receber"}</Link>}

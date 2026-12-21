@@ -54,7 +54,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
     const title = a.name ?? `${a.class === "debt" ? "Dívida" : "Item"} de ${who.get(a.ownerId) ?? "membro"}`;
     const hist = valuesBy.get(a.id) ?? [];
     return (
-      <li key={a.id} className="grid gap-2 border-t border-line py-3 first:border-t-0">
+      <li key={a.id} className="grid gap-2 border-t border-line py-2 first:border-t-0">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold">{title}</div>

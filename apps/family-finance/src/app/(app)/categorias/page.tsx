@@ -19,7 +19,7 @@ export default async function Categorias() {
           {tops.map((t) => {
             const kids = all.filter((c) => c.parentId === t.id);
             return (
-              <li key={t.id} className="grid gap-2 border-t border-line py-3 first:border-t-0">
+              <li key={t.id} className="grid gap-2 border-t border-line py-2 first:border-t-0">
                 <details>
                   <summary className="flex cursor-pointer items-center gap-2"><b className="flex-1">{t.name}</b>{kids.length > 0 && <span className="text-xs text-muted">{kids.length} subcategoria(s)</span>}</summary>
                   <div className="mt-3"><CategoryTools id={t.id} name={t.name} kind={kind} canAddSub mergeTargets={kids.length > 0 ? [] : targets(t.id)} /></div>
