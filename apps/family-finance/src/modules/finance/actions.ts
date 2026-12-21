@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { DEFAULT_CARD_COLOR, HEX } from "@/domain/card-colors";
 import { groupInvoices } from "@/domain/cards";
 import { splitEqual } from "@/domain/consolidation";
 import { monthsUntilYearEnd } from "@/domain/income";
@@ -232,7 +233,7 @@ export async function createCard(_: FormState, fd: FormData): Promise<FormState>
   const p = z.object({
     name: z.string().trim().min(1, "Dê um nome ao cartão.").max(60),
     limit: z.string(), closing: z.coerce.number().int().min(1).max(31), due: z.coerce.number().int().min(1).max(31),
-    openingUsed: z.string().default("0"),
+    openingUsed: z.string().default("0"), color: z.string().regex(HEX).default(DEFAULT_CARD_COLOR),
   }).safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: "Confira o nome e os dias de fechamento e vencimento (1 a 31)." };
   const limit = parseBRL(p.data.limit), used = parseBRL(p.data.openingUsed || "0");
@@ -240,12 +241,23 @@ export async function createCard(_: FormState, fd: FormData): Promise<FormState>
   if (used === null || used < 0) return { error: "Valor em aberto inválido." };
   const ctx = await getContext();
   const supabase = await createClient();
-  const { error } = await supabase.rpc("create_card", {
+  const { data: cid, error } = await supabase.rpc("create_card", {
     p_household: ctx.household.id, p_name: p.data.name, p_limit: limit, p_closing: p.data.closing, p_due: p.data.due, p_opening_used: used,
   });
   if (error) return { error: "Não foi possível criar o cartão." };
+  if (cid) await supabase.rpc("set_card_color", { p_card: cid, p_color: p.data.color });
   revalidatePath("/cartoes");
   return { ok: "Cartão criado." };
+}
+
+export async function setCardColor(cardId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const color = String(fd.get("color") ?? "");
+  if (!HEX.test(color) || !/^[0-9a-f-]{36}$/.test(cardId)) return { error: "Cor inválida." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_card_color", { p_card: cardId, p_color: color });
+  if (error) return { error: "Não foi possível salvar a cor." };
+  revalidatePath("/cartoes"); revalidatePath(`/cartoes/${cardId}`);
+  return { ok: "Cor salva." };
 }
 
 /** R2: o pagamento é uma transferência; o app confere o saldo da fatura antes de registrar. */

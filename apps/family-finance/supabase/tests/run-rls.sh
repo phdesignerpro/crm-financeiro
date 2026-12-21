@@ -16,4 +16,4 @@ PSQL="$PGBIN/psql -h $DIR -p $PORT -U postgres -v ON_ERROR_STOP=1 -q -X"
 run "$PSQL -d postgres -c 'create database t'"
 run "$PSQL -d t -f $SQLDIR/tests/auth_stub.sql"
 for f in $SQLDIR/migrations/*.sql; do run "$PSQL -d t -f $f"; done
-for f in $SQLDIR/tests/rls.sql $SQLDIR/tests/rls_v02.sql $SQLDIR/tests/rls_v03.sql $SQLDIR/tests/rls_v04.sql $SQLDIR/tests/rls_v05.sql $SQLDIR/tests/rls_v06.sql $SQLDIR/tests/rls_v07.sql $SQLDIR/tests/rls_v08.sql $SQLDIR/tests/rls_v09.sql $SQLDIR/tests/rls_v10.sql $SQLDIR/tests/rls_v11.sql $SQLDIR/tests/rls_v12.sql $SQLDIR/tests/rls_v13.sql; do run "$PSQL -d t -o /dev/null -f $f"; done
+for f in $SQLDIR/tests/rls.sql $SQLDIR/tests/rls_v02.sql $SQLDIR/tests/rls_v03.sql $SQLDIR/tests/rls_v04.sql $SQLDIR/tests/rls_v05.sql $SQLDIR/tests/rls_v06.sql $SQLDIR/tests/rls_v07.sql $SQLDIR/tests/rls_v08.sql $SQLDIR/tests/rls_v09.sql $SQLDIR/tests/rls_v10.sql $SQLDIR/tests/rls_v11.sql $SQLDIR/tests/rls_v12.sql $SQLDIR/tests/rls_v13.sql $SQLDIR/tests/rls_v14.sql; do run "$PSQL -d t -o /dev/null -f $f"; done

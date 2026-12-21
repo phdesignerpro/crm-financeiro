@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CardForm } from "@/components/card-forms";
+import { CardFace } from "@/components/card-face";
 import { Tile } from "@/components/dash-bits";
 import { groupInvoices, invoiceFor, limitAlert, limitUsage, projectInvoices } from "@/domain/cards";
 import { formatDate, todayInSP } from "@/domain/dates";
@@ -49,13 +50,13 @@ export default async function Cartoes() {
       )}
       <div className="grid gap-4 md:grid-cols-2">
         {data.map(({ c, usage, current, pendingInv, future }) => (
-          <Link key={c.id} href={`/cartoes/${c.id}`} className="card grid gap-3 hover:border-accent">
-            <div className="flex items-baseline justify-between"><h2 className="text-sm font-semibold">{c.name}</h2><span className="text-xs text-muted">fecha dia {c.closingDay} · vence dia {c.dueDay}</span></div>
-            <div>
-              <div className="text-xs font-semibold text-muted">Fatura atual</div>
-              <div className="font-display text-2xl font-semibold">{formatBRL(current?.total ?? 0)}</div>
-              {current && <div className="text-xs text-muted">fecha em {formatDate(current.closing)} · vence em {formatDate(current.due)}</div>}
-            </div>
+          <Link key={c.id} href={`/cartoes/${c.id}`} className="card grid gap-0 overflow-hidden !p-0 hover:border-accent">
+            <CardFace name={c.name} color={c.color} subtitle={`fecha dia ${c.closingDay} · vence dia ${c.dueDay}`} className="!rounded-none">
+              <div className="text-xs font-medium opacity-80">Fatura atual</div>
+              <div className="text-2xl font-semibold tracking-tight">{formatBRL(current?.total ?? 0)}</div>
+              {current && <div className="text-xs opacity-80">fecha em {formatDate(current.closing)} · vence em {formatDate(current.due)}</div>}
+            </CardFace>
+            <div className="grid gap-3 p-4">
             <div>
               <div className="mb-1 flex justify-between text-xs"><span className="font-semibold">Limite usado {usage.usedPct}%</span><span className="text-muted">{formatBRL(usage.available)} disponível</span></div>
               <div className="h-2 overflow-hidden rounded-full border border-line bg-surface2" role="img" aria-label={`Limite usado ${usage.usedPct}%`}>
@@ -67,6 +68,7 @@ export default async function Cartoes() {
               {pendingInv.length > 0 && <span className="chip w-fit" style={{ color: "var(--warn)", borderColor: "currentColor" }}>{pendingInv.length} fatura(s) a pagar</span>}
               {limitAlert(usage.usedPct) && <span className="chip w-fit" style={{ color: usage.usedPct >= 70 ? "var(--bad)" : "var(--warn)", borderColor: "currentColor" }}>{limitAlert(usage.usedPct)}% do limite</span>}
               {future > 0 && <span className="chip w-fit">{formatBRL(future)} em parcelas futuras</span>}
+            </div>
             </div>
           </Link>
         ))}

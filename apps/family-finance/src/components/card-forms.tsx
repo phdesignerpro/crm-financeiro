@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { ColorPicker } from "@/components/color-picker";
 import { Msg } from "@/components/forms";
-import { anticipatePlan, createCard, payInvoice } from "@/modules/finance/actions";
+import { anticipatePlan, createCard, payInvoice, setCardColor } from "@/modules/finance/actions";
 
 export function CardForm() {
   const [s, run, pending] = useActionState(createCard, null);
@@ -15,6 +16,7 @@ export function CardForm() {
         <label className="lbl" htmlFor="cd-closing">Dia de fechamento<input id="cd-closing" name="closing" type="number" min={1} max={31} required className="field" /></label>
         <label className="lbl" htmlFor="cd-due">Dia de vencimento<input id="cd-due" name="due" type="number" min={1} max={31} required className="field" /></label>
       </div>
+      <ColorPicker />
       <p className="note">“Já em aberto” é a dívida que o cartão já tinha antes de você usar o app; ela entra no cálculo do limite usado.</p>
       <Msg s={s} />
       <button className="btn w-fit" disabled={pending}>{pending ? "Salvando…" : "Cadastrar cartão"}</button>
@@ -47,6 +49,17 @@ export function AnticipateForm({ planId, cardId, remaining }: { planId: string; 
       <p className="text-xs text-muted">Saldo das parcelas futuras: {remaining}. Elas viram uma única cobrança hoje, pelo saldo menos o desconto.</p>
       <Msg s={s} />
       <button className="btn ghost sm w-fit" disabled={pending}>{pending ? "Antecipando…" : "Antecipar parcelas"}</button>
+    </form>
+  );
+}
+
+export function CardColorForm({ cardId, color }: { cardId: string; color: string }) {
+  const [s, run, pending] = useActionState(setCardColor.bind(null, cardId), null);
+  return (
+    <form action={run} className="grid gap-3">
+      <ColorPicker defaultValue={color} />
+      <Msg s={s} />
+      <button className="btn ghost sm w-fit" disabled={pending}>{pending ? "Salvando…" : "Salvar cor"}</button>
     </form>
   );
 }

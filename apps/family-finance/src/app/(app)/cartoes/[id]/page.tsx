@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AnticipateForm, PayForm } from "@/components/card-forms";
+import { AnticipateForm, CardColorForm, PayForm } from "@/components/card-forms";
+import { CardFace } from "@/components/card-face";
 import { groupInvoices, invoiceFor, limitAlert, limitUsage, projectInvoices, type InvoiceStatus } from "@/domain/cards";
 import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
@@ -45,8 +46,15 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
   return (
     <div className="grid gap-4">
       <div><Link href="/cartoes" className="text-sm text-accent underline">‹ Cartões</Link>
-        <h1 className="page-title">{card.name}</h1>
-        <p className="text-muted">Fecha dia {card.closingDay} · vence dia {card.dueDay} · limite {formatBRL(card.limit)} · {formatBRL(usage.available)} disponível</p></div>
+        <h1 className="sr-only">{card.name}</h1></div>
+      <CardFace name={card.name} color={card.color} subtitle={`Fecha dia ${card.closingDay} · vence dia ${card.dueDay}`}>
+        <div className="text-xs font-medium opacity-80">Limite {formatBRL(card.limit)}</div>
+        <div className="text-2xl font-semibold tracking-tight">{formatBRL(usage.available)} <span className="text-sm font-medium opacity-80">disponível</span></div>
+      </CardFace>
+      <details className="card">
+        <summary className="cursor-pointer text-sm font-semibold">Cor do cartão</summary>
+        <div className="mt-3"><CardColorForm cardId={id} color={card.color} /></div>
+      </details>
       <section className="card grid gap-2" aria-label="Limite">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-semibold">Limite usado {usage.usedPct}%</span>
           {alert && <span className="chip" style={{ color: alert >= 70 ? "var(--bad)" : "var(--warn)", borderColor: "currentColor" }}>{alert}% do limite</span>}

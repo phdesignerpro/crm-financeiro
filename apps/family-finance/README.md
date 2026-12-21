@@ -7,6 +7,15 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.11.2 — Cor do cartão
+
+- Cada cartão ganha uma **cor** (lembrando as cores do banco). Na lista e na tela do cartão ele aparece como um cartão colorido com a fatura atual (ou o limite disponível), e o texto troca sozinho entre claro e escuro para manter a leitura.
+- **Ao cadastrar:** escolha entre atalhos (Nubank, Itaú, Inter, Bradesco, Santander, C6, Banco do Brasil, Caixa, XP, PicPay, Mercado Pago, azul) ou **"Outra"** para qualquer cor. **Depois:** na tela do cartão, "Cor do cartão" → Salvar cor. Cartões antigos ficam azuis até você escolher.
+- São só **cores aproximadas**, não logotipos nem marcas dos bancos. Só o dono do cartão muda a cor.
+- **Migração nova:** `0020_cor_do_cartao.sql` (coluna `color` e `set_card_color`). Ordem: `0018` → `0019` → `0020`, uma por vez no SQL Editor.
+- **Testes rodados (neste ambiente):** `tsc`, vitest (cores válidas, contraste mínimo de 4,5 em todas as cores predefinidas, cor inválida), `next build`, RLS `rls_v14.sql` (cor válida, inválidas recusadas, outro membro e usuário de fora negados; remover a checagem de dono foi detectado). Conferi o visual das 12 cores numa página de prévia temporária. **Não testado:** telas reais com Supabase.
+- **Checklist:** aplicar `0020`, `git pull`, reiniciar; em Cartões, cadastrar um cartão escolhendo uma cor; abrir um cartão antigo e trocar a cor; conferir no tema claro e escuro.
+
 ## v0.11.1 — Aparência (estilo Meu Caixa)
 
 **Objetivo:** dar ao app a cara do Meu Caixa, sem mudar nenhuma regra de negócio, dado ou função. Sem migração nova.

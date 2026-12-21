@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { Cents } from "@/domain/money";
 import type { TransferRow, TxRow, View } from "@/domain/consolidation";
+import { safeColor } from "@/domain/card-colors";
 import { createClient } from "@/lib/supabase/server";
 import type { AppContext } from "@/modules/household/context";
 
@@ -116,17 +117,17 @@ export async function getMySharing(householdId: string, userId: string, granteeI
   return { transactions: t === "detail" ? "detail" : "totals", balances: (g.get("balances") as SharingLevels["balances"]) ?? "none" };
 }
 
-export type Card = { id: string; ownerId: string; name: string; limit: Cents; closingDay: number; dueDay: number; openingUsed: Cents };
+export type Card = { id: string; ownerId: string; name: string; limit: Cents; closingDay: number; dueDay: number; openingUsed: Cents; color: string };
 export type CardTx = { id: string; amount: Cents; occurredOn: string; description: string; installmentNumber: number | null; planId: string | null; scope: "personal" | "family"; categoryId: string | null; purchaseDate: string | null };
 export type Plan = { id: string; description: string; total: Cents; count: number; firstDate: string };
 
 export const getCards = cache(async (householdId: string): Promise<Card[]> => {
   const supabase = await createClient();
-  const { data } = await supabase.from("credit_cards").select("id, owner_id, name, credit_limit, closing_day, due_day, opening_used")
+  const { data } = await supabase.from("credit_cards").select("id, owner_id, name, credit_limit, closing_day, due_day, opening_used, color")
     .eq("household_id", householdId).is("archived_at", null).order("created_at");
   return (data ?? []).map((c) => ({
     id: c.id as string, ownerId: c.owner_id as string, name: c.name as string, limit: Number(c.credit_limit),
-    closingDay: Number(c.closing_day), dueDay: Number(c.due_day), openingUsed: Number(c.opening_used),
+    closingDay: Number(c.closing_day), dueDay: Number(c.due_day), openingUsed: Number(c.opening_used), color: safeColor(c.color as string),
   }));
 });
 
