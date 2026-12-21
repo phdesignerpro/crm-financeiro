@@ -20,14 +20,14 @@ export default async function Contas() {
     <div className="grid gap-4">
       <h1 className="page-title">Contas</h1>
       <section className="card">
-        <div className="mb-2 flex items-baseline justify-between"><h2 className="text-sm font-semibold">Saldos</h2><span className="text-sm text-muted">Total visível {formatBRL(total)}</span></div>
+        <div className="mb-2 flex items-baseline justify-between"><h2 className="text-sm font-semibold">Saldos</h2><span className="text-sm text-muted">Total visível <b className={total < 0 ? "text-bad" : "text-ink"}>{formatBRL(total)}</b></span></div>
         {accounts.length === 0 ? <p className="text-muted">Nenhuma conta ainda. Cadastre a primeira abaixo.</p> : (
           <ul className="grid">
             {accounts.map((a) => (
               <li key={a.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
                 <div className="av" style={{ background: a.ownerId === ctx.userId ? "var(--ma)" : "var(--mb)" }}>{owner(a.ownerId)[0]}</div>
                 <div className="flex-1"><div className="font-semibold">{a.name}</div><div className="text-xs text-muted">{KIND[a.kind]} · {a.ownerId === ctx.userId ? "sua" : owner(a.ownerId)}</div></div>
-                <div className="font-bold">{a.balance === null ? "—" : formatBRL(a.balance)}</div>
+                <div className={`font-bold ${a.balance !== null && a.balance < 0 ? "text-bad" : ""}`}>{a.balance === null ? "—" : formatBRL(a.balance)}</div>
               </li>
             ))}
           </ul>

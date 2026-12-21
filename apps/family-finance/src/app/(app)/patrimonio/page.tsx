@@ -114,7 +114,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
           <Tile label="Dívidas" value={formatBRL(t.debts)} tone={t.debts > 0 ? "bad" : undefined} />
         </div>
         <ul className="grid gap-1 text-sm">
-          <li className="flex justify-between"><span className="text-muted">Saldo das contas ({accs.length})</span><b>{formatBRL(cash)}</b></li>
+          <li className="flex justify-between"><span className="text-muted">Saldo das contas ({accs.length})</span><b className={cash < 0 ? "text-bad" : ""}>{formatBRL(cash)}</b></li>
           <li className="flex justify-between"><span className="text-muted">Investimentos e bens</span><b>{formatBRL(t.assets)}</b></li>
           <li className="flex justify-between"><span className="text-muted">Dívidas cadastradas</span><b>−{formatBRL(t.debts)}</b></li>
           <li className="flex justify-between"><span className="text-muted">Fatura de cartão em aberto{view === "parceiro" ? " (não visível)" : ""}</span><b>−{formatBRL(cards)}</b></li>

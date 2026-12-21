@@ -123,8 +123,11 @@ export type Plan = { id: string; description: string; total: Cents; count: numbe
 
 export const getCards = cache(async (householdId: string): Promise<Card[]> => {
   const supabase = await createClient();
-  const { data } = await supabase.from("credit_cards").select("id, owner_id, name, credit_limit, closing_day, due_day, opening_used, color")
-    .eq("household_id", householdId).is("archived_at", null).order("created_at");
+  const base = "id, owner_id, name, credit_limit, closing_day, due_day, opening_used";
+  let res = await supabase.from("credit_cards").select(`${base}, color`).eq("household_id", householdId).is("archived_at", null).order("created_at");
+  // Banco ainda sem a migração 0020 (coluna color): lista os cartões mesmo assim, na cor padrão.
+  if (res.error) res = await supabase.from("credit_cards").select(base).eq("household_id", householdId).is("archived_at", null).order("created_at") as typeof res;
+  const data = res.data as Record<string, unknown>[] | null;
   return (data ?? []).map((c) => ({
     id: c.id as string, ownerId: c.owner_id as string, name: c.name as string, limit: Number(c.credit_limit),
     closingDay: Number(c.closing_day), dueDay: Number(c.due_day), openingUsed: Number(c.opening_used), color: safeColor(c.color as string),

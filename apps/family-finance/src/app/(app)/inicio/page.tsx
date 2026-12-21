@@ -56,7 +56,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
               <div className={`text-3xl font-semibold tracking-tight ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</div>
             </div>
             <dl className="grid gap-1 text-sm sm:grid-cols-3">
-              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">Saldo das contas</dt><dd className="font-semibold">{formatBRL(o.available.balance)}</dd></div>
+              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">Saldo das contas</dt><dd className={`font-semibold ${o.available.balance < 0 ? "text-bad" : ""}`}>{formatBRL(o.available.balance)}</dd></div>
               <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">− Faturas de cartão</dt><dd className="font-semibold">{formatBRL(o.available.invoices)}</dd></div>
               <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">− Despesas previstas</dt><dd className="font-semibold">{formatBRL(o.available.plannedExpense)}</dd></div>
             </dl>

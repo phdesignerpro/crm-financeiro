@@ -9,6 +9,8 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 ---
 ## v0.11.2 — Cor do cartão
 
+> **Ajuste pós-homologação:** se a `0020` ainda não foi aplicada, os cartões agora continuam aparecendo (na cor azul padrão) em vez de sumir; a cor só passa a valer depois da migração. Valores negativos (saldos de contas, saldo disponível, despesas na lista de Lançamentos) agora aparecem em vermelho.
+
 - Cada cartão ganha uma **cor** (lembrando as cores do banco). Na lista e na tela do cartão ele aparece como um cartão colorido com a fatura atual (ou o limite disponível), e o texto troca sozinho entre claro e escuro para manter a leitura.
 - **Ao cadastrar:** escolha entre atalhos (Nubank, Itaú, Inter, Bradesco, Santander, C6, Banco do Brasil, Caixa, XP, PicPay, Mercado Pago, azul) ou **"Outra"** para qualquer cor. **Depois:** na tela do cartão, "Cor do cartão" → Salvar cor. Cartões antigos ficam azuis até você escolher.
 - São só **cores aproximadas**, não logotipos nem marcas dos bancos. Só o dono do cartão muda a cor.

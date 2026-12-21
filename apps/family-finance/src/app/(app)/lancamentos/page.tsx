@@ -207,7 +207,7 @@ function Row({ l, me, nm, catName, accName }: {
           {!fam && mine && r.privacy !== "detail" && <span className="chip">{PRIV_LABEL[r.privacy]}</span>}
         </div>
       </div>
-      <div className={`text-right font-bold ${income && !expectedBucket ? "text-good" : expectedBucket ? "text-muted" : ""}`}>{income ? "+" : "−"}{formatBRL(l.amount)}
+      <div className={`text-right font-bold ${income && !expectedBucket ? "text-good" : expectedBucket ? "text-muted" : "text-bad"}`}>{income ? "+" : "−"}{formatBRL(l.amount)}
         {l.amount !== r.amount && <div className="text-[11px] font-medium text-muted">sua parte · total {formatBRL(r.amount)}</div>}
       </div>
       <div className="flex flex-col gap-1">
