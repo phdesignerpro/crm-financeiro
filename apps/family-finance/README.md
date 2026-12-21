@@ -105,6 +105,7 @@ bash supabase/tests/run-rls.sh    # Postgres real: v0.1 a v0.6
 
 ### Limitações conhecidas
 - **Layouts de bancos específicos não foram validados**. O leitor é genérico e depende de a descrição e o valor estarem na mesma linha do texto. Faturas com descrição em duas linhas, colunas em ordem diferente ou valores em dólar na mesma linha podem sair incompletas ou erradas; a conferência do total existe justamente para denunciar isso.
+- **Correções após a homologação real (fatura Itaú Latam Pass):** a seção "Compras parceladas - próximas faturas" e os "Pagamentos efetuados" agora são ignorados; "Repasse de IOF" entra como despesa; compra e estorno de mesmo valor (ou dois créditos que somam a compra, como a anuidade) vêm desmarcados; linha com "Principal + Juros" (financiamento) vem desmarcada; a conferência usa "Total dos lançamentos atuais" quando existe. Estorno de compra de **outra** fatura continua sem importar (crédito em cartão não é suportado), então a fatura no app pode ficar acima da impressa por esse valor.
 - PDF **só para cartão**; PDF de extrato de conta não é suportado (use OFX/CSV).
 - **PDF escaneado/imagem** não é lido (sem OCR); isso entra na v0.7 junto com a leitura de notas.
 - Parcelas: só a parcela da fatura é lançada; o plano das demais não é criado.

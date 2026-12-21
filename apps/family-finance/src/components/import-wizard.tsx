@@ -180,8 +180,11 @@ function Reconcile({ info }: { info: NonNullable<Extract<ImportState, { step: "r
   return (
     <p role="status" className="rounded-xl border px-3 py-2 text-sm" style={{ borderColor: ok ? "var(--good)" : "var(--warn)", color: ok ? "var(--good)" : "var(--warn)" }}>
       {ok
-        ? `Confere: o total da fatura (${formatBRL(info.statedTotal)}) bate com a soma das linhas lidas${info.matches === "net" ? " (compras menos estornos)" : ""}.`
-        : `Não confere: a fatura diz ${formatBRL(info.statedTotal)}, mas as linhas lidas somam ${formatBRL(read)} (compras ${formatBRL(info.purchases)}, líquido ${formatBRL(info.net)}). Pode haver linhas não lidas (encargos, anuidade, saldo anterior). Veja os avisos e compare com a fatura.`}
+        ? `Confere: ${info.statedLabel === "total da fatura" ? "o total da fatura" : "o total dos lançamentos atuais"} (${formatBRL(info.statedTotal)}) bate com a soma das linhas lidas${info.matches === "net" ? " (compras menos estornos)" : ""}.`
+        : `Não confere: a fatura diz ${formatBRL(info.statedTotal)} (${info.statedLabel}), mas as linhas lidas somam ${formatBRL(read)} (compras ${formatBRL(info.purchases)}, líquido ${formatBRL(info.net)}). Pode haver linhas não lidas (encargos, anuidade, saldo anterior). Veja os avisos e compare com a fatura.`}
+      {info.invoiceTotal !== null && info.invoiceTotal !== info.statedTotal ? ` O total impresso da fatura é ${formatBRL(info.invoiceTotal)}; a diferença para os lançamentos é saldo anterior ou encargos, que não são compras.` : ""}
+      {info.skippedFuture > 0 ? ` Ignorei ${info.skippedFuture} parcela(s) das próximas faturas (elas entram quando chegar a vez delas).` : ""}
+      {info.skippedPayments > 0 ? ` Ignorei ${info.skippedPayments} pagamento(s) da fatura anterior.` : ""}
       {info.dueDate ? ` Vencimento lido: ${formatDate(info.dueDate)}.` : ""}
     </p>
   );

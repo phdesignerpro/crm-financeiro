@@ -3,7 +3,13 @@ import { parseFlexibleDate, parseSignedAmount } from "./parse-values";
 import type { ParseResult, ParsedItem } from "./types";
 
 export type InvoiceInfo = {
-  dueDate: string | null; closingDate: string | null; statedTotal: Cents | null;
+  dueDate: string | null; closingDate: string | null;
+  /** Total contra o qual comparamos: "lançamentos atuais" se existir, senão o total da fatura. */
+  statedTotal: Cents | null; statedLabel: "lançamentos atuais" | "total da fatura";
+  /** Total impresso da fatura (pode incluir saldo anterior, que não é compra). */
+  invoiceTotal: Cents | null;
+  /** Linhas deixadas de fora de propósito: parcelas das próximas faturas e pagamentos. */
+  skippedFuture: number; skippedPayments: number;
   /** Soma das compras lidas e soma líquida (compras − créditos). */
   purchases: Cents; net: Cents;
   /** Qual soma confere com o total impresso na fatura; null = nenhuma (ou total não encontrado). */
@@ -52,32 +58,88 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
   const flat = stripAccents(text);
   const dueM = /venc\w*[^0-9\n]{0,25}(\d{2}\/\d{2}\/\d{4})/i.exec(flat);
   const closeM = /fecham\w*[^0-9\n]{0,40}(\d{2}\/\d{2}\/\d{4})/i.exec(flat);
-  const totM = new RegExp(String.raw`total\s+(?:desta\s+|da\s+|a\s+pagar\s+)?fatura[^0-9\n-]{0,25}(${AMOUNT})`, "i").exec(flat);
   const dueDate = dueM ? parseFlexibleDate(dueM[1]!) : null;
   const closingDate = closeM ? parseFlexibleDate(closeM[1]!) : null;
-  const statedTotal = totM ? parseSignedAmount(totM[1]!) : null;
   const ref = dueDate ?? closingDate ?? today;
+  const amountAfter = (re: RegExp) => { const m = re.exec(flat); return m ? parseSignedAmount(m[1]!) : null; };
+  // "Total da fatura", "O total da sua fatura é" etc.; nunca "fatura anterior". Tenta na mesma linha e depois na linha seguinte.
+  const TOT = String.raw`total\s+(?:desta\s+|da\s+|sua\s+|a\s+pagar\s+)*fatura(?!\s+anterior)`;
+  const invoiceTotal = amountAfter(new RegExp(String.raw`${TOT}[^0-9\n-]{0,25}(${AMOUNT})`, "i")) ?? amountAfter(new RegExp(String.raw`${TOT}[^0-9-]{0,70}(${AMOUNT})`, "i"));
+  const currentTotal = amountAfter(new RegExp(String.raw`lancamentos\s+atuais[^0-9\n-]{0,25}(${AMOUNT})`, "i"));
 
   const items: ParsedItem[] = [], issues: ParseResult["issues"] = [];
+  let section: "payments" | "future" | null = null;
+  let last: ParsedItem | null = null, lastWasItem = false;
+  let skippedFuture = 0, skippedPayments = 0;
   lines.forEach((line, idx) => {
+    const n = stripAccents(line).toLowerCase();
+    const wasItem = lastWasItem; lastWasItem = false;
     const m = LINE.exec(line);
     if (!m) {
+      if (/^pagamentos? efetuados?\b/.test(n)) { section = "payments"; return; }
+      if (!new RegExp(AMOUNT).test(line) && (/proxim\w* faturas?|compras parceladas/.test(n))) { section = "future"; return; }
+      if (/^lancamentos?\b.*(compras|internacionais|produtos|servicos|no cartao)/.test(n)) section = null;
+      else if (section === "payments" && /^total\b/.test(n)) section = null;
+      else if (section === "future" && /^limites?\b/.test(n)) section = null;
+      const rep = new RegExp(String.raw`^repasse de iof[^0-9]*(${AMOUNT})\s*$`, "i").exec(stripAccents(line));
+      if (rep && section === null) {
+        const v = parseSignedAmount(rep[1]!);
+        if (v && v > 0) { items.push({ line: idx + 1, date: last?.date ?? ref, amount: v, kind: "expense", raw: "Repasse de IOF (compras internacionais)", externalId: null }); }
+        return;
+      }
+      // Linha de continuação logo após um lançamento: "Principal (R$ …) + Juros (R$ …)" = financiamento, não compra.
+      if (wasItem && last && /principal.*juros|juros.*principal/.test(n)) { last.hintText = "Parece financiamento ou parcelamento (principal + juros), não uma compra: pode duplicar valores já lançados. Marque só se tiver certeza."; return; }
       if (new RegExp(AMOUNT).test(line) && !NOISE.test(stripAccents(line)) && /[A-Za-z]{3}/.test(line)) issues.push({ line: idx + 1, message: `Linha com valor não reconhecida: “${line.slice(0, 80)}”.` });
       return;
     }
+    if (section === "future") { skippedFuture++; return; }
     const date = inferDate(m[1]!, ref);
     const v = parseSignedAmount(m[3]!);
     if (!date) { issues.push({ line: idx + 1, message: `Data inválida: “${m[1]}”.` }); return; }
     if (v === null) { issues.push({ line: idx + 1, message: `Valor inválido: “${m[3]}”.` }); return; }
     if (v === 0) return;
     const raw = m[2]!.replace(/\s*(?:R\$|-)\s*$/i, "").trim() || "Sem descrição";
-    items.push({ line: idx + 1, date, amount: Math.abs(v), kind: v < 0 ? "income" : "expense", raw, externalId: null, installment: findInstallment(raw) });
+    const isPayment = section === "payments" || (v < 0 && /\b(pagamento|pgto)\b/.test(stripAccents(raw).toLowerCase()) && !/cancel|estorno|reducao|desconto/.test(stripAccents(raw).toLowerCase()));
+    if (isPayment) { skippedPayments++; return; }
+    const item: ParsedItem = { line: idx + 1, date, amount: Math.abs(v), kind: v < 0 ? "income" : "expense", raw, externalId: null, installment: findInstallment(raw) };
+    items.push(item); last = item; lastWasItem = true;
   });
 
+  pairCancellations(items);
   const purchases = items.filter((i) => i.kind === "expense").reduce((s, i) => s + i.amount, 0);
   const credits = items.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0);
   const net = purchases - credits;
-  const matches = statedTotal === null ? null : statedTotal === purchases ? "purchases" : statedTotal === net ? "net" : null;
+  const candidates: [Cents, InvoiceInfo["statedLabel"]][] = [];
+  if (currentTotal !== null) candidates.push([currentTotal, "lançamentos atuais"]);
+  if (invoiceTotal !== null) candidates.push([invoiceTotal, "total da fatura"]);
+  let matches: InvoiceInfo["matches"] = null;
+  let chosen = candidates[0] ?? null;
+  for (const c of candidates) {
+    const hit = c[0] === purchases ? "purchases" : c[0] === net ? "net" : null;
+    if (hit) { matches = hit; chosen = c; break; }
+  }
   if (items.length === 0) issues.unshift({ line: 0, message: "Não encontrei lançamentos neste PDF. O formato da fatura pode não ser suportado; use OFX ou CSV se o banco oferecer." });
-  return { items, issues, info: { dueDate, closingDate, statedTotal, purchases, net, matches } };
+  return { items, issues, info: { dueDate, closingDate, statedTotal: chosen?.[0] ?? null, statedLabel: chosen?.[1] ?? "total da fatura", invoiceTotal, skippedFuture, skippedPayments, purchases, net, matches } };
+}
+
+/**
+ * Estorno que cancela uma compra da mesma fatura (mesmo valor, ou duas parcelas de crédito que somam a compra,
+ * como a "redução da anuidade") deixa a compra desmarcada: comprar e cancelar não deve entrar como gasto.
+ */
+function pairCancellations(items: ParsedItem[]) {
+  const credits = items.filter((i) => i.kind === "income");
+  const free = (p: ParsedItem) => p.kind === "expense" && !p.hintText;
+  const mark = (p: ParsedItem) => { p.hintText = "Compra cancelada: há estorno de mesmo valor nesta fatura. Não vem marcada."; };
+  const day = (d: string) => Date.parse(d + "T00:00:00Z");
+  const left: ParsedItem[] = [];
+  for (const c of credits) {
+    let best: ParsedItem | null = null;
+    for (const p of items) if (free(p) && p.amount === c.amount && (!best || Math.abs(day(p.date) - day(c.date)) < Math.abs(day(best.date) - day(c.date)))) best = p;
+    if (best) mark(best); else left.push(c);
+  }
+  for (let i = 0; i < left.length; i++) for (let j = i + 1; j < left.length; j++) {
+    const sum = left[i]!.amount + left[j]!.amount;
+    const p = items.find((x) => free(x) && x.amount === sum);
+    if (p) { mark(p); left.splice(j, 1); left.splice(i, 1); i--; break; }
+  }
 }

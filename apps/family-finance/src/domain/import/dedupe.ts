@@ -84,6 +84,7 @@ export function reviewItems(args: {
     };
     if (args.importedKeys.has(key)) return { ...base, status: "imported" as const, note: "Já importado antes (mesmo arquivo ou extrato).", include: false };
     if (args.target === "card" && it.kind === "income") return { ...base, status: "unsupported" as const, note: "Crédito ou estorno no cartão não é importado nesta versão.", include: false };
+    if (it.hintText) return { ...base, status: "hint" as const, note: it.hintText, include: false };
     let best: ExistingRow | null = null, bestDiff = Infinity;
     for (const e of pool) {
       if (claimed.has(e.id) || e.kind !== it.kind || e.amount !== it.amount) continue;

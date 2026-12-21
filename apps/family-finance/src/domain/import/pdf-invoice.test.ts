@@ -103,3 +103,96 @@ describe("PDFs reais gerados (extração + leitura)", () => {
     expect(out.map((o) => o.status)).toEqual(["new", "new", "unsupported", "new"]);
   });
 });
+
+describe("fatura Itaú (layout real, valores dos prints do usuário)", () => {
+  const P1 = `O total da sua fatura é: Com vencimento em: Limite total de crédito:
+R$ 4.498,61 26/12/2026 R$ 33.502,00
+Lançamentos atuais 4.440,89
+Pagamentos efetuados
+26/11 PAGAMENTO DEB AUTOMATIC -7.345,62
+Total dos pagamentos -7.345,62
+Lançamentos: compras e saques
+04/04 MOBLY COMERCIO 09/10 306,37
+casa SAO PAULO
+13/04 MERCADOLIVRE*A 09/10 69,79
+19/04 Globo Premiere 08/12 29,90
+19/04 SHOPEE *Webcon 08/12 107,34
+20/04 AMAZONMKTPLC*R 08/09 51,21
+21/04 SHOPEE *Ultram 08/08 29,65
+30/04 SHOPEE *MOVEIS 08/10 66,13
+03/07 AMAZON BR *A 06/10 369,99
+24/09 ThaynaZagoSilv 03/03 503,38
+01/10 N2B NUTRICAO E 03/12 16,91
+05/10 SHOPEE *BELEZA 03/03 79,99
+23/10 DROGARIA ISOBA 02/03 44,49
+11/11 RODRIGO UBERSA 02/10 180,00
+13/11 CANCELAMENTO DE COMPRA -57,72
+19/11 AIRBNB * HMDH8 01/03 140,00
+19/11 SAO PAULO PIZZARIASAO P 71,00
+20/11 NETFLIX.COMSAO PAULOBR 25,90
+20/11 MERCADOLIVRE*MERCADOLIV 84,00
+20/11 CANCELAMENTO DE COMPRA -84,00
+22/11 LIVELO S.A.*Cl 01/12 24,90
+23/11 CLARO PGTO FATU MENSALS 34,09
+26/11 SHOPEE *Volgue 01/02 51,77
+26/11 SHOPEE *Volgue 02/02 51,76
+26/11 CANC PARCELA S 01/02 -51,77
+26/11 CANC PARCELA S 02/02 -51,76
+27/11 DL *UberRideS 36,99
+27/11 DL *UberRideS 25,48
+27/11 DL*UberRideSao PauloBR 43,65
+27/11 DL *UberRideS 16,08
+28/11 DL*UberRideSao PauloBR 9,31
+28/11 DL *UberRideS 15,25
+28/11 DL *UberRideS 16,96
+29/11 DL*UberRideSao PauloBR 28,85
+29/11 DL *UberRideS 51,82`;
+  const P3 = `Lançamentos: compras e saques
+30/11 Amazon Prime CanaisSAO 34,90
+03/12 SteamSAO PAULO 01/04 47,62
+10/12 SMART FITSAO PAULOBR 159,90
+Lançamentos no cartão 2.580,13
+Lançamentos internacionais
+19/11 ANTHROPIC* CLAUDE SUBAN 119,00
+110,00 BRL 19,04
+Dólar de Conversão R$ 6,00
+19/11 LATAM.COM XP OTRASSANTI 440,94
+71.035,00 CLP 70,55
+Dólar de Conversão R$ 6,25
+Total transações inter. em R$ 559,94
+Repasse de IOF em R$ 19,59
+Total lançamentos inter. em R$ 579,53
+Lançamentos: produtos e serviços
+19/11 Mensalidade - Plano do 66,50
+21/11 Redução Mensalidade - P -33,25
+08/12 SEG CARTAO PROTEGIDO 10,36
+15/12 PgConta TODESCREDI 1.270,87
+Principal (R$ 1.237,94) + Juros (R$
+15/12 Redução Mensalidade - P -33,25
+Total dos lançamentos atuais 4.440,89
+Compras parceladas - próximas faturas
+04/04 MOBLY COMERCIO 10/10 306,37
+22/11 LIVELO S.A.*Cl 02/12 24,90
+03/12 SteamSAO PAULO 02/04 47,60
+Próxima fatura 1.454,63
+Limites de crédito Valor em R$`;
+  it("ignora pagamentos e parcelas futuras, soma IOF e confere com os lançamentos atuais", () => {
+    const r = parseInvoiceText([P1, P3], "2026-12-21");
+    expect(r.info.skippedFuture).toBe(3);
+    expect(r.info.skippedPayments).toBe(1);
+    expect(r.items.some((i) => /IOF/.test(i.raw) && i.amount === 1959)).toBe(true);
+    expect(r.info.invoiceTotal).toBe(449861);
+    expect(r.info.matches).toBe("net");
+    expect(r.info.statedTotal).toBe(444089);
+    expect(r.info.statedLabel).toBe("lançamentos atuais");
+  });
+  it("financiamento e compras canceladas vêm desmarcados", () => {
+    const r = parseInvoiceText([P1, P3], "2026-12-21");
+    const by = (re: RegExp) => r.items.find((i) => re.test(i.raw))!;
+    expect(by(/PgConta/).hintText).toMatch(/financiamento/i);
+    expect(by(/MERCADOLIVRE\*MERCADOLIV/).hintText).toMatch(/cancelada/i);
+    expect(by(/Volgue.*01\/02/).hintText).toMatch(/cancelada/i);
+    expect(by(/^Mensalidade/).hintText).toMatch(/cancelada/i); // 66,50 = 2 × 33,25
+    expect(by(/MOBLY/).hintText).toBeUndefined();
+  });
+});
