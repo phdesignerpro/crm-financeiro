@@ -27,21 +27,33 @@ export default async function Importar({ searchParams }: { searchParams: Promise
       {targets.length === 0
         ? <p className="card text-muted">Cadastre uma <a className="text-accent underline" href="/contas">conta</a> ou um <a className="text-accent underline" href="/cartoes">cartão</a> seu para importar.</p>
         : <ImportWizard targets={targets} members={ctx.members.length} />}
-      {batches.length > 0 && (
-        <section className="card grid gap-2">
-          <h2 className="font-bold">Importações recentes</h2>
-          <ul className="grid gap-2">
-            {batches.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span><b>{b.fileName}</b> <span className="chip">{b.source.toUpperCase()}</span><span className="block text-xs text-muted">{formatDateTime(b.createdAt)} · {name.get(b.targetId) ?? "conta/cartão"} · {b.imported} importado(s){b.duplicates ? `, ${b.duplicates} ignorado(s)` : ""}</span></span>
-                {b.undone ? <span className="chip">Desfeita</span> : <form action={undoImport.bind(null, b.id)}><button className="btn ghost sm">Desfazer</button></form>}
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted">Desfazer exclui os lançamentos daquela importação (exclusão lógica, fica na auditoria). Lançamentos que você editou depois também saem.</p>
-        </section>
-      )}
-      <p className="note">Leitura de notas por foto chega na v0.7. Parcelas de fatura importada entram como uma compra só, sem criar o plano de parcelas.</p>
+      {batches.length > 0 && (() => {
+        const active = batches.filter((b) => !b.undone);
+        const undone = batches.filter((b) => b.undone);
+        const row = (b: (typeof batches)[number]) => (
+          <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span><b>{b.fileName}</b> <span className="chip">{b.source.toUpperCase()}</span><span className="block text-xs text-muted">{formatDateTime(b.createdAt)} · {name.get(b.targetId) ?? "conta/cartão"} · {b.imported} importado(s){b.duplicates ? `, ${b.duplicates} ignorado(s)` : ""}</span></span>
+            {b.undone ? <span className="chip">Desfeita</span> : <form action={undoImport.bind(null, b.id)}><button className="btn ghost sm">Desfazer</button></form>}
+          </li>
+        );
+        return (
+          <section className="card grid gap-2">
+            <h2 className="font-bold">Importações recentes</h2>
+            {active.length === 0 && <p className="text-sm text-muted">Nenhuma importação ativa.</p>}
+            <ul className="grid gap-2">{active.slice(0, 5).map(row)}</ul>
+            {active.length > 5 && (
+              <details><summary className="cursor-pointer text-sm text-accent">Ver mais {active.length - 5} ativa(s)</summary>
+                <ul className="mt-2 grid gap-2">{active.slice(5).map(row)}</ul></details>
+            )}
+            {undone.length > 0 && (
+              <details><summary className="cursor-pointer text-sm text-muted">Desfeitas ({undone.length})</summary>
+                <ul className="mt-2 grid gap-2">{undone.map(row)}</ul></details>
+            )}
+            <p className="text-xs text-muted">Desfazer exclui os lançamentos daquela importação (exclusão lógica, fica na auditoria). Lançamentos que você editou depois também saem.</p>
+          </section>
+        );
+      })()}
+      <p className="note">Parcelas de fatura importada geram as parcelas dos próximos meses como lançamentos independentes (sem plano de parcelas, então sem “antecipar”). Notas por foto ficam em <a className="text-accent underline" href="/notas">Notas</a>.</p>
     </div>
   );
 }

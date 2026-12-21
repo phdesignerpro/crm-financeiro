@@ -515,3 +515,10 @@ npm run test:rls    # sobe um Postgres temporário e roda 148 verificações de 
 - Depois de excluir aparece a faixa **"Lançamento excluído. Desfazer"**. Ao tocar, o lançamento volta.
 - **Migração nova:** `0014_desfazer_exclusao.sql` (SQL Editor do Supabase).
 - Limitação: o "Desfazer" fica disponível só nessa faixa, logo após excluir (não há lixeira com histórico).
+
+## v0.7.8 — Lista de importações mais limpa
+
+- "Importações recentes" mostra só as **ativas** (5 primeiras; as outras em "Ver mais"). As **desfeitas** ficam recolhidas em "Desfeitas (N)".
+- A lista busca as últimas 30 importações (antes 10, que as desfeitas ocupavam).
+- Texto de rodapé atualizado (parcelas geradas; notas por foto).
+- Sem migração nova.
