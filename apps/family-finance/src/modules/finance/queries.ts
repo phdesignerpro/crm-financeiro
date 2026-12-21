@@ -36,6 +36,7 @@ type RawTx = {
   id: string; kind: TxRow["kind"]; amount: number; occurred_on: string; description: string | null; category_id: string | null;
   purchased_by: string | null; paid_by: string; beneficiary: string | null; scope: TxRow["scope"]; account_id: string | null;
   privacy: TxRow["privacy"]; masked: boolean; shares: Record<string, number> | null;
+  card_id: string | null; installment_number: number | null; installment_count: number | null;
 };
 
 export const getMonthRows = cache(async (householdId: string, month: string): Promise<TxRow[]> => {
@@ -46,6 +47,7 @@ export const getMonthRows = cache(async (householdId: string, month: string): Pr
     id: r.id, kind: r.kind, amount: Number(r.amount), occurredOn: r.occurred_on, description: r.description,
     categoryId: r.category_id, purchasedBy: r.purchased_by, paidBy: r.paid_by, beneficiary: r.beneficiary, scope: r.scope,
     accountId: r.account_id, privacy: r.privacy, masked: r.masked, shares: r.shares ?? {},
+    cardId: r.card_id, installmentNumber: r.installment_number, installmentCount: r.installment_count,
   }));
 });
 
@@ -93,4 +95,40 @@ export async function getMySharing(householdId: string, userId: string, granteeI
   const g = new Map((data ?? []).map((r) => [r.scope as string, r.level as string]));
   const t = g.get("transactions");
   return { transactions: t === "detail" ? "detail" : "totals", balances: (g.get("balances") as SharingLevels["balances"]) ?? "none" };
+}
+
+export type Card = { id: string; ownerId: string; name: string; limit: Cents; closingDay: number; dueDay: number; openingUsed: Cents };
+export type CardTx = { id: string; amount: Cents; occurredOn: string; description: string; installmentNumber: number | null; planId: string | null; scope: "personal" | "family"; categoryId: string | null };
+export type Plan = { id: string; description: string; total: Cents; count: number; firstDate: string };
+
+export const getCards = cache(async (householdId: string): Promise<Card[]> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("credit_cards").select("id, owner_id, name, credit_limit, closing_day, due_day, opening_used")
+    .eq("household_id", householdId).is("archived_at", null).order("created_at");
+  return (data ?? []).map((c) => ({
+    id: c.id as string, ownerId: c.owner_id as string, name: c.name as string, limit: Number(c.credit_limit),
+    closingDay: Number(c.closing_day), dueDay: Number(c.due_day), openingUsed: Number(c.opening_used),
+  }));
+});
+
+/** Compras, pagamentos e planos de um cartão (só o dono os lê, por RLS). */
+export async function loadCardData(cardId: string) {
+  const supabase = await createClient();
+  const [tx, pay, plans] = await Promise.all([
+    supabase.from("transactions").select("id, amount, occurred_on, description, installment_number, installment_plan_id, scope, category_id")
+      .eq("card_id", cardId).is("deleted_at", null).order("occurred_on", { ascending: false }),
+    supabase.from("transfers").select("amount, invoice_closing, occurred_on").eq("card_id", cardId).eq("kind", "card_payment"),
+    supabase.from("installment_plans").select("id, description, total_amount, installment_count, first_date").eq("card_id", cardId),
+  ]);
+  return {
+    rows: (tx.data ?? []).map((t): CardTx => ({
+      id: t.id as string, amount: Number(t.amount), occurredOn: t.occurred_on as string, description: t.description as string,
+      installmentNumber: (t.installment_number as number | null) ?? null, planId: (t.installment_plan_id as string | null) ?? null,
+      scope: t.scope as CardTx["scope"], categoryId: (t.category_id as string | null) ?? null,
+    })),
+    payments: (pay.data ?? []).map((p) => ({ amount: Number(p.amount), invoiceClosing: p.invoice_closing as string })),
+    plans: (plans.data ?? []).map((p): Plan => ({
+      id: p.id as string, description: p.description as string, total: Number(p.total_amount), count: Number(p.installment_count), firstDate: p.first_date as string,
+    })),
+  };
 }

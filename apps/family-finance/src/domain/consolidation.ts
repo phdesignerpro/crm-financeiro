@@ -17,11 +17,14 @@ export type TxRow = {
   masked: boolean;
   /** membro -> pontos-base (soma 10000) — só em lançamentos familiares. */
   shares: Record<string, number>;
+  cardId?: string | null;
+  installmentNumber?: number | null;
+  installmentCount?: number | null;
 };
 
 export type TransferRow = {
   id: string;
-  kind: "own" | "reimbursement" | "settlement";
+  kind: "own" | "reimbursement" | "settlement" | "card_payment";
   amount: Cents;
   fromMember: string;
   toMember: string;
@@ -105,7 +108,7 @@ export function settlementBalances(rows: readonly TxRow[], transfers: readonly T
     for (const m of Object.keys(r.shares)) net[m] = (net[m] ?? 0) - sign * memberShare(r, m);
   }
   for (const t of transfers) {
-    if (t.kind === "own") continue;
+    if (t.kind !== "reimbursement" && t.kind !== "settlement") continue;
     net[t.fromMember] = (net[t.fromMember] ?? 0) + t.amount;
     net[t.toMember] = (net[t.toMember] ?? 0) - t.amount;
   }

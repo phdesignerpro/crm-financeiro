@@ -3,11 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { groupInvoices } from "@/domain/cards";
 import { splitEqual } from "@/domain/consolidation";
 import { parseBRL } from "@/domain/money";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/modules/household/actions";
 import { getContext } from "@/modules/household/context";
+import { getCards, loadCardData } from "@/modules/finance/queries";
+import { todayInSP } from "@/domain/dates";
 
 const money = z.string().transform((s, ctx) => {
   const c = parseBRL(s);
@@ -23,7 +26,8 @@ const txSchema = z.object({
   date: isoDate,
   description: z.string().trim().min(1, "Descreva o lançamento.").max(120),
   categoryId: z.string().optional(),
-  accountId: z.string().uuid("Escolha a conta."),
+  source: z.string().regex(/^(acc|card):[0-9a-f-]{36}$/, "Escolha a conta ou o cartão."),
+  installments: z.coerce.number().int().min(1, "Parcelas: de 1 a 48.").max(48, "Parcelas: de 1 a 48.").default(1),
   purchasedBy: z.string().optional(),
   scope: z.enum(["personal", "family"]),
   privacy: z.enum(["detail", "totals_only", "hidden"]).default("detail"),
@@ -43,15 +47,20 @@ export async function createTransaction(_: FormState, fd: FormData): Promise<For
       ? { [ctx.userId]: d.myShare * 100, [other[0]!]: 10000 - d.myShare * 100 }
       : splitEqual(ids);
   }
+  const [srcKind, srcId] = d.source.split(":") as ["acc" | "card", string];
+  if (srcKind === "card" && d.kind === "income") return { error: "Receita não pode ser lançada em cartão de crédito." };
+  if (srcKind === "acc" && d.installments > 1) return { error: "Parcelamento só vale para cartão de crédito." };
+  if (d.amount < d.installments) return { error: "O valor é menor que o número de parcelas." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_transaction", {
     p: {
       household_id: ctx.household.id, kind: d.kind, amount: d.amount, occurred_on: d.date, description: d.description,
-      category_id: d.categoryId || null, account_id: d.accountId, purchased_by: d.purchasedBy || ctx.userId,
+      category_id: d.categoryId || null, account_id: srcKind === "acc" ? srcId : null, card_id: srcKind === "card" ? srcId : null,
+      installments: d.installments, purchased_by: d.purchasedBy || ctx.userId,
       scope: d.scope, privacy: d.privacy, split_bps: split ?? null,
     },
   });
-  if (error) return { error: "Não foi possível salvar o lançamento. Confira a conta e os dados." };
+  if (error) return { error: "Não foi possível salvar o lançamento. Confira a conta ou o cartão e os dados." };
   revalidatePath("/lancamentos");
   redirect(`/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
 }
@@ -123,3 +132,53 @@ export async function setSharing(granteeId: string, scope: "transactions" | "bal
   await supabase.rpc("set_sharing", { p_household: ctx.household.id, p_grantee: granteeId, p_scope: scope, p_level: level });
   revalidatePath("/familia");
 }
+
+export async function createCard(_: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({
+    name: z.string().trim().min(1, "Dê um nome ao cartão.").max(60),
+    limit: z.string(), closing: z.coerce.number().int().min(1).max(31), due: z.coerce.number().int().min(1).max(31),
+    openingUsed: z.string().default("0"),
+  }).safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: "Confira o nome e os dias de fechamento e vencimento (1 a 31)." };
+  const limit = parseBRL(p.data.limit), used = parseBRL(p.data.openingUsed || "0");
+  if (limit === null || limit < 0) return { error: "Limite inválido." };
+  if (used === null || used < 0) return { error: "Valor em aberto inválido." };
+  const ctx = await getContext();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_card", {
+    p_household: ctx.household.id, p_name: p.data.name, p_limit: limit, p_closing: p.data.closing, p_due: p.data.due, p_opening_used: used,
+  });
+  if (error) return { error: "Não foi possível criar o cartão." };
+  revalidatePath("/cartoes");
+  return { ok: "Cartão criado." };
+}
+
+/** R2: o pagamento é uma transferência; o app confere o saldo da fatura antes de registrar. */
+export async function payInvoice(cardId: string, closing: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({ amount: money, date: isoDate, account: z.string().uuid("Escolha a conta.") }).safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0]?.message ?? "Dados inválidos." };
+  const ctx = await getContext();
+  const card = (await getCards(ctx.household.id)).find((c) => c.id === cardId);
+  if (!card) return { error: "Cartão não encontrado." };
+  const data = await loadCardData(cardId);
+  const inv = groupInvoices(data.rows, data.payments, { closingDay: card.closingDay, dueDay: card.dueDay }, todayInSP()).find((i) => i.closing === closing);
+  if (!inv) return { error: "Fatura não encontrada." };
+  if (p.data.amount > inv.remaining) return { error: `O valor é maior que o saldo da fatura (${formatBRLShort(inv.remaining)}).` };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("pay_invoice", { p_card: cardId, p_closing: closing, p_account: p.data.account, p_amount: p.data.amount, p_date: p.data.date });
+  if (error) return { error: "Não foi possível registrar o pagamento. Confira a conta escolhida." };
+  revalidatePath(`/cartoes/${cardId}`); revalidatePath("/contas"); revalidatePath("/lancamentos");
+  return { ok: "Pagamento registrado. Ele não conta como despesa: as compras já foram contadas." };
+}
+
+export async function anticipatePlan(planId: string, cardId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const discount = parseBRL(String(fd.get("discount") || "0"));
+  if (discount === null || discount < 0) return { error: "Desconto inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("anticipate_plan", { p_plan: planId, p_discount: discount });
+  if (error) return { error: "Não foi possível antecipar. O desconto deve ser menor que o saldo das parcelas." };
+  revalidatePath(`/cartoes/${cardId}`); revalidatePath("/lancamentos");
+  return { ok: "Parcelas antecipadas em uma única cobrança na fatura atual." };
+}
+
+function formatBRLShort(c: number) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }

@@ -4,7 +4,7 @@ import { applyView, outsideTotals, settlementBalances, summarize, type TxRow } f
 import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { deleteTransaction, setPrivacy } from "@/modules/finance/actions";
-import { getAccounts, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
+import { getAccounts, getCards, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
 
 export const metadata = { title: "Lançamentos" };
@@ -19,11 +19,11 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
   const month = isMonth(sp.m) ? sp.m : today.slice(0, 7);
   const { key, view } = resolveView(ctx, sp.v);
   const partner = partnerOf(ctx);
-  const [rows, transfers, cats, accounts] = await Promise.all([
-    getMonthRows(ctx.household.id, month), getTransfers(ctx.household.id, month), getCategories(ctx.household.id), getAccounts(ctx.household.id),
+  const [rows, transfers, cats, accounts, cards] = await Promise.all([
+    getMonthRows(ctx.household.id, month), getTransfers(ctx.household.id, month), getCategories(ctx.household.id), getAccounts(ctx.household.id), getCards(ctx.household.id),
   ]);
   const catName = new Map(cats.map((c) => [c.id, c.label]));
-  const accName = new Map(accounts.map((a) => [a.id, a.name]));
+  const accName = new Map([...accounts.map((a) => [a.id, a.name] as const), ...cards.map((c) => [c.id, c.name] as const)]);
   const who = new Map(ctx.members.map((m) => [m.user_id, m.display_name]));
   const nm = (id: string | null) => (id ? (id === ctx.userId ? "Você" : (who.get(id) ?? "Membro")) : "—");
 
@@ -79,7 +79,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
           {(filter === "all" || filter === "out") && outside.map((t) => (
             <li key={t.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
               <div className="av" style={{ background: "var(--surface2)", color: "var(--muted)", border: "1px solid var(--line)" }}>⇄</div>
-              <div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.kind === "own" ? "Transferência entre contas" : t.kind === "reimbursement" ? "Reembolso" : "Acerto de contas"}{t.note ? ` · ${t.note}` : ""}</div>
+              <div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.kind === "own" ? "Transferência entre contas" : t.kind === "card_payment" ? "Pagamento de fatura" : t.kind === "reimbursement" ? "Reembolso" : "Acerto de contas"}{t.note ? ` · ${t.note}` : ""}</div>
                 <div className="text-xs text-muted">{formatDate(t.occurredOn)} · {nm(t.fromMember)} → {nm(t.toMember)}</div></div>
               <div className="text-right font-bold text-muted">{formatBRL(t.amount)}<div className="text-[11px] font-medium">não conta</div></div>
             </li>
@@ -87,7 +87,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
         </ul>
         {lens.length === 0 && outside.length === 0 && <p className="py-6 text-center text-muted">Nenhum lançamento neste mês para esta visão.</p>}
       </section>
-      <p className="text-xs text-muted">Gastos com data futura aparecem como “Previsto” e só entram no saldo da conta quando a data chega. Excluir mantém o histórico de auditoria.</p>
+      <p className="text-xs text-muted">Gastos com data futura (inclusive parcelas) aparecem como “Previsto” e só entram no saldo da conta quando a data chega. Compras no cartão só saem da conta quando a fatura é paga, e esse pagamento não conta como despesa. Excluir mantém o histórico de auditoria.</p>
     </div>
   );
 }
@@ -116,10 +116,12 @@ function Row({ l, me, nm, catName, accName }: {
       <div className="av" style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? "F" : nm(r.beneficiary)[0]}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{title}</div>
-        <div className="truncate text-xs text-muted">{formatDate(r.occurredOn)} · {cat}{!l.masked && r.accountId ? ` · ${accName.get(r.accountId) ?? "conta de outro membro"}` : ""}{!l.masked && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
+        <div className="truncate text-xs text-muted">{formatDate(r.occurredOn)} · {cat}{!l.masked && (r.accountId || r.cardId) ? ` · ${accName.get((r.accountId ?? r.cardId)!) ?? (r.cardId ? "cartão de outro membro" : "conta de outro membro")}` : ""}{!l.masked && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
         <div className="mt-1 flex flex-wrap gap-1.5">
           <span className="chip">{fam ? "Família" : "Pessoal"}</span>
           {future && <span className="chip">Previsto</span>}
+          {r.installmentNumber && <span className="chip">Parcela {r.installmentNumber}/{r.installmentCount}</span>}
+          {r.cardId && <span className="chip">Cartão</span>}
           {!fam && mine && r.privacy !== "detail" && <span className="chip">{PRIV_LABEL[r.privacy]}</span>}
         </div>
       </div>

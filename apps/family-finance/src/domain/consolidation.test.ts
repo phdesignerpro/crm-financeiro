@@ -106,6 +106,11 @@ describe("acerto de contas e reembolso (R4, R10)", () => {
     expect(settlementBalances(rows, [t(2000)], members)[A]).toBe(3000);
     expect(settlementBalances(rows, [t(6000)], members)[A]).toBe(-1000);
   });
+  it("pagamento de fatura e transferência própria não mexem no acerto (R2)", () => {
+    const rows = [tx({ amount: 10000, paidBy: A })];
+    const pay: TransferRow = { id: "p", kind: "card_payment", amount: 7777, fromMember: A, toMember: A };
+    expect(settlementBalances(rows, [pay], members)).toEqual({ [A]: 5000, [B]: -5000 });
+  });
   it("gasto pessoal não entra no acerto", () => {
     expect(settlementBalances([personal(A, 9999)], [], members)).toEqual({ [A]: 0, [B]: 0 });
   });

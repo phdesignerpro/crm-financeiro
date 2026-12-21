@@ -1,8 +1,62 @@
-# PH Family Finance — v0.2 Contas e lançamentos
+# PH Family Finance — v0.3 Cartões e parcelas
 
-A v0.1 (Fundação) segue intacta; esta versão a estende. A v0.2 vem primeiro, depois a v0.1.
+As versões anteriores seguem intactas; cada uma estende a anterior. A v0.3 vem primeiro, depois a v0.2 e a v0.1.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
+
+---
+## v0.3 — Cartões de crédito e parcelas
+
+### Objetivo
+Controlar cartões, faturas, compras parceladas e o comprometimento dos próximos meses, sem contar nada duas vezes.
+
+### Funcionalidades
+- **Cartões** por membro: limite, dia de fechamento, dia de vencimento e valor já em aberto ao cadastrar.
+- **Compra no cartão** no mesmo cadastro rápido (Pago com: conta ou cartão), com **parcelamento de 1 a 48x**. Cada parcela é uma despesa na data em que cai (decisão D2) e entra na fatura certa; o que ainda não chegou aparece como "Previsto".
+- **Faturas** derivadas do dia de fechamento: aberta, fechada, vencida ou paga, com total, pago e saldo. Navegação por fatura.
+- **Pagamento de fatura** (parcial ou total) por uma conta sua. É uma transferência: **não vira despesa** (R2) e só então o dinheiro sai da conta.
+- **Limite**: usado = dívida inicial + todas as compras (incluindo parcelas futuras) − pagamentos; disponível e percentual.
+- **Projeção de comprometimento**: próximas faturas de cada cartão e visão agregada por mês de vencimento.
+- **Antecipação de parcelas**: as parcelas futuras de uma compra viram uma única cobrança hoje, com o desconto informado. As parcelas antigas ficam preservadas (exclusão lógica).
+- Privacidade e divisão da v0.2 valem também para compras no cartão (inclusive parceladas): para o parceiro, uma parcela pessoal mascarada não revela cartão nem número da parcela.
+
+### Regras
+R2 pagamento de fatura não duplica despesas; R5 compra parcelada tem projeção futura; R6 realizado ≠ comprometido. Cálculo em `src/domain/cards.ts`:
+- Compra **até** o dia de fechamento entra na fatura que fecha naquele mês; depois, na do mês seguinte.
+- Vencimento no mesmo mês do fechamento quando `dia de vencimento > dia de fechamento`; senão, no mês seguinte.
+- Dia inexistente no mês (31 em fevereiro) usa o último dia do mês, inclusive em ano bissexto.
+- Parcelas iguais em centavos; a sobra fica na última.
+
+### Instalação (acréscimo)
+Aplique `supabase/migrations/0003_cartoes_parcelas.sql` depois da 0002. A migração reescreve `create_transaction` e `visible_transactions` (mantendo o comportamento anterior). Nenhuma variável nova.
+
+### Testes (acréscimo)
+- `npm test`: 81 testes de domínio (23 novos: fechamento/vencimento, virada de ano, fevereiro, parcelas por propriedade, status de fatura, limite, projeção, pagamento de fatura fora do acerto de contas).
+- `npm run test:rls`: 148 verificações no total (48 v0.1, 54 v0.2, 46 v0.3). As novas cobrem: cartão só do dono, compra em cartão não mexe no saldo da conta, parcelamento (10 linhas, soma exata, sobra na última, uma por mês), atomicidade (falha não deixa parcelas pela metade), validações (receita em cartão, >48 parcelas, conta e cartão juntos, cartão alheio), pagamento de fatura (debita a conta, não cria despesa, só o dono), antecipação (soma, desconto, preservação das parcelas) e privacidade de cartão/parcela/auditoria.
+- Teste dos testes: removi a máscara do cartão em linhas privadas e o teste falhou; a outra alteração foi barrada pela própria constraint do banco.
+
+### Checklist de homologação v0.3
+- [ ] Aplicar a migração 0003 sobre o banco da v0.2 sem erro; lançamentos antigos continuam aparecendo.
+- [ ] Cadastrar um cartão (fecha dia 25, vence dia 2, limite R$ 10.000).
+- [ ] Lançar compra à vista no cartão: o saldo da conta **não** muda; a fatura atual aumenta.
+- [ ] Lançar compra de R$ 1.200 em 6x: aparecem 6 parcelas (1/6 ... 6/6), uma por fatura; as futuras como "Previsto".
+- [ ] Compra no dia seguinte ao fechamento cai na fatura seguinte.
+- [ ] Limite usado inclui as parcelas futuras; "disponível" bate com limite − usado.
+- [ ] Pagar a fatura: o saldo da conta diminui, a fatura vira "Paga", e **receitas/despesas do mês não mudam**.
+- [ ] Pagamento maior que o saldo da fatura é recusado.
+- [ ] Antecipar as parcelas de um parcelamento: restam a parcela já lançada e uma cobrança única hoje.
+- [ ] Compra familiar no cartão: o parceiro a vê em Lançamentos (sem acessar o cartão) e o acerto de contas considera quem paga a fatura.
+- [ ] Compra pessoal parcelada como "Só o total": o parceiro vê valor/data sem descrição, cartão ou parcela.
+
+### Limitações conhecidas (v0.3)
+- Como nas versões anteriores, **as telas não foram exercitadas contra um Supabase real**; foram verificados SQL/RLS em Postgres real, domínio, tipos e build.
+- Faturas são **calculadas** a partir do dia de fechamento informado. Se o banco emitir a fatura com datas diferentes (feriado, ajuste), a conciliação com o PDF/CSV real é a da v0.5.
+- Pagamento de fatura só pelo dono do cartão e a partir de conta dele; cartões de outro membro não aparecem na lista de Cartões.
+- A antecipação aplica o desconto informado manualmente; o app não calcula juros nem conversa com a emissora.
+- Não há edição de compras no cartão nem de parcelas individuais (excluir uma parcela apaga só aquela linha); sem estorno/chargeback.
+- Não há arquivar/editar cartão pela interface (limite, dias), nem fatura "fechada manualmente".
+- O limite do cartão não impede lançar acima do limite; apenas mostra o percentual.
+- Compras em moeda estrangeira, IOF e anuidade: fora do escopo.
 
 ---
 ## v0.2 — Contas e lançamentos
@@ -38,8 +92,8 @@ R1 transferência própria não é despesa; R3 gasto compartilhado conta uma vez
 Aplique também `supabase/migrations/0002_contas_lancamentos.sql` (depois da 0001). Nenhuma variável nova.
 
 ### Testes (acréscimo)
-- `npm test`: 58 testes de domínio, incluindo consolidação, divisão (teste de propriedade), acerto de contas com 2 e 3 membros e privacidade.
-- `npm run test:rls`: 50 verificações da v0.1 e 56 da v0.2. Cobrem isolamento entre núcleos, máscara de gasto pessoal, oculto nunca sai do banco, escrita só por RPC, validação de divisão, conta de outro membro, saldos, transferências, reembolso e privacidade do histórico de auditoria.
+- `npm test`: 58 testes de domínio na v0.2, incluindo consolidação, divisão (teste de propriedade), acerto de contas com 2 e 3 membros e privacidade.
+- `npm run test:rls`: 48 verificações da v0.1 e 54 da v0.2 (contagem corrigida: antes saía 2 a mais por arquivo). Cobrem isolamento entre núcleos, máscara de gasto pessoal, oculto nunca sai do banco, escrita só por RPC, validação de divisão, conta de outro membro, saldos, transferências, reembolso e privacidade do histórico de auditoria.
 - Teste dos testes: duas falhas foram introduzidas de propósito (gasto oculto vazando e auditoria privada vazando) e ambas foram detectadas.
 
 ### Checklist de homologação v0.2
@@ -101,10 +155,10 @@ A chave `service_role` **não é usada** e nunca deve receber prefixo `NEXT_PUBL
 
 ## Testes
 ```bash
-npm test            # domínio: dinheiro, datas, safeNext, consolidação (58 testes)
+npm test            # domínio: dinheiro, datas, safeNext, consolidação, cartões (81 testes)
 npm run typecheck
 npm run build
-npm run test:rls    # sobe um Postgres temporário e roda 106 verificações de RLS (v0.1 + v0.2)
+npm run test:rls    # sobe um Postgres temporário e roda 148 verificações de RLS (v0.1 + v0.2 + v0.3)
 ```
 `test:rls` precisa dos binários do PostgreSQL (14+); como root usa o usuário `postgres`. Ele simula o schema `auth` do Supabase (`supabase/tests/auth_stub.sql`), aplica as migrações e executa `supabase/tests/rls.sql` com quatro usuários em dois núcleos.
 

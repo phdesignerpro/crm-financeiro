@@ -5,16 +5,23 @@ import { createTransaction } from "@/modules/finance/actions";
 import { Msg } from "@/components/forms";
 
 type Opt = { id: string; label: string };
+type Src = { value: string; label: string; card: boolean };
 type Props = {
-  today: string; accounts: Opt[]; expenseCats: Opt[]; incomeCats: Opt[];
-  members: Opt[]; meId: string; partnerName: string | null; defaultAccount: string;
+  today: string; sources: Src[]; expenseCats: Opt[]; incomeCats: Opt[];
+  members: Opt[]; meId: string; partnerName: string | null; defaultSource: string;
 };
 
-export function TransactionForm({ today, accounts, expenseCats, incomeCats, members, meId, partnerName, defaultAccount }: Props) {
+export function TransactionForm({ today, sources, expenseCats, incomeCats, members, meId, partnerName, defaultSource }: Props) {
   const [s, run, pending] = useActionState(createTransaction, null);
   const [kind, setKind] = useState<"expense" | "income">("expense");
   const [scope, setScope] = useState<"family" | "personal">("family");
   const [share, setShare] = useState(50);
+  const [source, setSource] = useState(defaultSource);
+  const isCard = sources.find((x) => x.value === source)?.card ?? false;
+  const usable = kind === "income" ? sources.filter((x) => !x.card) : sources;
+  const effective = usable.some((x) => x.value === source) ? source : (usable[0]?.value ?? "");
+  const [n, setN] = useState(1);
+  void isCard;
   const cats = kind === "expense" ? expenseCats : incomeCats;
   return (
     <form action={run} className="card grid gap-4">
@@ -39,11 +46,18 @@ export function TransactionForm({ today, accounts, expenseCats, incomeCats, memb
             {cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </label>
-        <label className="lbl" htmlFor="accountId">{kind === "expense" ? "Pago com" : "Recebido em"}
-          <select id="accountId" name="accountId" className="field" defaultValue={defaultAccount} required>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+        <label className="lbl" htmlFor="source">{kind === "expense" ? "Pago com" : "Recebido em"}
+          <select id="source" name="source" className="field" value={effective} onChange={(e) => setSource(e.target.value)} required>
+            <optgroup label="Contas">{usable.filter((x) => !x.card).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</optgroup>
+            {kind === "expense" && usable.some((x) => x.card) && <optgroup label="Cartões de crédito">{usable.filter((x) => x.card).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</optgroup>}
           </select>
         </label>
+        {kind === "expense" && usable.find((x) => x.value === effective)?.card && (
+          <label className="lbl" htmlFor="installments">Parcelas
+            <input id="installments" name="installments" type="number" inputMode="numeric" min={1} max={48} value={n} onChange={(e) => setN(Math.max(1, Math.min(48, Number(e.target.value) || 1)))} className="field" />
+            <span className="font-normal">{n > 1 ? `${n}× no cartão; cada parcela entra na fatura do mês em que cai.` : "À vista no cartão."}</span>
+          </label>
+        )}
         <label className="lbl" htmlFor="date">Data
           <input id="date" name="date" type="date" defaultValue={today} required className="field" />
         </label>

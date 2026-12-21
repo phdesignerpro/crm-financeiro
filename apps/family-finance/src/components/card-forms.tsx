@@ -1,0 +1,52 @@
+"use client";
+
+import { useActionState } from "react";
+import { Msg } from "@/components/forms";
+import { anticipatePlan, createCard, payInvoice } from "@/modules/finance/actions";
+
+export function CardForm() {
+  const [s, run, pending] = useActionState(createCard, null);
+  return (
+    <form action={run} className="grid gap-3">
+      <label className="lbl" htmlFor="cd-name">Nome<input id="cd-name" name="name" required maxLength={60} placeholder="Ex.: Nubank Ultravioleta" className="field" /></label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="lbl" htmlFor="cd-limit">Limite (R$)<input id="cd-limit" name="limit" inputMode="decimal" required placeholder="0,00" className="field" /></label>
+        <label className="lbl" htmlFor="cd-used">Já em aberto ao cadastrar (R$)<input id="cd-used" name="openingUsed" inputMode="decimal" defaultValue="0,00" className="field" /></label>
+        <label className="lbl" htmlFor="cd-closing">Dia de fechamento<input id="cd-closing" name="closing" type="number" min={1} max={31} required className="field" /></label>
+        <label className="lbl" htmlFor="cd-due">Dia de vencimento<input id="cd-due" name="due" type="number" min={1} max={31} required className="field" /></label>
+      </div>
+      <p className="note">“Já em aberto” é a dívida que o cartão já tinha antes de você usar o app; ela entra no cálculo do limite usado.</p>
+      <Msg s={s} />
+      <button className="btn w-fit" disabled={pending}>{pending ? "Salvando…" : "Cadastrar cartão"}</button>
+    </form>
+  );
+}
+
+export function PayForm({ cardId, closing, accounts, today, suggested }: { cardId: string; closing: string; accounts: { id: string; label: string }[]; today: string; suggested: string }) {
+  const [s, run, pending] = useActionState(payInvoice.bind(null, cardId, closing), null);
+  return (
+    <form action={run} className="grid gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="lbl" htmlFor="pay-acc">Pagar com
+          <select id="pay-acc" name="account" required className="field">{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+        <label className="lbl" htmlFor="pay-amount">Valor (R$)<input id="pay-amount" name="amount" inputMode="decimal" defaultValue={suggested} required className="field" /></label>
+        <label className="lbl" htmlFor="pay-date">Data<input id="pay-date" name="date" type="date" defaultValue={today} required className="field" /></label>
+      </div>
+      <Msg s={s} />
+      <button className="btn w-fit" disabled={pending}>{pending ? "Registrando…" : "Registrar pagamento"}</button>
+    </form>
+  );
+}
+
+export function AnticipateForm({ planId, cardId, remaining }: { planId: string; cardId: string; remaining: string }) {
+  const [s, run, pending] = useActionState(anticipatePlan.bind(null, planId, cardId), null);
+  return (
+    <form action={run} className="grid gap-2">
+      <label className="lbl" htmlFor={`disc-${planId}`}>Desconto concedido pela emissora (R$)
+        <input id={`disc-${planId}`} name="discount" inputMode="decimal" defaultValue="0,00" className="field" /></label>
+      <p className="text-xs text-muted">Saldo das parcelas futuras: {remaining}. Elas viram uma única cobrança hoje, pelo saldo menos o desconto.</p>
+      <Msg s={s} />
+      <button className="btn ghost sm w-fit" disabled={pending}>{pending ? "Antecipando…" : "Antecipar parcelas"}</button>
+    </form>
+  );
+}
