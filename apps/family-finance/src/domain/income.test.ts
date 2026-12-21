@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyView, type TxRow } from "./consolidation";
 import { isRealized, monthlySeries, projectedBalance } from "./dashboard";
-import { incomeBucket, incomeSummary } from "./income";
+import { incomeBucket, incomeSummary, monthsUntilYearEnd } from "./income";
 
 const ME = "me", TODAY = "2026-12-21";
 let n = 0;
@@ -52,5 +52,13 @@ describe("renda prevista × recebida", () => {
     const r = projectedBalance({ balance: 100000, rows, today: TODAY, monthEnd: "2026-12-31", visibleAccountIds: visible, invoicesDue: 0 });
     expect(r.plannedIncome).toBe(50000);
     expect(r.projected).toBe(150000);
+  });
+});
+
+describe("recorrência até dezembro", () => {
+  it("conta o mês da data até dezembro", () => {
+    expect(monthsUntilYearEnd("2026-01-10")).toBe(12);
+    expect(monthsUntilYearEnd("2026-12-21")).toBe(1);
+    expect(monthsUntilYearEnd("2026-07-31")).toBe(6);
   });
 });

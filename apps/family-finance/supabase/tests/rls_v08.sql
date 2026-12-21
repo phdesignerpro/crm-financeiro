@@ -66,7 +66,12 @@ select pg_temp.eq(pg_temp.bal(:'aj'), 148000::bigint, 'previstas não mexem no s
 
 -- ===== Regras de validação =====
 select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''expense'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''status'',''expected''))', :'h', :'aj'), 'despesa não fica prevista');
-select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''income'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''repeat_months'',3))', :'h', :'aj'), 'repetir sem prever');
+select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''expense'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''repeat_months'',3))', :'h', :'aj'), 'repetir despesa');
+-- recorrente com a 1ª já recebida: 1ª confirmada, as demais previstas
+select public.create_transaction(jsonb_build_object('household_id',:'h','kind','income','amount',10000,'occurred_on','2026-01-05','description','Salário fixo',
+  'account_id',:'aj','scope','personal','repeat_months',3)) as rc \gset
+select pg_temp.eq((select string_agg(status, ',' order by occurred_on) from public.transactions where description = 'Salário fixo'), 'confirmed,expected,expected', '1ª confirmada, demais previstas');
+select pg_temp.eq(pg_temp.bal(:'aj'), 158000::bigint, 'só a 1ª recebida entra no saldo');
 select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''income'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''status'',''expected'',''repeat_months'',99))', :'h', :'aj'), 'repetição acima de 36');
 select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''income'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''status'',''talvez''))', :'h', :'aj'), 'status inválido');
 select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''income'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''status'',''expected''))', :'h', :'ak'), 'conta de outro membro');

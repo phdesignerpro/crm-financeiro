@@ -3,6 +3,9 @@
 import { useActionState, useState } from "react";
 import { createTransaction } from "@/modules/finance/actions";
 import { Msg } from "@/components/forms";
+import { monthsUntilYearEnd } from "@/domain/income";
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 type Opt = { id: string; label: string };
 type Src = { value: string; label: string; card: boolean };
@@ -17,7 +20,10 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
   const [s, run, pending] = useActionState(createTransaction, null);
   const [kind, setKind] = useState<"expense" | "income">(startExpected ? "income" : "expense");
   const [expected, setExpected] = useState(startExpected);
-  const [rep, setRep] = useState(1);
+  const [recurrence, setRecurrence] = useState<"once" | "monthly">("once");
+  const [date, setDate] = useState(today);
+  const months = monthsUntilYearEnd(date);
+  const monthName = MESES[Number(date.slice(5, 7)) - 1] ?? "";
   const [scope, setScope] = useState<"family" | "personal">("family");
   const [share, setShare] = useState(50);
   const [source, setSource] = useState(defaultSource);
@@ -63,7 +69,7 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
           </label>
         )}
         <label className="lbl" htmlFor="date">{kind === "income" && expected ? "Data prevista" : "Data"}
-          <input id="date" name="date" type="date" defaultValue={today} required className="field" />
+          <input id="date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required className="field" />
         </label>
         {kind === "income" && (
           <div className="grid gap-2 sm:col-span-2">
@@ -71,12 +77,17 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
               <input type="checkbox" name="expected" checked={expected} onChange={(e) => setExpected(e.target.checked)} className="size-5 accent-[var(--accent)]" />
               Ainda não recebi (previsto): só entra no saldo quando eu confirmar
             </label>
-            {expected && (
-              <label className="lbl" htmlFor="repeatMonths">Repetir por quantos meses
-                <input id="repeatMonths" name="repeatMonths" type="number" inputMode="numeric" min={1} max={36} value={rep} onChange={(e) => setRep(Math.max(1, Math.min(36, Number(e.target.value) || 1)))} className="field" />
-                <span className="font-normal">{rep > 1 ? `Cria ${rep} previsões, uma por mês, no mesmo dia. Você confirma cada uma quando o dinheiro cair.` : "Só este mês. Para cliente fixo, aumente: cria uma previsão por mês."}</span>
-              </label>
-            )}
+            <label className="lbl" htmlFor="recurrence">Frequência
+              <select id="recurrence" name="recurrence" className="field" value={recurrence} onChange={(e) => setRecurrence(e.target.value as "once" | "monthly")}>
+                <option value="once">Avulso (só esta data)</option>
+                <option value="monthly">Recorrente (todo mês até dezembro)</option>
+              </select>
+              {recurrence === "monthly" && (
+                <span className="font-normal">{months > 1
+                  ? `Cria ${months} lançamentos, de ${monthName} a dezembro, no mesmo dia. ${expected ? "Todos ficam previstos" : "Este vale como recebido; os demais ficam previstos"} até você confirmar cada um com “Recebi”.`
+                  : "Como a data é em dezembro, cria só este lançamento. Em janeiro, cadastre de novo."}</span>
+              )}
+            </label>
           </div>
         )}
         {kind === "expense" && (
@@ -109,7 +120,7 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
         </label>
       )}
       <Msg s={s} />
-      <button className="btn" disabled={pending}>{pending ? "Salvando…" : kind === "income" && expected ? "Salvar previsão" : "Salvar lançamento"}</button>
+      <button className="btn" disabled={pending}>{pending ? "Salvando…" : kind === "income" && recurrence === "monthly" ? "Salvar renda recorrente" : kind === "income" && expected ? "Salvar previsão" : "Salvar lançamento"}</button>
     </form>
   );
 }

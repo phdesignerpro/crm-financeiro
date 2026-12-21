@@ -13,7 +13,7 @@ Controlar salário e clientes que pagam em dias diferentes: lançar o que **est�
 
 ### O que entrou
 - **Entrada prevista**: ao lançar uma receita em conta, marque "Ainda não recebi". Ela **não entra no saldo** nem em "Receitas" enquanto não for confirmada, **mesmo que a data já tenha passado** (antes, a data vencida virava receita sozinha).
-- **Repetir por N meses** (até 36): um cliente fixo vira N previsões, uma por mês, no mesmo dia (dia 31 vira o último dia do mês). Cada mês é confirmado separadamente.
+- **Avulso ou Recorrente** (receita em conta): recorrente cria um lançamento por mês, **do mês da data até dezembro** do mesmo ano, no mesmo dia (dia 31 vira o último dia do mês). O primeiro segue a caixa "Ainda não recebi"; **os meses seguintes nascem sempre previstos** e você confirma cada um quando cair. Em dezembro cria só aquele mês.
 - **Recebi**: informa a data real (não pode ser futura) e, se o cliente pagou diferente, o valor real. O saldo da conta sobe nessa data.
 - **Desfazer**: volta uma receita confirmada por engano para "prevista".
 - Tela **Renda** (`/renda`): previsto no mês, já recebido, falta receber, **atrasado** (data passou e não foi confirmado, inclusive de meses anteriores), por visão Eu/Parceiro(a)/Família.
@@ -21,17 +21,17 @@ Controlar salário e clientes que pagam em dias diferentes: lançar o que **est�
 - Privacidade igual à de sempre: só o dono da conta confirma; o parceiro vê a previsão conforme a permissão (só o total = mascarada; oculta = ausente).
 
 ### Instalação
-Aplique `supabase/migrations/0008_renda_prevista.sql` no SQL Editor (depois da 0007). Sem variáveis novas.
+Aplique no SQL Editor, nesta ordem: `0008_renda_prevista.sql` e `0009_renda_recorrente.sql` (a 0009 só substitui uma função; quem já aplicou a 0008 aplica só a 0009). Sem variáveis novas.
 
 ### Testes executados
-- Vitest: 259 testes (6 novos de renda: classificação, "prevista nunca é realizada", série, totais, receita familiar, projeção).
-- RLS v0.7.1 (`supabase/tests/rls_v08.sql`, 31 verificações): previsto não mexe no saldo mesmo com data passada; confirmar com data/valor reais; data futura, anterior à abertura, valor zero, outro membro, estranho e anônimo são recusados; repetição mensal (fim de mês preservado, valor cheio por mês); despesa/cartão/status inválido/repetição sem prever recusados; sem UPDATE direto na tabela; mascaramento para o parceiro. Mutações detectadas: filtro de status no saldo removido; checagem de dono removida.
+- Vitest: 260 testes (7 novos de renda: classificação, "prevista nunca é realizada", série, totais, receita familiar, projeção, meses até dezembro).
+- RLS v0.7.1 (`supabase/tests/rls_v08.sql`, 31 verificações): previsto não mexe no saldo mesmo com data passada; confirmar com data/valor reais; data futura, anterior à abertura, valor zero, outro membro, estranho e anônimo são recusados; repetição mensal (fim de mês preservado, valor cheio por mês; recorrente com a 1ª recebida e as demais previstas); despesa/cartão/status inválido/repetição de despesa recusados; sem UPDATE direto na tabela; mascaramento para o parceiro. Mutações detectadas: filtro de status no saldo removido; checagem de dono removida.
 - **Não testado em Supabase real, nem as telas no navegador.**
 
 ### Checklist de homologação
 1. Aplicar a migração 0008. Em Lançamentos → Novo, escolher **Receita**, marcar "Ainda não recebi", data prevista nos próximos dias: salvar.
 2. Em **Renda**: a entrada aparece em "A receber"; o saldo da conta (Contas/Início) **não mudou**.
-3. Criar um cliente com **repetir por 3 meses**: 3 previsões, uma em cada mês, no mesmo dia.
+3. Criar uma renda **Recorrente** com data em um mês antes de dezembro: aparece um lançamento por mês até dezembro, no mesmo dia. Com "Ainda não recebi" desmarcado, só o primeiro vale como recebido.
 4. Tocar **Recebi**, deixar a data de hoje e confirmar: vai para "Recebidas", o saldo sobe e "Receitas" do mês sobe.
 5. Confirmar outra com **valor diferente** do previsto: o saldo sobe pelo valor real.
 6. Tentar uma data futura em "Recebi": deve recusar.

@@ -17,3 +17,9 @@ export function incomeSummary(lens: readonly LensRow[], today: string): IncomeSu
   for (const l of lens) if (l.row.kind === "income") s[incomeBucket(l.row, today)] += l.amount;
   return { ...s, planned: s.received + s.expected + s.overdue, pending: s.expected + s.overdue };
 }
+
+/** Recorrente: do mês da data até dezembro do mesmo ano (inclusive). Em dezembro, só o próprio mês. */
+export function monthsUntilYearEnd(isoDate: string): number {
+  const m = Number(isoDate.slice(5, 7));
+  return m >= 1 && m <= 12 ? 13 - m : 1;
+}

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { groupInvoices } from "@/domain/cards";
 import { splitEqual } from "@/domain/consolidation";
+import { monthsUntilYearEnd } from "@/domain/income";
 import { parseBRL } from "@/domain/money";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/modules/household/actions";
@@ -33,7 +34,7 @@ const txSchema = z.object({
   privacy: z.enum(["detail", "totals_only", "hidden"]).default("detail"),
   myShare: z.coerce.number().int().min(0).max(100).default(50),
   expected: z.string().optional(),
-  repeatMonths: z.coerce.number().int().min(1, "Repetição: de 1 a 36 meses.").max(36, "Repetição: de 1 a 36 meses.").default(1),
+  recurrence: z.enum(["once", "monthly"]).default("once"),
 });
 
 export async function createTransaction(_: FormState, fd: FormData): Promise<FormState> {
@@ -54,20 +55,22 @@ export async function createTransaction(_: FormState, fd: FormData): Promise<For
   if (srcKind === "acc" && d.installments > 1) return { error: "Parcelamento só vale para cartão de crédito." };
   if (d.amount < d.installments) return { error: "O valor é menor que o número de parcelas." };
   const expected = d.kind === "income" && srcKind === "acc" && d.expected === "on";
-  if (d.repeatMonths > 1 && !expected) return { error: "A repetição mensal vale para receita prevista." };
+  const recurring = d.recurrence === "monthly";
+  if (recurring && !(d.kind === "income" && srcKind === "acc")) return { error: "Recorrência vale para receita em conta." };
+  const repeatMonths = recurring ? monthsUntilYearEnd(d.date) : 1;
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_transaction", {
     p: {
       household_id: ctx.household.id, kind: d.kind, amount: d.amount, occurred_on: d.date, description: d.description,
       category_id: d.categoryId || null, account_id: srcKind === "acc" ? srcId : null, card_id: srcKind === "card" ? srcId : null,
       installments: d.installments, purchased_by: d.purchasedBy || ctx.userId,
-      status: expected ? "expected" : "confirmed", repeat_months: expected ? d.repeatMonths : 1,
+      status: expected ? "expected" : "confirmed", repeat_months: repeatMonths,
       scope: d.scope, privacy: d.privacy, split_bps: split ?? null,
     },
   });
   if (error) return { error: "Não foi possível salvar o lançamento. Confira a conta ou o cartão e os dados." };
   revalidatePath("/lancamentos"); revalidatePath("/renda");
-  redirect(expected ? `/renda?m=${d.date.slice(0, 7)}&ok=1` : `/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
+  redirect(expected || recurring ? `/renda?m=${d.date.slice(0, 7)}&ok=1` : `/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
 }
 
 /** O dinheiro caiu: confirma a receita prevista com a data (e, se quiser, o valor) reais. */
