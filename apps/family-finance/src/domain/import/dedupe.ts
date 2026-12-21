@@ -31,7 +31,7 @@ const HINTS: [Hint, RegExp][] = [
 export const HINT_TEXT: Record<Hint, string> = {
   card_payment: "Parece pagamento de fatura de cartão. Isso não é despesa (as compras já foram contadas); registre em Cartões.",
   transfer: "Parece transferência entre contas suas. Isso não é despesa nem receita; registre em Contas.",
-  investment: "Parece aplicação ou resgate. Isso não é despesa nem receita; investimentos chegam na v0.8.",
+  investment: "Parece aplicação ou resgate. Isso não é despesa nem receita; registre o valor do investimento em Patrimônio.",
 };
 export function classifyHint(raw: string): Hint | null {
   const n = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ");

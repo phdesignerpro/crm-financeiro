@@ -7,6 +7,42 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.8 — Metas e patrimônio
+
+**Objetivo:** acompanhar o que você quer juntar (metas) e o que você tem e deve (investimentos, bens e dívidas), com histórico, sem fingir integração com corretoras.
+
+**O que entrou**
+- **Metas** (`/metas`): nome, valor, prazo opcional, pessoal (só você vê) ou da família (todos veem e aportam). Aportes e retiradas manuais com data e observação; a retirada nunca passa do que foi guardado. Mostra progresso, quanto guardar por mês (contando o mês atual e o do prazo), o ritmo ideal linear e o status (no ritmo / atrasada / prazo vencido / batida). Editar, arquivar e reativar (só quem criou); remover aporte (quem fez ou o dono da meta).
+- **Patrimônio** (`/patrimonio`): investimentos e bens (renda fixa, ações/ETFs, fundos, cripto, imóveis, veículos, outros) e dívidas (empréstimo, financiamento, outras). O valor é **digitado por você**; cada atualização grava um ponto no histórico (na mesma data, corrige). Mostra patrimônio líquido (contas + investimentos e bens − dívidas − fatura de cartão em aberto), composição por tipo e evolução mensal.
+- **Visões:** Eu / parceiro / Família. Itens da **família** só somam na visão Família (para nada ser contado duas vezes); a página avisa isso.
+- **Privacidade:** itens pessoais de outra pessoa só aparecem se ela compartilhar **saldos** (Família › compartilhamento) e o item não estiver oculto. Com "totais" ou item "só o valor", o nome e o tipo vêm mascarados; "oculto" nunca aparece. Leitura só por `visible_assets()`/`asset_history()` (security definer); escrita só por RPC.
+- **Início:** o "Patrimônio líquido" passa a incluir investimentos e dívidas cadastrados na visão escolhida.
+
+**Migração nova:** `0015_metas_patrimonio.sql`. Ordem completa se ainda não aplicou as anteriores: `0009` → `0010` → `0011` → `0012` → `0013` → `0014` → `0015` (uma por vez, no SQL Editor).
+
+**Testes rodados (neste ambiente, sem Supabase real):** `tsc` ok; vitest 307 testes; `next build` ok; RLS (`supabase/tests/rls_v09.sql`) com: metas da família x pessoais, aporte/retirada/remoção, limites, itens ocultos/mascarados/da família, compartilhamento de saldos (none/totals/detail), histórico por mês, anônimo e usuário de fora, escrita direta negada. Verificação por mutação: tirar o filtro de "oculto", a máscara, a regra de dono em `set_asset_value` e o teto da retirada fazem os testes falharem.
+
+**Checklist de homologação v0.8**
+1. Aplicar a migração 0015 e reiniciar o `npm run dev`; o menu mostra **Metas** e **Patrimônio**.
+2. Metas: criar "Reserva" pessoal (R$ 10.000, prazo daqui a 6 meses). Aportar R$ 1.000 hoje: barra em 10%, "guardar R$ X por mês" coerente. Retirar mais do que guardou: deve recusar. Remover o aporte: volta a 0%.
+3. Meta da família (se tiver o outro membro): ela deve ver e aportar; só você edita/arquiva.
+4. Meta com prazo no mês atual: pede o restante todo neste mês. Meta batida: status "Meta batida".
+5. Patrimônio: cadastrar um investimento (R$ 5.000 hoje) e uma dívida (R$ 2.000). Patrimônio líquido = saldo das contas + 5.000 − 2.000 − fatura de cartão em aberto.
+6. Atualizar o valor do investimento (outra data): a evolução mostra o mês; na mesma data corrige em vez de duplicar. Remover um ponto do histórico funciona.
+7. Itens da família: só aparecem na visão Família e qualquer membro atualiza o valor.
+8. Compartilhamento: com "saldos: nenhum" o outro membro não vê seus itens; com "totais", vê sem nome; com "detalhe" e item "nome e valor", vê o nome; item oculto nunca.
+9. Arquivar um item: deixa de somar e some da lista.
+10. Início: o Patrimônio líquido mudou conforme o item cadastrado.
+
+**Limitações conhecidas (v0.8)**
+- **Sem cotação automática:** valores de investimentos, bens e dívidas são manuais. Integração com corretoras/Open Finance fica para a fase de integrações.
+- **Meta sem vínculo com conta:** o progresso vem dos aportes que você registra; não lê o saldo de uma conta/cofrinho sozinho. Um aporte não mexe no saldo das contas (é só controle).
+- **Evolução do patrimônio** cobre só investimentos, bens e dívidas (valores que você registrou). Não reconstrói o saldo de contas nem de cartão em meses passados.
+- Dívida de cartão no patrimônio considera só os seus cartões (a RLS não deixa ler os do outro membro).
+- Item arquivado não volta pela tela (reativar via SQL); o histórico dele permanece nos meses anteriores ao arquivamento.
+- Apagar um ponto do histórico é definitivo e não fica no log de auditoria (os cadastros dos itens ficam).
+- Rendimentos, aluguéis, amortização e juros não são calculados: você informa o valor atual.
+
 ## v0.7.5 — IA com OpenAI (ou Anthropic) e plano B para fatura em PDF
 
 ### O que entrou

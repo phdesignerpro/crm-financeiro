@@ -3,6 +3,8 @@ import { groupInvoices, limitUsage } from "@/domain/cards";
 import { applyView, byCategory, settlementBalances, summarize, total } from "@/domain/consolidation";
 import { todayInSP } from "@/domain/dates";
 import { buildInsights, cardDebtNow, compareToPreviousMonth, isRealized, monthlySeries, netWorth, projectedBalance, upcomingDues } from "@/domain/dashboard";
+import { inWealthView, wealthTotals } from "@/domain/wealth";
+import { getAssets } from "@/modules/wealth/queries";
 import type { AppContext } from "@/modules/household/context";
 import { getAccounts, getBudgets, getCards, getCategories, getRangeRows, getTransfers, loadCardData, monthRange, partnerOf, resolveView, shiftMonth } from "./queries";
 
@@ -57,7 +59,9 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const monthEndNow = monthRange(curMonth)[1];
   const invoicesDue = cardData.flatMap((c) => c.invoices).filter((i) => i.remaining > 0 && i.due <= monthEndNow).reduce((x, i) => x + i.remaining, 0);
   const proj = projectedBalance({ balance, rows, today, monthEnd: monthEndNow, visibleAccountIds: new Set(accs.map((a) => a.id)), invoicesDue });
-  const worth = netWorth(accs.map((a) => a.balance ?? 0), cardData.reduce((x, c) => x + c.debt, 0));
+  const wealthItems = inWealthView(await getAssets(hid), key, ctx.userId, partner?.user_id ?? null);
+  const wealth = wealthTotals(wealthItems);
+  const worth = netWorth(accs.map((a) => a.balance ?? 0), cardData.reduce((x, c) => x + c.debt, 0)) + wealth.net;
 
   // Orçamento: casa na visão Família; individual na visão Eu; nada na visão do parceiro (RLS esconde).
   const scope = key === "familia" ? ("household" as const) : key === "eu" ? ("member" as const) : null;
@@ -84,7 +88,7 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
 
   return {
     today, curMonth, month, key, view, partner, scope, elapsed, summary: s, plannedExpense, plannedIncome, distribution, series, compare,
-    balance, hiddenAccounts, accountCount: accs.length, projected: proj, worth, dues, cardCount: myCards.length, lines, insights,
+    balance, hiddenAccounts, wealthNet: wealth.net, wealthCount: wealthItems.length, accountCount: accs.length, projected: proj, worth, dues, cardCount: myCards.length, lines, insights,
     catName, expenseCats, entries, cats, hasPartnerHidden: key === "parceiro",
   };
 }

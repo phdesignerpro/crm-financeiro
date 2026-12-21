@@ -43,11 +43,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
             <div className="grid gap-3 sm:grid-cols-3">
               <Tile label="Saldo disponível hoje" value={formatBRL(o.balance)} sub={`${o.accountCount} conta(s)`} tone={o.balance >= 0 ? undefined : "bad"} />
               <Tile label="Projetado até o fim do mês" value={formatBRL(o.projected.projected)} sub={`+${formatBRL(o.projected.plannedIncome)} a receber · −${formatBRL(o.projected.plannedExpense)} previstos`} tone={o.projected.projected >= 0 ? undefined : "bad"} />
-              <Tile label="Patrimônio líquido" value={formatBRL(o.worth)} sub="contas − dívida de cartão" tone={o.worth >= 0 ? undefined : "bad"} />
+              <Tile label="Patrimônio líquido" value={formatBRL(o.worth)} sub={o.wealthCount > 0 ? "contas + investimentos − dívidas − cartão" : "contas − dívida de cartão"} tone={o.worth >= 0 ? undefined : "bad"} />
             </div>
             <p className="text-xs text-muted">
               Considera só o que você enxerga{o.hiddenAccounts > 0 ? ` (${o.hiddenAccounts} conta(s) sem saldo compartilhado ficam de fora)` : ""}. O projetado desconta faturas de cartão que vencem este mês e ignora lançamentos de contas que você não vê.
-              Investimentos e metas entram na v0.8.
+              Veja investimentos e dívidas em Patrimônio e seus objetivos em Metas.
             </p>
           </section>
 
@@ -143,7 +143,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
         </>
       )}
       <div className="flex flex-wrap gap-2"><Link className="btn sm" href="/lancamentos/novo">Novo lançamento</Link><Link className="btn ghost sm" href="/contas">Contas</Link><Link className="btn ghost sm" href="/cartoes">Cartões</Link></div>
-      <p className="note">Metas e investimentos chegam na v0.8, importação de faturas na v0.5 e o assistente com IA na v0.9.</p>
+      <p className="note">O assistente com IA chega na v0.9.</p>
     </div>
   );
 }

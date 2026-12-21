@@ -1,0 +1,133 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { todayInSP } from "@/domain/dates";
+import { parseBRL } from "@/domain/money";
+import { createClient } from "@/lib/supabase/server";
+import type { FormState } from "@/modules/household/actions";
+import { getContext } from "@/modules/household/context";
+
+const money = z.string().transform((s, ctx) => {
+  const c = parseBRL(s);
+  if (c === null || c <= 0) { ctx.addIssue({ code: "custom", message: "Informe um valor maior que zero." }); return z.NEVER; }
+  return c;
+});
+const moneyOrZero = z.string().transform((s, ctx) => {
+  const c = parseBRL(s);
+  if (c === null || c < 0) { ctx.addIssue({ code: "custom", message: "Informe um valor válido (zero ou mais)." }); return z.NEVER; }
+  return c;
+});
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data.");
+const optDate = z.string().optional().transform((s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null));
+const uuid = z.string().uuid();
+
+const refreshGoals = () => { revalidatePath("/metas"); };
+const refreshWealth = () => { revalidatePath("/patrimonio"); revalidatePath("/inicio"); };
+
+// ───────────── Metas ─────────────
+export async function createGoal(_: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({
+    name: z.string().trim().min(1, "Dê um nome à meta.").max(80),
+    target: money, date: optDate, scope: z.enum(["personal", "family"]),
+  }).safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0]?.message ?? "Dados inválidos." };
+  if (p.data.date && p.data.date < todayInSP()) return { error: "O prazo não pode estar no passado." };
+  const ctx = await getContext();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_goal", { p_household: ctx.household.id, p_name: p.data.name, p_target: p.data.target, p_date: p.data.date, p_scope: p.data.scope });
+  if (error) return { error: "Não foi possível criar a meta." };
+  refreshGoals();
+  return { ok: "Meta criada." };
+}
+
+export async function updateGoal(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({ name: z.string().trim().min(1, "Dê um nome à meta.").max(80), target: money, date: optDate }).safeParse(Object.fromEntries(fd));
+  if (!p.success || !uuid.safeParse(id).success) return { error: p.success ? "Meta inválida." : (p.error.issues[0]?.message ?? "Dados inválidos.") };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_goal", { p_goal: id, p_name: p.data.name, p_target: p.data.target, p_date: p.data.date });
+  if (error) return { error: "Não foi possível salvar. Só quem criou a meta pode editar." };
+  refreshGoals();
+  return { ok: "Meta atualizada." };
+}
+
+export async function archiveGoal(id: string, archived: boolean) {
+  if (!uuid.safeParse(id).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("archive_goal", { p_goal: id, p_archived: archived });
+  refreshGoals();
+}
+
+export async function addContribution(goalId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({ amount: money, date: isoDate, kind: z.enum(["deposit", "withdraw"]), note: z.string().trim().max(120).optional() }).safeParse(Object.fromEntries(fd));
+  if (!p.success || !uuid.safeParse(goalId).success) return { error: p.success ? "Meta inválida." : (p.error.issues[0]?.message ?? "Dados inválidos.") };
+  if (p.data.date > todayInSP()) return { error: "A data não pode estar no futuro." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_goal_contribution", { p_goal: goalId, p_amount: p.data.kind === "withdraw" ? -p.data.amount : p.data.amount, p_date: p.data.date, p_note: p.data.note ?? null });
+  if (error) return { error: p.data.kind === "withdraw" ? "Não foi possível retirar. A retirada não pode ser maior que o valor guardado." : "Não foi possível registrar o aporte." };
+  refreshGoals();
+  return { ok: p.data.kind === "withdraw" ? "Retirada registrada." : "Aporte registrado." };
+}
+
+export async function deleteContribution(id: string) {
+  if (!uuid.safeParse(id).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("delete_goal_contribution", { p_id: id });
+  refreshGoals();
+}
+
+// ───────────── Patrimônio ─────────────
+export async function createAsset(_: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({
+    name: z.string().trim().min(1, "Dê um nome ao item.").max(80),
+    class: z.enum(["asset", "debt"]), kind: z.string().min(1, "Escolha o tipo."),
+    scope: z.enum(["personal", "family"]), privacy: z.enum(["detail", "totals_only", "hidden"]).default("detail"),
+    value: moneyOrZero, date: isoDate,
+  }).safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0]?.message ?? "Dados inválidos." };
+  if (p.data.date > todayInSP()) return { error: "A data não pode estar no futuro." };
+  const ctx = await getContext();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_asset", {
+    p_household: ctx.household.id, p_name: p.data.name, p_class: p.data.class, p_kind: p.data.kind, p_scope: p.data.scope,
+    p_privacy: p.data.privacy, p_value: p.data.value, p_date: p.data.date,
+  });
+  if (error) return { error: "Não foi possível salvar. Confira o tipo escolhido." };
+  refreshWealth();
+  return { ok: p.data.class === "debt" ? "Dívida cadastrada." : "Item cadastrado." };
+}
+
+export async function setAssetValue(assetId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({ value: moneyOrZero, date: isoDate, note: z.string().trim().max(120).optional() }).safeParse(Object.fromEntries(fd));
+  if (!p.success || !uuid.safeParse(assetId).success) return { error: p.success ? "Item inválido." : (p.error.issues[0]?.message ?? "Dados inválidos.") };
+  if (p.data.date > todayInSP()) return { error: "A data não pode estar no futuro." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_asset_value", { p_asset: assetId, p_date: p.data.date, p_value: p.data.value, p_note: p.data.note ?? null });
+  if (error) return { error: "Não foi possível registrar o valor." };
+  refreshWealth();
+  return { ok: "Valor registrado. Se já havia um valor nessa data, ele foi corrigido." };
+}
+
+export async function deleteAssetValue(id: string) {
+  if (!uuid.safeParse(id).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("delete_asset_value", { p_id: id });
+  refreshWealth();
+}
+
+export async function updateAsset(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({ name: z.string().trim().min(1, "Dê um nome ao item.").max(80), privacy: z.enum(["detail", "totals_only", "hidden"]).default("detail") }).safeParse(Object.fromEntries(fd));
+  if (!p.success || !uuid.safeParse(id).success) return { error: p.success ? "Item inválido." : (p.error.issues[0]?.message ?? "Dados inválidos.") };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_asset", { p_asset: id, p_name: p.data.name, p_privacy: p.data.privacy });
+  if (error) return { error: "Não foi possível salvar. Só quem cadastrou o item pode editar." };
+  refreshWealth();
+  return { ok: "Item atualizado." };
+}
+
+export async function archiveAsset(id: string, archived: boolean) {
+  if (!uuid.safeParse(id).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("archive_asset", { p_asset: id, p_archived: archived });
+  refreshWealth();
+}
