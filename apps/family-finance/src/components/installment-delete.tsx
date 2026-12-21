@@ -1,4 +1,5 @@
 "use client";
+import { Trash2 } from "lucide-react";
 import { useTransition } from "react";
 
 type Scope = "this" | "future" | "all";
@@ -12,7 +13,7 @@ export function InstallmentDelete({ label, action, isLast }: { label: string; ac
   };
   return (
     <details className="relative">
-      <summary className="btn ghost sm cursor-pointer list-none" aria-label={`Excluir ${label}`}>✕</summary>
+      <summary className="iconbtn danger cursor-pointer list-none" aria-label={`Excluir ${label}`} title="Excluir"><Trash2 size={17} aria-hidden /></summary>
       <div className="absolute right-0 z-10 mt-1 grid w-60 gap-1 rounded-xl border border-line bg-surface p-2 shadow-lg" role="group" aria-label="Escolha o que excluir">
         <p className="px-1 text-xs text-muted">“{label}” é uma parcela. Excluir:</p>
         <button type="button" disabled={pending} className="btn ghost sm justify-start" onClick={() => run("this", `Excluir SÓ esta parcela de “${label}”? As outras continuam.`)}>Só esta parcela</button>

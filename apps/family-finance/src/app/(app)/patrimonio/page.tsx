@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Tile } from "@/components/dash-bits";
 import { AssetEditForm, AssetForm, AssetValueForm } from "@/components/wealth-forms";
@@ -75,7 +76,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
                   {hist.map((v) => (
                     <li key={v.id} className="flex items-center gap-3 border-t border-line py-1.5 first:border-t-0">
                       <span className="flex-1">{formatDate(v.date)}{v.note ? ` · ${v.note}` : ""}</span><b>{formatBRL(v.value)}</b>
-                      <form action={deleteAssetValue.bind(null, v.id)}><button className="btn ghost sm" aria-label={`Remover o valor de ${formatDate(v.date)}`}>✕</button></form>
+                      <form action={deleteAssetValue.bind(null, v.id)}><button className="iconbtn danger" title="Remover" aria-label={`Remover o valor de ${formatDate(v.date)}`}><Trash2 size={16} aria-hidden /></button></form>
                     </li>
                   ))}
                 </ul>

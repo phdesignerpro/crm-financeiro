@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { Meter, Tile } from "@/components/dash-bits";
 import { ContributionForm, GoalEditForm, GoalForm } from "@/components/wealth-forms";
 import { formatDate, todayInSP } from "@/domain/dates";
@@ -73,7 +74,7 @@ export default async function Metas() {
                   </div>
                   <b className={c.amount < 0 ? "text-bad" : "text-good"}>{c.amount < 0 ? "−" : "+"}{formatBRL(Math.abs(c.amount))}</b>
                   {(c.createdBy === ctx.userId || mine) && !g.archived && (
-                    <form action={deleteContribution.bind(null, c.id)}><button className="btn ghost sm" aria-label={`Remover ${c.amount < 0 ? "retirada" : "aporte"} de ${formatBRL(Math.abs(c.amount))}`}>✕</button></form>
+                    <form action={deleteContribution.bind(null, c.id)}><button className="iconbtn danger" title="Remover" aria-label={`Remover ${c.amount < 0 ? "retirada" : "aporte"} de ${formatBRL(Math.abs(c.amount))}`}><Trash2 size={16} aria-hidden /></button></form>
                   )}
                 </li>
               ))}

@@ -1,3 +1,4 @@
+import { Eye, EyeOff, Pencil, Sigma } from "lucide-react";
 import Link from "next/link";
 import { ViewControls } from "@/components/view-controls";
 import { applyView, outsideTotals, settlementBalances, summarize, type TxRow } from "@/domain/consolidation";
@@ -192,7 +193,7 @@ function Row({ l, me, nm, catName, accName }: {
   const title = l.masked ? `Gasto pessoal de ${nm(r.beneficiary)}` : (r.description ?? "—");
   const cat = l.masked ? "Privado" : r.categoryId ? (catName.get(r.categoryId) ?? "Sem categoria") : "Sem categoria";
   return (
-    <li className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-3 first:border-t-0 sm:flex-nowrap">
       {canDelete && !l.masked ? <input type="checkbox" name="ids" value={r.id} form="bulk-cat" className="size-4 shrink-0" aria-label={`Marcar ${title}`} /> : <span className="size-4 shrink-0" aria-hidden />}
       <div className="av" style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? "F" : nm(r.beneficiary)[0]}</div>
       <div className="min-w-0 flex-1">
@@ -210,13 +211,15 @@ function Row({ l, me, nm, catName, accName }: {
       <div className={`text-right font-bold ${income && !expectedBucket ? "text-good" : expectedBucket ? "text-muted" : "text-bad"}`}>{income ? "+" : "−"}{formatBRL(l.amount)}
         {l.amount !== r.amount && <div className="text-[11px] font-medium text-muted">sua parte · total {formatBRL(r.amount)}</div>}
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex shrink-0 items-center gap-0.5 max-sm:w-full max-sm:justify-end">
         {!fam && mine && (
           <form action={setPrivacy.bind(null, r.id, NEXT_PRIV[r.privacy])}>
-            <button className="btn ghost sm" title="Toque para alternar a privacidade" aria-label={`Privacidade: ${PRIV_LABEL[r.privacy]}. Alternar para ${PRIV_LABEL[NEXT_PRIV[r.privacy]]}`}>{PRIV_LABEL[r.privacy]}</button>
+            <button className="iconbtn" title={`Privacidade: ${PRIV_LABEL[r.privacy]} (toque para alternar)`} aria-label={`Privacidade: ${PRIV_LABEL[r.privacy]}. Alternar para ${PRIV_LABEL[NEXT_PRIV[r.privacy]]}`}>
+              {r.privacy === "detail" ? <Eye size={17} aria-hidden /> : r.privacy === "totals_only" ? <Sigma size={17} aria-hidden /> : <EyeOff size={17} aria-hidden />}
+            </button>
           </form>
         )}
-        {canDelete && !l.masked && <Link href={`/lancamentos/${r.id}/editar`} className="btn ghost sm" aria-label={`Editar ${title}`}>Editar</Link>}
+        {canDelete && !l.masked && <Link href={`/lancamentos/${r.id}/editar`} className="iconbtn" title="Editar" aria-label={`Editar ${title}`}><Pencil size={17} aria-hidden /></Link>}
         {canDelete && (r.installmentNumber != null
           ? <InstallmentDelete label={title} action={deleteInstallments.bind(null, r.id, r.occurredOn.slice(0, 7))} isLast={r.installmentNumber === r.installmentCount} />
           : <form action={deleteTransaction.bind(null, r.id, r.occurredOn.slice(0, 7))}><DeleteButton label={title} installment={/\b\d{1,2}\/\d{1,2}\b/.test(title)} /></form>)}
