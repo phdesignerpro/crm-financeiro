@@ -7,6 +7,14 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.9.1 — Categorias editáveis e troca de categoria em lote
+
+- **Categorias** (`/categorias`): criar categoria e subcategoria, **renomear** (inclusive as padrão), **juntar** uma na outra (move todos os lançamentos e orçamentos, de todos os membros, e apaga a de origem) e **excluir** categoria sem uso. Só dá para juntar categorias do mesmo tipo e sem subcategorias; nos conflitos de orçamento (mesmo mês) prevalece o da categoria de destino.
+- **Lançamentos:** marque vários e use "Trocar a categoria dos marcados para…" (há "Marcar / desmarcar todos"); útil depois de importar fatura. Só altera lançamentos seus (mesma regra do Editar); os de tipo diferente (receita × despesa) são ignorados e a tela avisa quantos mudaram. Para um lançamento só, continua o botão **Editar**.
+- **Migração nova:** `0017_categorias.sql`. Ordem se faltar alguma: `0013` → `0014` → `0015` → `0016` → `0017`.
+- **Testes:** `rls_v11.sql` (criar, nome duplicado, subcategoria de subcategoria, outro núcleo, juntar com conflito de orçamento, excluir só sem uso, lote só nos próprios lançamentos, anônimo e usuário de fora).
+- **Limitações:** juntar não tem "desfazer" (por isso pede confirmação); a tela não mostra quantos lançamentos cada categoria tem (a RLS só deixa contar os seus e os da família); categorias não são arquivadas, só excluídas quando sem uso.
+
 ## v0.9 — Assistente financeiro (diagnóstico + conversa)
 
 **Objetivo:** responder "como estou gastando?", "estou gastando com besteira?" e "tenho margem para investir?" com **contas do app**, e só então (opcional) deixar a IA explicar.

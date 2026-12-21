@@ -5,12 +5,14 @@ import { formatDate, todayInSP } from "@/domain/dates";
 import { incomeBucket, incomeSummary } from "@/domain/income";
 import { formatBRL } from "@/domain/money";
 import { DeleteButton } from "@/components/delete-button";
+import { SelectAll } from "@/components/select-all";
+import { bulkSetCategory } from "@/modules/finance/category-actions";
 import { deleteTransaction, restoreTransaction, setPrivacy } from "@/modules/finance/actions";
 import { getAccounts, getCards, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
 
 export const metadata = { title: "Lançamentos" };
-type SP = { m?: string; v?: string; f?: string; ok?: string; removido?: string; restaurado?: string; erro?: string };
+type SP = { m?: string; v?: string; f?: string; ok?: string; removido?: string; restaurado?: string; erro?: string; lote?: string };
 const NEXT_PRIV = { detail: "totals_only", totals_only: "hidden", hidden: "detail" } as const;
 const PRIV_LABEL = { detail: "Detalhado", totals_only: "Só o total", hidden: "Oculto" } as const;
 
@@ -61,6 +63,11 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
         </form>
       )}
       {sp.restaurado && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Lançamento restaurado.</p>}
+      {sp.lote && /^(\d+-\d+|nada)$/.test(sp.lote) && (() => {
+        if (sp.lote === "nada") return <p role="alert" className="rounded-xl border border-warn px-3 py-2 text-sm text-warn">Marque pelo menos um lançamento.</p>;
+        const [done, total] = sp.lote.split("-").map(Number) as [number, number];
+        return <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Categoria alterada em {done} de {total} lançamento(s).{done < total ? " Os demais não foram alterados: não são seus, ou são de tipo diferente (despesa × receita)." : ""}</p>;
+      })()}
       {sp.erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível concluir. Tente de novo.</p>}
       {key === "parceiro" && <p className="note">Você vê de {partner?.display_name} apenas o que ela ou ele compartilha. Gastos “só o total” aparecem sem descrição, e os ocultos não aparecem.</p>}
 
@@ -102,6 +109,17 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
             </li>
           ))}
         </ul>
+        {lens.length > 0 && filter !== "out" && (
+          <form id="bulk-cat" action={bulkSetCategory.bind(null, month)} className="mt-3 grid gap-2 border-t border-line pt-3 sm:flex sm:items-end">
+            <label className="lbl flex-1" htmlFor="bulk-category">Trocar a categoria dos marcados para
+              <select id="bulk-category" name="category" className="field" defaultValue="" required>
+                <option value="" disabled>Escolha a categoria</option><option value="none">Sem categoria</option>
+                <optgroup label="Despesas">{cats.filter((c) => c.kind === "expense").map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>
+                <optgroup label="Receitas">{cats.filter((c) => c.kind === "income").map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>
+              </select></label>
+            <SelectAll /><button className="btn">Aplicar</button>
+          </form>
+        )}
         {lens.length === 0 && outside.length === 0 && <p className="py-6 text-center text-muted">Nenhum lançamento neste mês para esta visão.</p>}
       </section>
       <p className="text-xs text-muted">Gastos com data futura (inclusive parcelas) aparecem como “Previsto” e só entram no saldo da conta quando a data chega. Compras no cartão só saem da conta quando a fatura é paga, e esse pagamento não conta como despesa. Excluir mantém o histórico de auditoria.</p>
@@ -132,6 +150,7 @@ function Row({ l, me, nm, catName, accName }: {
   const cat = l.masked ? "Privado" : r.categoryId ? (catName.get(r.categoryId) ?? "Sem categoria") : "Sem categoria";
   return (
     <li className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
+      {canDelete && !l.masked ? <input type="checkbox" name="ids" value={r.id} form="bulk-cat" className="size-4 shrink-0" aria-label={`Marcar ${title}`} /> : <span className="size-4 shrink-0" aria-hidden />}
       <div className="av" style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? "F" : nm(r.beneficiary)[0]}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{title}</div>
