@@ -127,7 +127,7 @@ function Row({ l, me, nm, catName, accName }: {
       <div className="av" style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? "F" : nm(r.beneficiary)[0]}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{title}</div>
-        <div className="truncate text-xs text-muted">{formatDate(r.occurredOn)} · {cat}{!l.masked && (r.accountId || r.cardId) ? ` · ${accName.get((r.accountId ?? r.cardId)!) ?? (r.cardId ? "cartão de outro membro" : "conta de outro membro")}` : ""}{!l.masked && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
+        <div className="truncate text-xs text-muted">{formatDate(r.occurredOn)} · {cat}{!l.masked && (r.accountId || r.cardId) ? ` · ${accName.get((r.accountId ?? r.cardId)!) ?? (r.cardId ? "cartão de outro membro" : "conta de outro membro")}` : ""}{!l.masked && !income && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
         <div className="mt-1 flex flex-wrap gap-1.5">
           <span className="chip">{fam ? "Família" : "Pessoal"}</span>
           {future && <span className="chip">Previsto</span>}
