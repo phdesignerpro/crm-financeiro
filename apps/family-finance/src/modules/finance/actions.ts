@@ -154,6 +154,25 @@ export async function restoreTransaction(id: string, month: string) {
   redirect(error ? `/lancamentos?erro=1${m}` : `/lancamentos?restaurado=1${m}`);
 }
 
+/** Exclui parcelas: só esta, esta e as próximas, ou a compra inteira (RPC delete_installments). */
+export async function deleteInstallments(id: string, month: string, scope: "this" | "future" | "all") {
+  const sc = scope === "future" || scope === "all" ? scope : "this";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_installments", { p_id: id, p_scope: sc });
+  for (const path of ["/lancamentos", "/contas", "/renda", "/cartoes", "/inicio"]) revalidatePath(path);
+  const m = /^\d{4}-\d{2}$/.test(month) ? `&m=${month}` : "";
+  redirect(error ? `/lancamentos?erro=1${m}` : `/lancamentos?removido=${id}&esc=${sc}${m}`);
+}
+
+/** Desfaz a última exclusão, inclusive o lote inteiro de parcelas (RPC restore_installments). */
+export async function restoreInstallments(id: string, month: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_installments", { p_id: id });
+  for (const path of ["/lancamentos", "/contas", "/renda", "/cartoes", "/inicio"]) revalidatePath(path);
+  const m = /^\d{4}-\d{2}$/.test(month) ? `&m=${month}` : "";
+  redirect(error ? `/lancamentos?erro=1${m}` : `/lancamentos?restaurado=1${m}`);
+}
+
 export async function createAccount(_: FormState, fd: FormData): Promise<FormState> {
   const p = z.object({
     name: z.string().trim().min(1, "Dê um nome à conta.").max(60),

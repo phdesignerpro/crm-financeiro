@@ -5,14 +5,17 @@ import { formatDate, todayInSP } from "@/domain/dates";
 import { incomeBucket, incomeSummary } from "@/domain/income";
 import { formatBRL } from "@/domain/money";
 import { DeleteButton } from "@/components/delete-button";
+import { InstallmentDelete } from "@/components/installment-delete";
+import { filterLens, filterTotals, hasFilter, parseFilter } from "@/domain/tx-filter";
+import { categoryFamily } from "@/modules/finance/ledger";
 import { SelectAll } from "@/components/select-all";
 import { bulkSetCategory } from "@/modules/finance/category-actions";
-import { deleteTransaction, restoreTransaction, setPrivacy } from "@/modules/finance/actions";
+import { deleteInstallments, deleteTransaction, restoreInstallments, setPrivacy } from "@/modules/finance/actions";
 import { getAccounts, getCards, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
 
 export const metadata = { title: "Lançamentos" };
-type SP = { m?: string; v?: string; f?: string; ok?: string; removido?: string; restaurado?: string; erro?: string; lote?: string };
+type SP = { m?: string; v?: string; f?: string; ok?: string; removido?: string; restaurado?: string; erro?: string; lote?: string; esc?: string; q?: string; cat?: string; src?: string; min?: string; max?: string };
 const NEXT_PRIV = { detail: "totals_only", totals_only: "hidden", hidden: "detail" } as const;
 const PRIV_LABEL = { detail: "Detalhado", totals_only: "Só o total", hidden: "Oculto" } as const;
 
@@ -34,17 +37,28 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
   const s = summarize(rows.filter((r) => r.status !== "expected"), view);
   const pendingIncome = incomeSummary(applyView(rows.filter((r) => r.kind === "income"), view), todayInSP()).pending;
   const filter = sp.f === "exp" || sp.f === "inc" || sp.f === "out" ? sp.f : "all";
-  const lens = [
+  const flt = parseFilter(sp);
+  const filtered = hasFilter(flt);
+  const allLens = [
     ...applyView(rows.filter((r) => r.kind === "expense"), view),
     ...applyView(rows.filter((r) => r.kind === "income"), view),
   ].sort((a, b) => b.row.occurredOn.localeCompare(a.row.occurredOn));
+  const lens = filterLens(allLens, flt, categoryFamily(cats));
+  const ft = filterTotals(lens.filter((l) => filter === "all" || (filter === "exp" ? l.row.kind === "expense" : filter === "inc" ? l.row.kind === "income" : false)));
+  const fq = new URLSearchParams();
+  if (flt.q) fq.set("q", flt.q);
+  if (flt.cat) fq.set("cat", flt.cat);
+  if (flt.src) fq.set("src", flt.src);
+  if (sp.min && flt.min !== null) fq.set("min", sp.min);
+  if (sp.max && flt.max !== null) fq.set("max", sp.max);
+  const fqs = fq.toString() ? `&${fq.toString()}` : "";
   const viewMember = view.kind === "member" ? view.memberId : null;
   const outside = transfers.filter((t) => key === "familia" || t.fromMember === viewMember || t.toMember === viewMember);
   const net = ctx.members.length === 2 ? settlementBalances(rows, transfers, ctx.members.map((m) => m.user_id)) : null;
   const myNet = net?.[ctx.userId] ?? 0;
   const base = `/lancamentos`;
   const fl = (f: string, label: string) => (
-    <Link key={f} href={`${base}?m=${month}&v=${key}&f=${f}`} aria-current={filter === f ? "page" : undefined}
+    <Link key={f} href={`${base}?m=${month}&v=${key}&f=${f}${fqs}`} aria-current={filter === f ? "page" : undefined}
       className={`chip min-h-9 px-3 ${filter === f ? "!border-accent !bg-accent !text-accent-ink" : ""}`}>{label}</Link>
   );
 
@@ -55,11 +69,11 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
         <div className="flex-1" />
         <Link href="/lancamentos/novo" className="btn">+ Novo lançamento</Link>
       </div>
-      <ViewControls base={base} month={month} view={key} partnerName={partner?.display_name ?? null} extra={filter === "all" ? "" : `&f=${filter}`} />
+      <ViewControls base={base} month={month} view={key} partnerName={partner?.display_name ?? null} extra={`${filter === "all" ? "" : `&f=${filter}`}${fqs}`} />
       {sp.ok && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Lançamento salvo.</p>}
       {sp.removido && /^[0-9a-f-]{36}$/.test(sp.removido) && (
-        <form action={restoreTransaction.bind(null, sp.removido, month)} role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warn px-3 py-2 text-sm">
-          <span className="flex-1">Lançamento excluído.</span><button className="btn sm">Desfazer</button>
+        <form action={restoreInstallments.bind(null, sp.removido, month)} role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warn px-3 py-2 text-sm">
+          <span className="flex-1">{sp.esc === "all" ? "Compra parcelada excluída." : sp.esc === "future" ? "Parcela e as próximas excluídas." : "Lançamento excluído."}</span><button className="btn sm">Desfazer</button>
         </form>
       )}
       {sp.restaurado && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Lançamento restaurado.</p>}
@@ -95,12 +109,41 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
 
       <nav aria-label="Filtro" className="flex flex-wrap gap-2">{fl("all", "Tudo")}{fl("exp", "Despesas")}{fl("inc", "Receitas")}{fl("out", "Fora dos totais")}</nav>
 
+      <details className="card" open={filtered}>
+        <summary className="cursor-pointer font-semibold">Filtros avançados{filtered ? " (ativos)" : ""}</summary>
+        <form method="get" action={base} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <input type="hidden" name="m" value={month} /><input type="hidden" name="v" value={key} />{filter !== "all" && <input type="hidden" name="f" value={filter} />}
+          <label className="lbl" htmlFor="f-q">Buscar na descrição<input id="f-q" name="q" className="field" defaultValue={flt.q} placeholder="ex.: mercado" maxLength={80} /></label>
+          <label className="lbl" htmlFor="f-cat">Categoria<select id="f-cat" name="cat" className="field" defaultValue={flt.cat}>
+            <option value="">Todas</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+          <label className="lbl" htmlFor="f-src">Conta ou cartão<select id="f-src" name="src" className="field" defaultValue={flt.src}>
+            <option value="">Todos</option>
+            <optgroup label="Contas">{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>
+            <optgroup label="Cartões">{cards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup></select></label>
+          <label className="lbl" htmlFor="f-min">Valor mínimo (R$)<input id="f-min" name="min" className="field" inputMode="decimal" defaultValue={sp.min ?? ""} placeholder="0,00" /></label>
+          <label className="lbl" htmlFor="f-max">Valor máximo (R$)<input id="f-max" name="max" className="field" inputMode="decimal" defaultValue={sp.max ?? ""} placeholder="0,00" /></label>
+          <div className="flex items-end gap-2"><button className="btn">Filtrar</button>{filtered && <Link className="btn ghost" href={`${base}?m=${month}&v=${key}${filter === "all" ? "" : `&f=${filter}`}`}>Limpar</Link>}</div>
+        </form>
+        <p className="mt-2 text-xs text-muted">Gastos pessoais “só o total” de outro membro não entram em buscas por texto, categoria ou conta: o filtro não revela o que a privacidade esconde.</p>
+      </details>
+
+      {filter !== "out" && (
+        <div className="card flex flex-wrap items-center gap-x-6 gap-y-1 text-sm" aria-label="Totais da lista">
+          <span><b>{ft.count}</b> lançamento(s){filtered ? " no filtro" : ""}</span>
+          <span>Receitas <b className="text-good">{formatBRL(ft.income)}</b></span>
+          <span>Despesas <b>{formatBRL(ft.expense)}</b></span>
+          <span>Saldo <b className={ft.net >= 0 ? "text-good" : "text-bad"}>{formatBRL(ft.net)}</b></span>
+          <div className="flex-1" />
+          <a className="btn ghost sm" href={`/lancamentos/export?m=${month}&v=${key}${filter === "all" ? "" : `&f=${filter}`}${fqs}`} download>Exportar CSV</a>
+        </div>
+      )}
+
       <section className="card">
         <ul className="grid">
           {filter !== "out" && lens.filter((l) => filter === "all" || (filter === "exp" ? l.row.kind === "expense" : l.row.kind === "income")).map((l) => (
             <Row key={l.row.id + (l.amount !== l.row.amount ? "s" : "")} l={l} me={ctx.userId} nm={nm} catName={catName} accName={accName} />
           ))}
-          {(filter === "all" || filter === "out") && outside.map((t) => (
+          {(filter === "all" || filter === "out") && !filtered && outside.map((t) => (
             <li key={t.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
               <div className="av" style={{ background: "var(--surface2)", color: "var(--muted)", border: "1px solid var(--line)" }}>⇄</div>
               <div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.kind === "own" ? "Transferência entre contas" : t.kind === "card_payment" ? "Pagamento de fatura" : t.kind === "reimbursement" ? "Reembolso" : "Acerto de contas"}{t.note ? ` · ${t.note}` : ""}</div>
@@ -120,7 +163,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
             <SelectAll /><button className="btn">Aplicar</button>
           </form>
         )}
-        {lens.length === 0 && outside.length === 0 && <p className="py-6 text-center text-muted">Nenhum lançamento neste mês para esta visão.</p>}
+        {lens.length === 0 && (filtered || outside.length === 0) && <p className="py-6 text-center text-muted">{filtered ? "Nenhum lançamento com esses filtros neste mês." : "Nenhum lançamento neste mês para esta visão."}</p>}
       </section>
       <p className="text-xs text-muted">Gastos com data futura (inclusive parcelas) aparecem como “Previsto” e só entram no saldo da conta quando a data chega. Compras no cartão só saem da conta quando a fatura é paga, e esse pagamento não conta como despesa. Excluir mantém o histórico de auditoria.</p>
     </div>
@@ -174,7 +217,9 @@ function Row({ l, me, nm, catName, accName }: {
           </form>
         )}
         {canDelete && !l.masked && <Link href={`/lancamentos/${r.id}/editar`} className="btn ghost sm" aria-label={`Editar ${title}`}>Editar</Link>}
-        {canDelete && <form action={deleteTransaction.bind(null, r.id, r.occurredOn.slice(0, 7))}><DeleteButton label={title} installment={r.installmentNumber != null || /\b\d{1,2}\/\d{1,2}\b/.test(title)} /></form>}
+        {canDelete && (r.installmentNumber != null
+          ? <InstallmentDelete label={title} action={deleteInstallments.bind(null, r.id, r.occurredOn.slice(0, 7))} isLast={r.installmentNumber === r.installmentCount} />
+          : <form action={deleteTransaction.bind(null, r.id, r.occurredOn.slice(0, 7))}><DeleteButton label={title} installment={/\b\d{1,2}\/\d{1,2}\b/.test(title)} /></form>)}
       </div>
     </li>
   );

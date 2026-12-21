@@ -7,6 +7,34 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.10 — Início e Lançamentos (ideias do Meu Caixa)
+
+**Objetivo:** trazer para o Family Finance o que você gostou no Meu Caixa: o **"Disponível de verdade"**, filtros e totais nas movimentações, exportação e exclusão de parcelas com escolha. (Cartões e Metas ficam para a v0.11; Reserva e Insights para a v0.12.)
+
+**O que muda**
+- **Início — "Disponível de verdade":** saldo das contas que você enxerga **menos** as faturas de cartão em aberto (vencidas ou que vencem em 30 dias) **menos** as despesas previstas dos próximos 30 dias nas suas contas. Receitas a receber **não** entram (só depois de "Recebi"). Ainda **não** separa metas nem reserva: o que você guarda continua dentro do saldo (a reserva vira item próprio na v0.12).
+- **Início — rosca de categorias** ao lado da lista "Para onde foi o dinheiro". A barra receitas × despesas de 6 meses e o patrimônio líquido já existiam e foram mantidos. O texto antigo "assistente chega na v0.9" foi corrigido.
+- **Lançamentos — filtros avançados:** busca na descrição (sem acento), categoria (inclui subcategorias), conta ou cartão, valor mínimo e máximo. Convivem com Eu / parceiro / Família, o mês e as abas Tudo / Despesas / Receitas.
+- **Lançamentos — totais da lista:** quantidade, receitas, despesas e saldo do que está na tela (receita prevista não recebida fica fora).
+- **Exportar CSV** do mês, com a visão e os filtros atuais (`;` como separador, valores com vírgula, despesas negativas, abre no Excel com acentos). Texto que começaria com `=`, `+`, `-` ou `@` ganha um apóstrofo para não virar fórmula na planilha.
+- **Excluir parcela com 3 opções** (botão ✕ nas parcelas): **só esta**, **esta e as próximas** ou **toda a compra**. Cada uma pede confirmação, e o **Desfazer** logo depois restaura exatamente aquele lote (não revive parcelas que você tinha excluído antes).
+- **Privacidade:** o filtro não revela o que a privacidade esconde: gastos pessoais "só o total" de outro membro não casam com busca por texto, categoria ou conta, e no CSV aparecem como "Gasto pessoal (privado)".
+
+**Migração nova:** `0018_excluir_parcelas.sql` (`delete_installments`, `restore_installments`). Ordem se faltar alguma: `0018` (você já tem até a `0017`). Rodar no SQL Editor do Supabase, uma por vez.
+
+**Testes rodados (neste ambiente):** `tsc`, vitest (357 testes; novos: disponível, filtros, totais, CSV), `next build`, RLS `rls_v12.sql` (escopos, desfazer só do lote, outro membro e usuário de fora negados). Mutações: sem o filtro de lote no desfazer e sem o filtro de escopo foram detectadas; remover a checagem de dono por linha **não** é detectada, porque todas as parcelas de uma compra têm o mesmo dono e o dono do `id` informado já é conferido antes (defesa em profundidade). **Não testado:** as telas no navegador com Supabase real.
+
+**Checklist de homologação v0.10**
+1. Aplicar `0018`, `git pull`, reiniciar. **Início:** o cartão "Disponível de verdade" aparece; confira a conta (saldo − faturas − previstas).
+2. Ainda no Início, a rosca bate com a lista de categorias.
+3. **Lançamentos:** abra "Filtros avançados", busque por uma palavra, escolha uma categoria, um cartão, e valores mínimo/máximo; confira os totais da barra.
+4. Troque de visão (Eu / parceiro / Família) e de mês com um filtro ativo: ele permanece.
+5. **Exportar CSV**: abre no Excel, com acentos, e os valores batem com a tela.
+6. Em uma compra parcelada: ✕ → "Só esta" → Desfazer; ✕ → "Esta e as próximas" → Desfazer; ✕ → "Toda a compra" → Desfazer. Confira a fatura do cartão em cada passo.
+7. Em visão Família, gasto pessoal "só o total" do parceiro não deve aparecer em busca por texto.
+
+**Limitações:** a lista continua por mês (sem intervalo de datas livre nem "carregar mais"); o filtro não tem tipo "só cartão" nem tag; o "Disponível" usa horizonte fixo de 30 dias e não subtrai metas nem reserva; parcelas importadas de fatura sem número de parcela mantêm o ✕ simples (só excluem aquela linha).
+
 ## v0.9.2 — Orçamento removido
 
 - A tela **Orçamento** (limite mensal por categoria) saiu do menu e do Início, por decisão do titular: ela só servia para definir limites. O **Assistente** cobre a análise (média, ritmo do mês, o que está acima do normal) sem precisar de limites.

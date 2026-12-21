@@ -2,6 +2,7 @@ import { elapsedFraction, rollupToTop } from "@/domain/budget";
 import { groupInvoices, limitUsage } from "@/domain/cards";
 import { applyView, byCategory, settlementBalances, summarize, total } from "@/domain/consolidation";
 import { todayInSP } from "@/domain/dates";
+import { addDaysISO, availableReal, plannedExpenseUntil } from "@/domain/available";
 import { buildInsights, cardDebtNow, compareToPreviousMonth, isRealized, monthlySeries, netWorth, projectedBalance, upcomingDues } from "@/domain/dashboard";
 import { inWealthView, wealthTotals } from "@/domain/wealth";
 import { getAssets } from "@/modules/wealth/queries";
@@ -19,7 +20,8 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const hid = ctx.household.id;
   const months = [-5, -4, -3, -2, -1, 0].map((d) => shiftMonth(month, d));
   const prevMonth = shiftMonth(month, -1);
-  const toMonth = month > curMonth ? month : curMonth;
+  const nextMonth = shiftMonth(curMonth, 1);
+  const toMonth = month > nextMonth ? month : nextMonth; // o mês seguinte entra para o horizonte de 30 dias do "disponível"
   const [rows, transfers, cats, accounts, cards] = await Promise.all([
     getRangeRows(hid, months[0]!, toMonth), getTransfers(hid, month), getCategories(hid), getAccounts(hid), getCards(hid),
   ]);
@@ -59,6 +61,11 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const monthEndNow = monthRange(curMonth)[1];
   const invoicesDue = cardData.flatMap((c) => c.invoices).filter((i) => i.remaining > 0 && i.due <= monthEndNow).reduce((x, i) => x + i.remaining, 0);
   const proj = projectedBalance({ balance, rows, today, monthEnd: monthEndNow, visibleAccountIds: new Set(accs.map((a) => a.id)), invoicesDue });
+  const HORIZON = 30;
+  const visibleIds = new Set(accs.map((a) => a.id));
+  const horizonEnd = addDaysISO(today, HORIZON);
+  const invoicesHorizon = dues.reduce((x, d) => x + d.remaining, 0);
+  const available = availableReal({ balance, invoices: invoicesHorizon, plannedExpense: plannedExpenseUntil(rows, today, horizonEnd, visibleIds), horizonDays: HORIZON });
   const wealthItems = inWealthView(await getAssets(hid), key, ctx.userId, partner?.user_id ?? null);
   const wealth = wealthTotals(wealthItems);
   const worth = netWorth(accs.map((a) => a.balance ?? 0), cardData.reduce((x, c) => x + c.debt, 0)) + wealth.net;
@@ -80,7 +87,7 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
 
   return {
     today, curMonth, month, key, view, partner, elapsed, summary: s, plannedExpense, plannedIncome, distribution, series, compare,
-    balance, hiddenAccounts, wealthNet: wealth.net, wealthCount: wealthItems.length, accountCount: accs.length, projected: proj, worth, dues, cardCount: myCards.length, insights,
+    balance, hiddenAccounts, wealthNet: wealth.net, wealthCount: wealthItems.length, accountCount: accs.length, projected: proj, available, worth, dues, cardCount: myCards.length, insights,
     catName, cats, hasPartnerHidden: key === "parceiro",
   };
 }

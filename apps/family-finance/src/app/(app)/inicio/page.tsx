@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Tile, Meter, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
+import { Donut, Tile, Meter, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
 import { ViewControls } from "@/components/view-controls";
 import { formatDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
@@ -50,6 +50,19 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
             </p>
           </section>
 
+          <section className="card grid gap-2" aria-label="Disponível de verdade">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div><h2 className="font-bold">Disponível de verdade</h2><p className="text-xs text-muted">Saldo menos o que já está comprometido nos próximos {o.available.horizonDays} dias</p></div>
+              <div className={`font-display text-3xl font-semibold ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</div>
+            </div>
+            <dl className="grid gap-1 text-sm sm:grid-cols-3">
+              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">Saldo das contas</dt><dd className="font-semibold">{formatBRL(o.available.balance)}</dd></div>
+              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">− Faturas de cartão</dt><dd className="font-semibold">{formatBRL(o.available.invoices)}</dd></div>
+              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">− Despesas previstas</dt><dd className="font-semibold">{formatBRL(o.available.plannedExpense)}</dd></div>
+            </dl>
+            <p className="text-xs text-muted">Receitas a receber não entram na conta (só depois de “Recebi”). Ainda não separa metas nem reserva: o que você guarda continua dentro do saldo.{o.key === "parceiro" ? " Cartões de outros membros não aparecem." : ""}</p>
+          </section>
+
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Tile label="Receitas realizadas" value={formatBRL(o.summary.income)} tone="good" />
             <Tile label="Despesas realizadas" value={formatBRL(o.summary.expense)} />
@@ -65,7 +78,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
                   <li key={k} className="flex gap-3 text-sm"><span className="chip shrink-0" style={{ color: INSIGHT_COLOR[i.level], borderColor: "currentColor" }}>{INSIGHT_ICON[i.level]}</span><span>{i.text}</span></li>
                 ))}
               </ul>
-              <p className="text-xs text-muted">Calculados por regras sobre os seus números, sem IA. O assistente com IA chega na v0.9.</p>
+              <p className="text-xs text-muted">Calculados por regras sobre os seus números, sem IA. Para uma análise mais profunda, use o <Link className="text-accent underline" href="/assistente">Assistente</Link>.</p>
             </section>
           )}
 
@@ -73,6 +86,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
             <section className="card grid gap-2">
               <h2 className="font-bold">Para onde foi o dinheiro</h2>
               {o.distribution.length === 0 ? <p className="text-sm text-muted">Sem despesas realizadas neste mês.</p> : (
+                <Donut data={o.distribution.slice(0, 8).map((d) => ({ label: d.name, value: d.amount }))} total={totalDist} />
+              )}
+              {o.distribution.length > 0 && (
                 <ul className="grid gap-2">
                   {o.distribution.slice(0, 8).map((d) => (
                     <li key={d.categoryId ?? "priv"} className="grid gap-1 text-sm">
@@ -125,7 +141,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
         </>
       )}
       <div className="flex flex-wrap gap-2"><Link className="btn sm" href="/lancamentos/novo">Novo lançamento</Link><Link className="btn ghost sm" href="/contas">Contas</Link><Link className="btn ghost sm" href="/cartoes">Cartões</Link></div>
-      <p className="note">O assistente com IA chega na v0.9.</p>
-    </div>
+          </div>
   );
 }
