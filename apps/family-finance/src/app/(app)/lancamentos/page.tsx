@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Pencil, Sigma } from "lucide-react";
+import { ArrowLeftRight, Eye, EyeOff, Pencil, Sigma, User, Users } from "lucide-react";
 import Link from "next/link";
 import { ViewControls } from "@/components/view-controls";
 import { applyView, outsideTotals, settlementBalances, summarize, type TxRow } from "@/domain/consolidation";
@@ -101,7 +101,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
       )}
       {net && key !== "parceiro" && (
         <div className="card flex items-center gap-3">
-          <div className="av" style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>⇄</div>
+          <div className="av" style={{ background: "var(--accent)", color: "var(--accent-ink)" }} aria-hidden><ArrowLeftRight size={16} /></div>
           <div className="flex-1"><div className="font-semibold">Acerto de contas da família</div>
             <div className="text-sm text-muted">{myNet === 0 ? "Vocês estão quites." : myNet > 0 ? `${partner?.display_name} deve ${formatBRL(myNet)} a você.` : `Você deve ${formatBRL(-myNet)} a ${partner?.display_name}.`}</div></div>
           <Link href="/contas#reembolso" className="btn ghost sm">Registrar reembolso</Link>
@@ -146,7 +146,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
           ))}
           {(filter === "all" || filter === "out") && !filtered && outside.map((t) => (
             <li key={t.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
-              <div className="av" style={{ background: "var(--surface2)", color: "var(--muted)", border: "1px solid var(--line)" }}>⇄</div>
+              <div className="av" style={{ background: "var(--surface2)", color: "var(--muted)", border: "1px solid var(--line)" }} aria-hidden><ArrowLeftRight size={16} /></div>
               <div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.kind === "own" ? "Transferência entre contas" : t.kind === "card_payment" ? "Pagamento de fatura" : t.kind === "reimbursement" ? "Reembolso" : "Acerto de contas"}{t.note ? ` · ${t.note}` : ""}</div>
                 <div className="text-xs text-muted">{formatDate(t.occurredOn)} · {nm(t.fromMember)} → {nm(t.toMember)}</div></div>
               <div className="text-right font-bold text-muted">{formatBRL(t.amount)}<div className="text-[11px] font-medium">não conta</div></div>
@@ -195,7 +195,8 @@ function Row({ l, me, nm, catName, accName }: {
   return (
     <li className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-t border-line py-2 first:border-t-0 sm:flex-nowrap">
       {canDelete && !l.masked ? <input type="checkbox" name="ids" value={r.id} form="bulk-cat" className="size-4 shrink-0" aria-label={`Marcar ${title}`} /> : <span className="size-4 shrink-0" aria-hidden />}
-      <div className="av" style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? "F" : nm(r.beneficiary)[0]}</div>
+      <div className="av" title={fam ? "Família" : `Pessoal de ${nm(r.beneficiary)}`} role="img" aria-label={fam ? "Lançamento da família" : `Lançamento pessoal de ${nm(r.beneficiary)}`}
+        style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? <Users size={16} aria-hidden /> : <User size={16} aria-hidden />}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{title}</div>
         <div className="truncate text-xs text-muted">{formatDate(r.purchaseDate ?? r.occurredOn)} · {cat}{!l.masked && (r.accountId || r.cardId) ? ` · ${accName.get((r.accountId ?? r.cardId)!) ?? (r.cardId ? "cartão de outro membro" : "conta de outro membro")}` : ""}{!l.masked && !income && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
