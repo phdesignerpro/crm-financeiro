@@ -57,6 +57,21 @@ export function IncomeExpenseChart({ data, height = 240 }: { data: { label: stri
   );
 }
 
+/** Barras de uma série só (ex.: faturas por mês de vencimento). */
+export function SimpleBars({ data, name = "Valor", height = 220, color = "var(--accent)" }: { data: { label: string; value: number }[]; name?: string; height?: number; color?: string }) {
+  return (
+    <Frame height={height} label={`Gráfico de ${name.toLowerCase()} por mês`}>
+      <BarChart data={data} margin={{ left: -8, right: 4, top: 4 }}>
+        <CartesianGrid stroke={GRID} vertical={false} />
+        <XAxis dataKey="label" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
+        <YAxis stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} tickFormatter={compact} width={56} />
+        <Tooltip content={<Tip />} cursor={{ fill: GRID, opacity: 0.4 }} />
+        <Bar isAnimationActive={false} dataKey="value" name={name} fill={color} radius={[4, 4, 0, 0]} maxBarSize={44} />
+      </BarChart>
+    </Frame>
+  );
+}
+
 /** Rosca com o total no centro e legenda em texto (valor e %) embaixo: a cor nunca é a única forma de ler. */
 export function DonutChart({ data, total, centerLabel }: { data: { label: string; value: number }[]; total: number; centerLabel?: string }) {
   if (total <= 0) return null;

@@ -1,12 +1,18 @@
-import { Wallet } from "lucide-react";
+import { Banknote, Landmark, Plus, Wallet } from "lucide-react";
+import { StatCard } from "@/components/dash-bits";
 import { AccountForm, TransferForm } from "@/components/account-forms";
 import { todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { getAccounts, partnerOf } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
+import { getReserveFlags } from "@/modules/wealth/reserve";
 
 export const metadata = { title: "Contas" };
-const KIND = { checking: "Conta-corrente", digital: "Conta digital", wallet: "Carteira" } as const;
+const KIND = {
+  checking: { label: "Conta-corrente", icon: Landmark, color: "#F97316" },
+  digital: { label: "Conta digital", icon: Wallet, color: "#8B5CF6" },
+  wallet: { label: "Carteira", icon: Banknote, color: "#16A34A" },
+} as const;
 
 export default async function Contas() {
   const ctx = await getContext();
@@ -17,26 +23,44 @@ export default async function Contas() {
   const owner = (id: string) => ctx.members.find((m) => m.user_id === id)?.display_name ?? "Membro";
   const total = accounts.reduce((s, a) => s + (a.balance ?? 0), 0);
   const today = todayInSP();
+  const reserve = await getReserveFlags(ctx.household.id);
+  const myTotal = mine.reduce((s, a) => s + (a.balance ?? 0), 0);
   return (
     <div className="grid gap-4">
-      <h1 className="page-title">Contas</h1>
-      <section className="card">
-        <div className="mb-2 flex items-baseline justify-between"><h2 className="text-sm font-semibold">Saldos</h2><span className="text-sm text-muted">Total visível <b className={total < 0 ? "text-bad" : "text-ink"}>{formatBRL(total)}</b></span></div>
-        {accounts.length === 0 ? <p className="text-muted">Nenhuma conta ainda. Cadastre a primeira abaixo.</p> : (
-          <ul className="grid">
-            {accounts.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
-                <div className="av" style={{ background: a.ownerId === ctx.userId ? "var(--ma)" : "var(--mb)" }} title={a.ownerId === ctx.userId ? "Sua conta" : `Conta de ${owner(a.ownerId)}`}><Wallet size={16} aria-hidden /></div>
-                <div className="flex-1"><div className="font-semibold">{a.name}</div><div className="text-xs text-muted">{KIND[a.kind]} · {a.ownerId === ctx.userId ? "sua" : owner(a.ownerId)}</div></div>
-                <div className={`font-bold ${a.balance !== null && a.balance < 0 ? "text-bad" : ""}`}>{a.balance === null ? "—" : formatBRL(a.balance)}</div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {partner && others.length === 0 && <p className="note mt-3">As contas de {partner.display_name} só aparecem se ela ou ele compartilhar os saldos (em Família).</p>}
-        <p className="note mt-3">O saldo é calculado: saldo inicial + receitas − despesas ± transferências, só até hoje. Conciliação com extratos chega junto com a importação (v0.5).</p>
-      </section>
-      <section className="card grid gap-3"><h2 className="text-sm font-semibold">Nova conta</h2><AccountForm today={today} /></section>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h1 className="page-title">Contas</h1><p className="text-muted">Saldo individual e consolidado das contas e carteiras.</p></div>
+        <a className="btn sm" href="#nova"><Plus size={15} aria-hidden /> Nova conta</a>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <StatCard label="Saldo consolidado" value={formatBRL(total)} tone={total < 0 ? "bad" : "neutral"} sub="contas que você enxerga" />
+        <StatCard label="Suas contas" value={formatBRL(myTotal)} tone={myTotal < 0 ? "bad" : "accent"} sub={`${mine.length} conta(s)`} />
+        <StatCard label="Contas ativas" value={String(accounts.length)} sub={partner && others.length === 0 ? `${partner.display_name} não compartilha saldos` : undefined} />
+      </div>
+      {accounts.length === 0 ? <p className="card text-muted">Nenhuma conta ainda. Cadastre a primeira abaixo.</p> : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {accounts.map((a) => {
+            const k = KIND[a.kind];
+            const Icon = k.icon;
+            const me = a.ownerId === ctx.userId;
+            return (
+              <article key={a.id} className="card grid gap-3 !p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="flex size-10 items-center justify-center rounded-xl text-white" style={{ background: k.color }} aria-hidden><Icon size={20} /></span>
+                  <span className="flex flex-wrap justify-end gap-1.5">
+                    {reserve.accounts.has(a.id) && <span className="chip" style={{ color: "var(--good)", borderColor: "currentColor" }}>Reserva</span>}
+                    <span className="chip" style={me ? undefined : { color: "var(--mb)", borderColor: "currentColor" }}>{me ? "Sua" : owner(a.ownerId)}</span>
+                  </span>
+                </div>
+                <div><div className="font-semibold">{a.name}</div><div className="text-xs text-muted">{k.label}</div></div>
+                <div className={`text-2xl font-semibold tracking-tight ${a.balance !== null && a.balance < 0 ? "text-bad" : ""}`}>{a.balance === null ? "—" : formatBRL(a.balance)}</div>
+                {a.balance === null && <p className="text-xs text-muted">Saldo não compartilhado.</p>}
+              </article>
+            );
+          })}
+        </div>
+      )}
+      <p className="note">O saldo é calculado: saldo inicial + receitas − despesas ± transferências, só até hoje. Marque quais contas são a reserva de emergência em Reserva.</p>
+      <section id="nova" className="card grid gap-3 scroll-mt-20"><h2 className="text-sm font-semibold">Nova conta</h2><AccountForm today={today} /></section>
       {mine.length > 0 && (
         <section id="reembolso" className="card grid gap-3">
           <h2 className="text-sm font-semibold">Transferir ou reembolsar</h2>

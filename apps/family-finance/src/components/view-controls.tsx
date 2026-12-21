@@ -18,7 +18,7 @@ export function ViewControls({ base, month, view, partnerName, extra = "" }: { b
       </div>
       <div className="flex items-center gap-1">
         <Link href={href(shiftMonth(month, -1), view)} className="iconbtn" aria-label="Mês anterior">‹</Link>
-        <span className="min-w-36 text-center text-sm font-semibold capitalize">{monthLabel(month)}</span>
+        <span className="min-w-36 text-center text-sm font-semibold">{monthLabel(month).replace(/^./, (c) => c.toUpperCase())}</span>
         <Link href={href(shiftMonth(month, 1), view)} className="iconbtn" aria-label="Próximo mês">›</Link>
       </div>
     </div>

@@ -7,6 +7,14 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.12.1 — Cartões, Contas e Insights no estilo do Meu Caixa
+
+- **Cartões:** os cartões viram blocos selecionáveis (nome, fatura atual, disponível, barra de limite, alertas e faixa na cor do banco). Abaixo, as faturas do cartão escolhido (mês, fecha/vence, nº de compras, status e total) e o gráfico "Próximas faturas". "Abrir cartão" leva ao detalhe com compras, pagamento e cor.
+- **Contas:** três contadores no topo e um cartão por conta, com ícone por tipo, saldo grande (vermelho se negativo), etiqueta de dono e de "Reserva".
+- **Insights:** contadores por nível (urgente, atenção, para saber, bons sinais) e cada alerta num cartão com ícone, em duas colunas no desktop.
+- O seletor de mês agora escreve "Dezembro de 2026".
+- Sem migração. Checado em prévia com dados de exemplo; não testado com o seu Supabase.
+
 ## v0.12 — Reserva de emergência e Insights
 
 **Objetivo:** acompanhar a reserva de emergência com meta em meses de custo de vida e reunir alertas e análise numa tela só.
