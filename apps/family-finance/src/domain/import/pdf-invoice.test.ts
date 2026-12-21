@@ -196,6 +196,19 @@ Limites de crédito Valor em R$`;
     expect(by(/^Mensalidade/).hintText).toMatch(/cancelada/i); // 66,50 = 2 × 33,25
     expect(by(/MOBLY/).hintText).toBeUndefined();
   });
+  it("tudo o que está na lista cai na fatura do PDF (inclusive compras do dia 19/11) e a soma fecha com os lançamentos atuais", () => {
+    const T2 = { closingDay: 19, dueDay: 25 };
+    const parsed = parseInvoiceText([P1, P3], "2026-12-21");
+    const ex = expandInstallments(parsed.items, "2026-12-19", T2);
+    const rv = reviewItems({ items: ex.items, importedKeys: new Set(), existing: [], history: [], target: "card" });
+    const inDec = rv.filter((r) => r.include && invoiceFor(r.date, T2).closing === "2026-12-19");
+    // marcadas na fatura de dezembro = compras (4.733,05) − canceladas (84,00 + 51,77 + 51,76 + 66,50)
+    expect(inDec.reduce((s, r) => s + r.amount, 0)).toBe(447902);
+    // e isso fecha com o PDF: 4.479,02 − estorno de outra fatura (57,72) + IOF (19,59) = 4.440,89
+    expect(447902 - 5772 + parsed.info.iof).toBe(parsed.info.statedTotal);
+    const pizza = rv.find((r) => /PIZZARIA/.test(r.raw))!;
+    expect([pizza.date, pizza.purchaseDate]).toEqual(["2026-11-20", "2026-11-19"]);
+  });
   it("parcelas geradas para o mês seguinte somam o 'Próxima fatura' impresso no PDF (R$ 1.454,63)", () => {
     const parsed = parseInvoiceText([P1, P3], "2026-12-21");
     const ex = expandInstallments(parsed.items, "2026-12-19", { closingDay: 19, dueDay: 25 });

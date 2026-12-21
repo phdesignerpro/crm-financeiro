@@ -42,10 +42,19 @@ export function expandInstallments(items: readonly ParsedItem[], closing: string
   let generated = 0;
   const [cy, cm] = closing.split("-").map(Number) as [number, number];
   const closingDay = Math.min(terms.closingDay, daysInMonth(cy, cm));
+  // Janela desta fatura: depois do fechamento anterior, até este fechamento. O banco pode contar a compra do dia do
+  // fechamento na fatura seguinte (ex.: 19/11 na fatura de 19/12), o que a regra do app não faz: o que está no PDF
+  // pertence a esta fatura, então a data contábil é ajustada para dentro da janela e a data da compra continua a original.
+  const prevClosing = closingBefore(closing, terms);
+  const intoWindow = (d: string) => (d <= prevClosing ? dayInMonth(Number(prevClosing.slice(0, 4)), Number(prevClosing.slice(5, 7)), Number(prevClosing.slice(8, 10)) + 1) : d > closing ? closing : d);
   for (const it of items) {
     const inst = it.kind === "expense" ? it.installment : undefined;
     // Compra cancelada (com estorno na fatura) não gera parcelas futuras.
-    if (!inst || inst.count < 2 || it.hintText) { out.push(it); continue; }
+    if (!inst || inst.count < 2 || it.hintText) {
+      const adj = it.kind === "expense" ? intoWindow(it.date) : it.date;
+      out.push(adj === it.date ? it : { ...it, date: adj, purchaseDate: it.date });
+      continue;
+    }
     const day = Number(it.date.slice(8, 10));
     const baseMonth = day <= closingDay ? cm : cm - 1;
     out.push({ ...it, date: dayInMonth(cy, baseMonth, day), purchaseDate: it.date, info: `Parcela ${inst.number}/${inst.count} desta fatura (data da compra: ${formatDate(it.date)}).` });
