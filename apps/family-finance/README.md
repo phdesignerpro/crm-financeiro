@@ -1,8 +1,56 @@
-# PH Family Finance — v0.5 Importação de extratos (CSV/OFX)
+# PH Family Finance — v0.6 Importação de fatura em PDF
 
-As versões anteriores seguem intactas; cada uma estende a anterior. A v0.5 vem primeiro, depois a v0.4, a v0.3, a v0.2 e a v0.1.
+As versões anteriores seguem intactas; cada uma estende a anterior. A v0.6 vem primeiro, depois a v0.5 e as demais.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
+
+---
+## v0.6 — Importação de fatura de cartão em PDF
+
+### Objetivo
+Importar a fatura em PDF do cartão pelo mesmo fluxo de revisão do CSV/OFX, conferindo se o que foi lido bate com o total impresso na fatura.
+
+### Funcionalidades
+- Em `/importar`, escolha um **cartão seu** e envie o PDF (até 5 MB e 30 páginas). O arquivo é reconhecido pelo conteúdo, não pela extensão.
+- **Extração de texto no servidor** (`unpdf`), sem executar nada do PDF. **PDF com senha**: informe a senha no campo próprio; ela só abre o arquivo e não é guardada.
+- **Leitura genérica de fatura**: linhas "data descrição valor" com data `dd/mm`, `dd/mm/aaaa` ou `dd MÊS`. O **ano é inferido** pela data de vencimento (ou fechamento) impressa: compra em dezembro numa fatura que vence em janeiro é do ano anterior. Compras positivas viram despesas; estornos/créditos (negativos) ficam de fora no cartão.
+- **Conferência com o total da fatura**: compara o "Total desta fatura" impresso com a soma das linhas lidas (compras, ou compras menos estornos) e diz **"Confere"** ou **"Não confere"** com a diferença. Linhas com valor que não foram reconhecidas (anuidade, encargos…) aparecem como avisos.
+- **Parcelas**: "03/10" na descrição é detectado e mostrado na revisão. A parcela entra como **uma compra só**; as seguintes não são lançadas (avisado na linha).
+- Todo o resto vem da v0.5: revisão linha a linha, duplicatas (mesma fatura reenviada, ou lançamento manual igual), categoria pelo histórico, importação atômica e desfazer.
+
+### Correção da v0.5
+O Next limita o corpo de Server Actions a 1 MB por padrão, o que barraria arquivos de 1–2 MB que a v0.5 dizia aceitar. Agora `experimental.serverActions.bodySizeLimit = "6mb"` em `next.config.ts`.
+
+### Instalação (acréscimo)
+Aplique `supabase/migrations/0006_importacao_pdf.sql` e rode `npm install` (nova dependência `unpdf`). Sem novas variáveis de ambiente.
+
+### Testes executados
+```bash
+npx tsc --noEmit
+npx vitest run                    # 220 testes de domínio
+npx next build
+bash supabase/tests/run-rls.sh    # Postgres real: v0.1 a v0.6
+```
+- Domínio: 220 testes (v0.6 acrescenta 18: texto de fatura, anos e virada de ano, parcelas, conferência do total, e 4 PDFs gerados para teste: dois layouts, com senha, escaneado). A extração também foi exercitada dentro do servidor de produção do Next (`next start`), não só no vitest.
+- RLS v0.6: 9 verificações (origem PDF, idempotência, constraint, desfazer). Mutação feita e detectada: função sem `pdf`.
+- **Não verificado**: PDFs reais de bancos (os testes usam PDFs fictícios gerados por mim em dois layouts comuns) e as telas contra um Supabase real.
+
+### Checklist de homologação
+1. Aplicar a migração 0006 e `npm install`.
+2. Em `/importar`, escolher o cartão e enviar a fatura em PDF real do seu banco (com a senha, se tiver).
+3. Ver se o banner diz "Confere". Se disser "Não confere", abrir os avisos e comparar com a fatura: **me envie o layout** (texto das linhas, sem dados pessoais) para ajustar o leitor.
+4. Conferir datas (principalmente janeiro/dezembro), valores e parcelas.
+5. Importar e abrir o cartão: a fatura do mês deve bater com o total do PDF.
+6. Reenviar o mesmo PDF: tudo "Já importado".
+7. Enviar PDF escaneado: mensagem clara de que não há texto.
+
+### Limitações conhecidas
+- **Layouts de bancos específicos não foram validados**. O leitor é genérico e depende de a descrição e o valor estarem na mesma linha do texto. Faturas com descrição em duas linhas, colunas em ordem diferente ou valores em dólar na mesma linha podem sair incompletas ou erradas; a conferência do total existe justamente para denunciar isso.
+- PDF **só para cartão**; PDF de extrato de conta não é suportado (use OFX/CSV).
+- **PDF escaneado/imagem** não é lido (sem OCR); isso entra na v0.7 junto com a leitura de notas.
+- Parcelas: só a parcela da fatura é lançada; o plano das demais não é criado.
+- Total impresso é achado por texto ("Total desta fatura", "Total da fatura"); outros rótulos não são reconhecidos e a conferência fica indisponível.
+- Compras internacionais usam o último valor da linha, que pode ser em reais ou na moeda original, conforme o banco.
 
 ---
 ## v0.5 — Importação de extratos (CSV e OFX)

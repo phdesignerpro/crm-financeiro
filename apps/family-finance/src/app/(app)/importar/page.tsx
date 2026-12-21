@@ -21,7 +21,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
   return (
     <div className="grid gap-4">
       <div><h1 className="font-display text-3xl font-semibold">Importar extrato</h1>
-        <p className="text-muted">OFX ou CSV do banco ou do cartão, com revisão antes de gravar e proteção contra duplicatas.</p></div>
+        <p className="text-muted">OFX, CSV ou PDF de fatura de cartão, com revisão antes de gravar e proteção contra duplicatas.</p></div>
       {sp.desfeito && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Importação desfeita.</p>}
       {sp.erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível desfazer.</p>}
       {targets.length === 0
@@ -41,7 +41,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
           <p className="text-xs text-muted">Desfazer exclui os lançamentos daquela importação (exclusão lógica, fica na auditoria). Lançamentos que você editou depois também saem.</p>
         </section>
       )}
-      <p className="note">Importação de fatura em PDF chega na v0.6; leitura de notas por foto, na v0.7. Parcelas de fatura importada entram como compras à vista (o arquivo não diz o plano).</p>
+      <p className="note">Leitura de notas por foto chega na v0.7. Parcelas de fatura importada entram como uma compra só, sem criar o plano de parcelas.</p>
     </div>
   );
 }

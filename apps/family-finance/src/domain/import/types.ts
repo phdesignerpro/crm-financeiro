@@ -8,8 +8,11 @@ export type ParsedItem = {
   kind: "expense" | "income";
   raw: string;                  // descrição original (usada na chave de duplicidade)
   externalId: string | null;    // FITID do OFX
+  installment?: { number: number; count: number }; // detectado no texto da fatura (ex.: 03/10)
 };
 export type ParseIssue = { line: number; message: string };
 export type ParseResult = { items: ParsedItem[]; issues: ParseIssue[] };
 export const MAX_ROWS = 1000;
 export const MAX_BYTES = 2 * 1024 * 1024;
+export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+export const MAX_PDF_PAGES = 30;

@@ -9,11 +9,13 @@ import { findHeaderIndex, guessMapping, mapCsvRows, parseCsvText, type Mapping }
 import { assignKeys, cleanDescription, reviewItems, type HistoryRow } from "@/domain/import/dedupe";
 import { parseOfx } from "@/domain/import/ofx";
 import { decodeBytes } from "@/domain/import/parse-values";
-import { MAX_BYTES, MAX_ROWS, type ParseResult } from "@/domain/import/types";
+import { parseInvoiceText, type InvoiceInfo } from "@/domain/import/pdf-invoice";
+import { MAX_BYTES, MAX_PDF_BYTES, MAX_ROWS, type ParseResult } from "@/domain/import/types";
 import { createClient } from "@/lib/supabase/server";
 import { getContext } from "@/modules/household/context";
 import { getAccounts, getCards, getCategories, getRangeRows, shiftMonth } from "@/modules/finance/queries";
 import { todayInSP } from "@/domain/dates";
+import { extractPdfPages } from "./pdf";
 import type { ImportState, Meta } from "./types";
 
 const err = (error: string): ImportState => ({ step: "error", error });
@@ -30,7 +32,7 @@ async function resolveTarget(target: string) {
   return c ? { kind: "card" as const, id, name: c.name } : null;
 }
 
-async function buildReview(parsed: ParseResult, meta: Meta, warnings: string[]): Promise<ImportState> {
+async function buildReview(parsed: ParseResult, meta: Meta, warnings: string[], invoice?: InvoiceInfo): Promise<ImportState> {
   if (parsed.items.length === 0) return err(parsed.issues[0]?.message ?? "Nenhuma transação encontrada.");
   if (parsed.items.length > MAX_ROWS) return err(`O arquivo tem ${parsed.items.length} linhas; o limite é ${MAX_ROWS}. Divida por período.`);
   const ctx = await getContext();
@@ -53,7 +55,7 @@ async function buildReview(parsed: ParseResult, meta: Meta, warnings: string[]):
   const items = reviewItems({
     items: parsed.items, importedKeys: new Set(existing.flatMap((e) => (e.importKey ? [e.importKey] : []))), existing, history, target: meta.targetKind,
   });
-  return { step: "review", meta, items, issues: parsed.issues.slice(0, 50), warnings, categories: cats.map((c) => ({ id: c.id, label: c.label, kind: c.kind })) };
+  return { step: "review", meta, items, issues: parsed.issues.slice(0, 50), warnings, categories: cats.map((c) => ({ id: c.id, label: c.label, kind: c.kind })), invoice };
 }
 
 function shiftDays(iso: string, d: number) { const t = new Date(Date.parse(iso) + d * 86400000); return t.toISOString().slice(0, 10); }
@@ -61,16 +63,33 @@ function shiftDays(iso: string, d: number) { const t = new Date(Date.parse(iso) 
 export async function analyzeFile(fd: FormData): Promise<ImportState> {
   const file = fd.get("file");
   if (!(file instanceof File) || file.size === 0) return err("Escolha um arquivo.");
-  if (file.size > MAX_BYTES) return err("Arquivo grande demais (máximo 2 MB).");
+  if (file.size > MAX_PDF_BYTES) return err("Arquivo grande demais (máximo 5 MB para PDF e 2 MB para CSV/OFX).");
   const target = await resolveTarget(String(fd.get("target") ?? ""));
   if (!target) return err("Escolha uma conta ou um cartão seu.");
   const expenseSign = fd.get("expenseSign") === "positive" ? "positive" : "negative";
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const text = decodeBytes(bytes);
   const meta: Meta = {
     fileName: file.name.replace(/[^\w.\- ()]/g, "_").slice(0, 200) || "arquivo", sha: sha256(bytes), source: "csv",
     target: `${target.kind === "account" ? "acc" : "card"}:${target.id}`, targetKind: target.kind,
   };
+  // PDF (reconhecido pelo conteúdo, não pela extensão): só fatura de cartão nesta versão.
+  if (String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-") {
+    if (target.kind !== "card") return err("PDF vale só para fatura de cartão. Para conta, use OFX ou CSV do banco.");
+    const pdf = await extractPdfPages(bytes, String(fd.get("pdfPassword") ?? "") || undefined);
+    if (!pdf.ok) {
+      return err({
+        password: "Este PDF é protegido por senha. Informe a senha no campo “Senha do PDF” e envie de novo.",
+        wrong_password: "Senha do PDF incorreta.",
+        too_long: "PDF com páginas demais para uma fatura.",
+        no_text: "Este PDF não tem texto selecionável (parece escaneado). A leitura de imagens chega na v0.7; por ora use OFX/CSV.",
+        invalid: "Não consegui abrir este PDF.",
+      }[pdf.reason]);
+    }
+    const r = parseInvoiceText(pdf.pages, todayInSP());
+    return buildReview(r, { ...meta, source: "pdf" }, [], r.info);
+  }
+  if (file.size > MAX_BYTES) return err("Arquivo grande demais (máximo 2 MB para CSV/OFX).");
+  const text = decodeBytes(bytes);
   const looksOfx = /\.(ofx|qfx)$/i.test(file.name) || /<OFX[\s>]|OFXHEADER/i.test(text.slice(0, 2000));
   if (looksOfx) {
     const r = parseOfx(text);
@@ -123,7 +142,7 @@ const itemSchema = z.object({
   categoryId: z.string().uuid().nullable(), include: z.boolean(),
 });
 const payloadSchema = z.object({
-  meta: z.object({ fileName: z.string().max(200), sha: z.string().regex(/^[0-9a-f]{64}$/), source: z.enum(["csv", "ofx"]), target: z.string().regex(targetRe) }),
+  meta: z.object({ fileName: z.string().max(200), sha: z.string().regex(/^[0-9a-f]{64}$/), source: z.enum(["csv", "ofx", "pdf"]), target: z.string().regex(targetRe) }),
   scope: z.enum(["personal", "family"]), privacy: z.enum(["detail", "totals_only", "hidden"]).default("detail"),
   myShare: z.number().int().min(0).max(100).default(50), items: z.array(itemSchema).min(1).max(MAX_ROWS),
 });

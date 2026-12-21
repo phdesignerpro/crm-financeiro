@@ -40,8 +40,11 @@ export function ImportWizard({ targets, members }: { targets: Target[]; members:
               {targets.map((t) => <option key={t.id} value={`${t.kind === "account" ? "acc" : "card"}:${t.id}`}>{t.kind === "account" ? "Conta" : "Cartão"}: {t.name}</option>)}
             </select>
           </label>
-          <label className="lbl" htmlFor="file">Arquivo (OFX ou CSV, até 2 MB)
-            <input id="file" name="file" type="file" required accept=".ofx,.qfx,.csv,.txt" className="field" />
+          <label className="lbl" htmlFor="file">Arquivo (OFX, CSV ou PDF de fatura de cartão)
+            <input id="file" name="file" type="file" required accept=".ofx,.qfx,.csv,.txt,.pdf" className="field" />
+          </label>
+          <label className="lbl" htmlFor="pw">Senha do PDF (só se o PDF for protegido)
+            <input id="pw" name="pdfPassword" type="password" autoComplete="off" className="field" />
           </label>
           <label className="lbl" htmlFor="sign">Em CSV, as despesas aparecem como
             <select id="sign" name="expenseSign" className="field" defaultValue="negative">
@@ -50,7 +53,7 @@ export function ImportWizard({ targets, members }: { targets: Target[]; members:
             </select>
           </label>
           <button className="btn" disabled={pending}>{pending ? "Lendo…" : "Ler arquivo"}</button>
-          <p className="text-xs text-muted">Nada é gravado agora: você revisa antes. O arquivo é lido no servidor e não é guardado, só um resumo (nome, impressão digital e contagens).</p>
+          <p className="text-xs text-muted">Nada é gravado agora: você revisa antes. O arquivo é lido no servidor e não é guardado, só um resumo (nome, impressão digital e contagens). A senha do PDF é usada só para abrir o arquivo e não é guardada. PDF vale só para fatura de cartão.</p>
         </form>
       )}
       {state?.step === "mapping" && <Mapping state={state} pending={pending} onRun={run} onCancel={() => setState(null)} />}
@@ -110,6 +113,7 @@ function Review({ state, members, pending, onRun, onCancel }: { state: Extract<I
         <h2 className="font-bold">Revise antes de importar</h2>
         <p className="text-sm">{sum.total} linha(s) no arquivo: <b>{sum.new}</b> novas, <b>{sum.possible}</b> possíveis duplicatas, <b>{sum.imported}</b> já importadas, <b>{sum.hint}</b> que podem não ser despesa{sum.unsupported ? `, ${sum.unsupported} não suportadas` : ""}.</p>
         <p className="text-sm text-muted">Marcadas para importar: <b className="text-ink">{sum.selected}</b> · despesas {formatBRL(sum.expense)} · receitas {formatBRL(sum.income)}</p>
+        {state.invoice && <Reconcile info={state.invoice} />}
         {state.warnings.map((w) => <p key={w} className="note">{w}</p>)}
         {state.issues.length > 0 && (
           <details className="text-sm"><summary className="cursor-pointer text-warn">{state.issues.length} linha(s) do arquivo foram ignoradas</summary>
@@ -151,6 +155,7 @@ function Review({ state, members, pending, onRun, onCancel }: { state: Extract<I
                   <option value="">Sem categoria</option>{cats(it.kind).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               </div>
+              {it.installment && <p className="text-xs text-muted">Parcela {it.installment.number}/{it.installment.count}: entra como uma compra só; as outras {it.installment.count - it.installment.number} parcela(s) não são lançadas automaticamente.</p>}
               {it.note && <p className="text-xs text-muted">{it.note}{it.match ? ` Existente: “${it.match.description}” em ${formatDate(it.match.date)}.` : ""}</p>}
             </li>
           );
@@ -165,5 +170,19 @@ function Review({ state, members, pending, onRun, onCancel }: { state: Extract<I
         <span className="text-xs text-muted">Tudo ou nada: se algo falhar, nada é gravado.</span>
       </div>
     </section>
+  );
+}
+
+function Reconcile({ info }: { info: NonNullable<Extract<ImportState, { step: "review" }>["invoice"]> }) {
+  if (info.statedTotal === null) return <p className="note">Não achei o total da fatura no PDF; confira os valores com a fatura original.</p>;
+  const ok = info.matches !== null;
+  const read = info.matches === "net" ? info.net : info.purchases;
+  return (
+    <p role="status" className="rounded-xl border px-3 py-2 text-sm" style={{ borderColor: ok ? "var(--good)" : "var(--warn)", color: ok ? "var(--good)" : "var(--warn)" }}>
+      {ok
+        ? `Confere: o total da fatura (${formatBRL(info.statedTotal)}) bate com a soma das linhas lidas${info.matches === "net" ? " (compras menos estornos)" : ""}.`
+        : `Não confere: a fatura diz ${formatBRL(info.statedTotal)}, mas as linhas lidas somam ${formatBRL(read)} (compras ${formatBRL(info.purchases)}, líquido ${formatBRL(info.net)}). Pode haver linhas não lidas (encargos, anuidade, saldo anterior). Veja os avisos e compare com a fatura.`}
+      {info.dueDate ? ` Vencimento lido: ${formatDate(info.dueDate)}.` : ""}
+    </p>
   );
 }

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 
-export type Batch = { id: string; source: "csv" | "ofx"; fileName: string; imported: number; duplicates: number; createdAt: string; undone: boolean; targetId: string };
+export type Batch = { id: string; source: "csv" | "ofx" | "pdf"; fileName: string; imported: number; duplicates: number; createdAt: string; undone: boolean; targetId: string };
 
 export async function getBatches(householdId: string): Promise<Batch[]> {
   const supabase = await createClient();
