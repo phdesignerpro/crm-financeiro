@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { RawReceipt } from "@/domain/receipt";
+import { describeOpenAiError, openAiJson } from "@/modules/ai/openai";
 
 export type ImageMedia = "image/jpeg" | "image/png" | "image/webp";
 /** Só o que usamos do cliente: permite testar com um duplo sem rede e sem chave. */
@@ -75,8 +76,28 @@ export async function readReceipt(client: AiClient, model: string, bytes: Uint8A
   }
 }
 
+/** Mesma leitura pela API da OpenAI (imagem como data URL). Só transcreve; o código faz o resto. */
+export async function readReceiptOpenAi(args: { apiKey: string; model: string; bytes: Uint8Array; mediaType: ImageMedia; fetchImpl?: typeof fetch }): Promise<ReadResult> {
+  const r = await openAiJson({
+    apiKey: args.apiKey, model: args.model, system: SYSTEM, schemaName: "nota_fiscal", schema: RECEIPT_SCHEMA as unknown as Record<string, unknown>, fetchImpl: args.fetchImpl,
+    user: [
+      { type: "image_url", image_url: { url: `data:${args.mediaType};base64,${Buffer.from(args.bytes).toString("base64")}` } },
+      { type: "text", text: "Leia esta nota fiscal." },
+    ],
+  });
+  if (r.refusal) return { ok: false, reason: "refusal", usage: r.usage };
+  if (r.truncated || r.text === null) return { ok: false, reason: r.truncated ? "truncated" : "invalid", usage: r.usage };
+  try {
+    return { ok: true, raw: rawSchema.parse(JSON.parse(r.text)), usage: r.usage };
+  } catch {
+    return { ok: false, reason: "invalid", usage: r.usage };
+  }
+}
+
 /** Mensagem segura para o usuário (nunca repassa o texto do erro do provedor). */
 export function describeAiError(e: unknown): string {
+  const oa = describeOpenAiError(e);
+  if (oa) return oa;
   if (e instanceof Anthropic.RateLimitError) return "O serviço de leitura está sobrecarregado agora. Tente de novo em alguns minutos.";
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "A chave de IA do servidor não é válida. Avise quem administra o app.";
   if (e instanceof Anthropic.BadRequestError) return "O serviço de leitura recusou a imagem. Tente uma foto mais nítida (JPEG ou PNG).";

@@ -9,10 +9,10 @@ import { splitEqual } from "@/domain/consolidation";
 import { todayInSP } from "@/domain/dates";
 import { parseBRL } from "@/domain/money";
 import { findReceiptMatches, normalizeReceipt } from "@/domain/receipt";
-import { AI_API_KEY, isAiConfigured, RECEIPT_MODEL, RECEIPT_MONTHLY_LIMIT } from "@/lib/ai-env";
+import { AI_API_KEY, AI_MISSING_KEY_TEXT, AI_PROVIDER, isAiConfigured, RECEIPT_MODEL, RECEIPT_MONTHLY_LIMIT } from "@/lib/ai-env";
 import { createClient } from "@/lib/supabase/server";
 import { getContext } from "@/modules/household/context";
-import { describeAiError, READ_FAILURE_TEXT, readReceipt, type ImageMedia } from "./ai";
+import { describeAiError, READ_FAILURE_TEXT, readReceipt, readReceiptOpenAi, type ImageMedia } from "./ai";
 import { getMatchCandidates, getMonthlyUsage, getReceiptBySha, getSimilarReceipt } from "./queries";
 import type { ReceiptState } from "./types";
 
@@ -28,7 +28,7 @@ function sniff(b: Uint8Array): ImageMedia | null {
 }
 
 export async function analyzeReceipt(fd: FormData): Promise<ReceiptState> {
-  if (!isAiConfigured) return err("A leitura por IA não está configurada neste servidor (falta ANTHROPIC_API_KEY). Você ainda pode lançar a compra manualmente.");
+  if (!isAiConfigured) return err(`A leitura por IA não está configurada neste servidor (${AI_MISSING_KEY_TEXT}). Você ainda pode lançar a compra manualmente.`);
   const file = fd.get("file");
   if (!(file instanceof File) || file.size === 0) return err("Escolha uma foto.");
   if (file.size > MAX_IMAGE_BYTES) return err("Imagem grande demais. Tente uma foto menor.");
@@ -50,7 +50,9 @@ export async function analyzeReceipt(fd: FormData): Promise<ReceiptState> {
 
   let read;
   try {
-    read = await readReceipt(new Anthropic({ apiKey: AI_API_KEY, maxRetries: 1 }), RECEIPT_MODEL, bytes, media);
+    read = AI_PROVIDER === "openai"
+      ? await readReceiptOpenAi({ apiKey: AI_API_KEY, model: RECEIPT_MODEL, bytes, mediaType: media })
+      : await readReceipt(new Anthropic({ apiKey: AI_API_KEY, maxRetries: 1 }), RECEIPT_MODEL, bytes, media);
   } catch (e) {
     await supabase.rpc("finish_ai_call", { p_id: reservationId, p_ok: false, p_in: 0, p_out: 0 }); // nada foi cobrado: devolve a vaga
     return err(describeAiError(e));

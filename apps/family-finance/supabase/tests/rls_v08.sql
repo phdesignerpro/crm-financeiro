@@ -138,4 +138,13 @@ select pg_temp.eq((select occurred_on from public.transactions where description
 select pg_temp.as_user(:'K');
 select pg_temp.eq((select count(*) from public.visible_transactions(:'h','2026-01-01','2027-12-31') where description = 'MOBLY 10/10' or purchase_date is not null)::int, 0, 'parceiro não vê compra de cartão pessoal detalhada');
 select pg_temp.as_user(:'J');
+
+-- ===== v0.7.5: cota da leitura de fatura por IA (recurso separado das notas) =====
+select pg_temp.as_user(:'J');
+select public.reserve_ai_call(:'h','invoice_pdf','modelo-x',1) as ui1 \gset
+select pg_temp.expect_fail(format('select public.reserve_ai_call(%L,''invoice_pdf'',''modelo-x'',1)', :'h'), 'segunda leitura de fatura acima do teto');
+select public.finish_ai_call(:'ui1', false, 0, 0);
+select public.reserve_ai_call(:'h','invoice_pdf','modelo-x',1) as ui2 \gset
+select pg_temp.eq((select count(*) from public.ai_usage where feature = 'invoice_pdf' and status <> 'failed')::int, 1, 'falha devolve a vaga da fatura');
+select pg_temp.expect_fail(format('select public.reserve_ai_call(%L,''outra'',''m'',5)', :'h'), 'recurso desconhecido continua recusado');
 \echo RLS v0.7.1: todos os cenários passaram

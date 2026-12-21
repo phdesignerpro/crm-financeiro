@@ -16,7 +16,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getContext } from "@/modules/household/context";
 import { getAccounts, getCards, getCategories, getRangeRows, shiftMonth } from "@/modules/finance/queries";
 import { todayInSP } from "@/domain/dates";
+import { AI_API_KEY, AI_MISSING_KEY_TEXT, AI_PROVIDER, INVOICE_MODEL, INVOICE_MONTHLY_LIMIT, isAiConfigured } from "@/lib/ai-env";
+import { describeAiError } from "@/modules/receipts/ai";
 import { extractPdfPages } from "./pdf";
+import { INVOICE_AI_FAILURE_TEXT, readInvoiceWithAi } from "./pdf-ai";
 import type { ImportState, Meta } from "./types";
 
 const err = (error: string): ImportState => ({ step: "error", error });
@@ -31,6 +34,26 @@ async function resolveTarget(target: string) {
   if (kind === "acc") { const a = (await getAccounts(ctx.household.id)).find((x) => x.id === id && x.ownerId === ctx.userId); return a ? { kind: "account" as const, id, name: a.name } : null; }
   const c = (await getCards(ctx.household.id)).find((x) => x.id === id && x.ownerId === ctx.userId);
   return c ? { kind: "card" as const, id, name: c.name, terms: { closingDay: c.closingDay, dueDay: c.dueDay } } : null;
+}
+
+/** Plano B: lê a fatura por IA, com cota mensal e sem gastar a vaga se a chamada falhar. Devolve o texto normalizado ou o motivo. */
+async function aiInvoiceText(pages: string[]): Promise<{ text: string | null; note: string | null }> {
+  if (!isAiConfigured || !AI_PROVIDER) return { text: null, note: null };
+  const ctx = await getContext();
+  const supabase = await createClient();
+  const { data: reservation, error: rErr } = await supabase.rpc("reserve_ai_call", {
+    p_household: ctx.household.id, p_feature: "invoice_pdf", p_model: INVOICE_MODEL, p_limit: INVOICE_MONTHLY_LIMIT,
+  });
+  if (rErr) return { text: null, note: rErr.code === "P0001" ? `Limite de ${INVOICE_MONTHLY_LIMIT} leituras de fatura por IA neste mês atingido.` : "Não foi possível iniciar a leitura por IA." };
+  const id = reservation as string;
+  try {
+    const r = await readInvoiceWithAi({ provider: AI_PROVIDER, apiKey: AI_API_KEY, model: INVOICE_MODEL, pages });
+    await supabase.rpc("finish_ai_call", { p_id: id, p_ok: true, p_in: r.usage.input, p_out: r.usage.output });
+    return r.ok ? { text: r.text, note: null } : { text: null, note: INVOICE_AI_FAILURE_TEXT[r.reason] };
+  } catch (e) {
+    await supabase.rpc("finish_ai_call", { p_id: id, p_ok: false, p_in: 0, p_out: 0 });
+    return { text: null, note: describeAiError(e) };
+  }
 }
 
 async function buildReview(parsed: ParseResult, meta: Meta, warnings: string[], invoice?: InvoiceInfo): Promise<ImportState> {
@@ -86,12 +109,28 @@ export async function analyzeFile(fd: FormData): Promise<ImportState> {
         invalid: "Não consegui abrir este PDF.",
       }[pdf.reason]);
     }
-    const r = parseInvoiceText(pdf.pages, todayInSP());
+    let r = parseInvoiceText(pdf.pages, todayInSP());
+    const aiWarnings: string[] = [];
+    // Plano B por IA: só se o leitor padrão não achou nada, ou achou mas não confere com o total impresso (precisa haver total para validar).
+    const needsAi = r.items.length === 0 || (r.info.statedTotal !== null && r.info.matches === null);
+    if (needsAi) {
+      const ai = await aiInvoiceText(pdf.pages);
+      if (ai.text) {
+        const r2 = parseInvoiceText([ai.text], todayInSP());
+        if (r.items.length === 0 || r2.info.matches !== null) {
+          r = r2;
+          aiWarnings.push("Esta fatura foi lida por IA (o leitor padrão não reconheceu o formato). Confira cada linha com a fatura original antes de importar.");
+        } else {
+          aiWarnings.push("A leitura por IA também não conferiu com o total da fatura; mantive a leitura padrão. Confira com a fatura original.");
+        }
+      } else if (ai.note) aiWarnings.push(ai.note);
+      else if (r.items.length === 0) return err(`${r.issues[0]?.message ?? "Não encontrei lançamentos neste PDF."} Para tentar por IA, configure a chave no servidor (${AI_MISSING_KEY_TEXT}).`);
+    }
     // Compra parcelada: a parcela desta fatura vai para o fechamento e as seguintes para os meses seguintes.
     const terms = target.terms;
     const closing = closingBefore(r.info.dueDate ?? shiftDays(todayInSP(), 1), terms);
     const ex = expandInstallments(r.items, closing, terms);
-    const warnings: string[] = [];
+    const warnings: string[] = [...aiWarnings];
     if (ex.items.length > MAX_ROWS) {
       warnings.push("Muitas parcelas futuras para gerar de uma vez; importei só as parcelas desta fatura.");
       return buildReview(r, { ...meta, source: "pdf" }, warnings, r.info);

@@ -1,9 +1,40 @@
-# PH Family Finance — v0.7.1 Renda prevista e confirmação de recebimento
+# PH Family Finance — v0.7.5 IA para faturas (OpenAI) · renda prevista · edição
 
 As versões anteriores seguem intactas; cada uma estende a anterior. A v0.7.1 vem primeiro, depois a v0.7, a v0.6 e as demais.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
 
+
+
+---
+## v0.7.5 — IA com OpenAI (ou Anthropic) e plano B para fatura em PDF
+
+### O que entrou
+- **Provedor configurável**: `OPENAI_API_KEY` (padrão `gpt-4o-mini`) ou `ANTHROPIC_API_KEY`; `AI_PROVIDER` força um. A leitura de **nota fiscal por foto** funciona com os dois.
+- **Fatura em PDF, plano B por IA**: o leitor padrão (grátis, exato; validado com o Itaú) roda primeiro. A IA só entra se ele **não achar lançamentos** ou **não conferir com o total impresso** (e só se o PDF tiver total para validar). A IA apenas **transcreve** as linhas; o resultado vira um texto normalizado que passa pelo **mesmo leitor, pelas mesmas parcelas/datas, pela mesma revisão e pela mesma conferência do total**. Se a IA errar um valor, o total não confere e o aviso aparece.
+- **Privacidade**: antes de enviar, o texto perde CPF, CNPJ, e-mail, cartão (inclusive mascarado), telefone e números longos. **O nome do titular não é removido** (não há como saber qual linha é). O PDF não é guardado.
+- **Custo**: cota mensal por pessoa em recurso separado das notas (`AI_INVOICE_MONTHLY_LIMIT`, padrão 20; `AI_RECEIPT_MONTHLY_LIMIT`, padrão 60); chamada que falha devolve a vaga.
+
+### Instalação
+1. Aplique `supabase/migrations/0012_ia_fatura.sql`.
+2. No `.env.local` (nunca no chat, nunca com `NEXT_PUBLIC_`): `OPENAI_API_KEY=sk-...` e reinicie o servidor.
+
+### Testes executados
+284 testes (OpenAI simulada, sem rede: formato do pedido com saída JSON estrita, chave só no cabeçalho, recusa/truncamento/erro HTTP, mensagens sem vazar o provedor, nota fiscal e fatura pela OpenAI, remoção de dados pessoais, texto normalizado conferindo com o total e **não** conferindo quando a IA erra). RLS: cota de `invoice_pdf` separada, vaga devolvida na falha.
+**Não testado com a API real** (sem chave/rede aqui): a aceitação do modelo padrão e a precisão da IA em faturas reais ficam para você validar.
+
+### Checklist de homologação
+1. Aplicar a 0012, pôr `OPENAI_API_KEY` no `.env.local`, reiniciar.
+2. Enviar a fatura do **Inter** (que o leitor padrão não lê): deve aparecer o aviso "lida por IA", com as linhas na revisão.
+3. Conferir o banner do total: "Confere" = confiável; "Não confere" = comparar linha a linha antes de importar.
+4. Enviar a fatura do **Itaú**: continua pelo leitor padrão (sem gastar IA) e "Confere".
+5. Em `/notas`, fotografar uma nota: funciona agora pela OpenAI.
+6. Baixar `AI_INVOICE_MONTHLY_LIMIT=1` e confirmar o bloqueio na segunda fatura por IA.
+
+### Limitações conhecidas
+- IA pode errar ou esquecer linhas: a revisão e a conferência do total são obrigatórias, e **não há lançamento automático sem revisão**.
+- PDF escaneado (imagem) continua sem leitura: a IA recebe o texto extraído, não a imagem.
+- Se o PDF não imprime total, a IA não é acionada sozinha (não há como validar) a não ser que o leitor padrão ache zero linhas.
 
 ---
 ## v0.7.1 — Renda: entradas previstas e confirmação de recebimento
