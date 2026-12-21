@@ -9,6 +9,7 @@ const NAV = [
   { href: "/inicio", label: "Início" },
   { href: "/lancamentos", label: "Lançamentos" },
   { href: "/orcamento", label: "Orçamento" },
+  { href: "/importar", label: "Importar" },
   { href: "/cartoes", label: "Cartões" },
   { href: "/contas", label: "Contas" },
   { href: "/familia", label: "Família" },

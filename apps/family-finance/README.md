@@ -1,8 +1,65 @@
-# PH Family Finance — v0.4 Dashboard e orçamento
+# PH Family Finance — v0.5 Importação de extratos (CSV/OFX)
 
-As versões anteriores seguem intactas; cada uma estende a anterior. A v0.4 vem primeiro, depois a v0.3, a v0.2 e a v0.1.
+As versões anteriores seguem intactas; cada uma estende a anterior. A v0.5 vem primeiro, depois a v0.4, a v0.3, a v0.2 e a v0.1.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
+
+---
+## v0.5 — Importação de extratos (CSV e OFX)
+
+### Objetivo
+Trazer os lançamentos do banco e do cartão por arquivo, com revisão antes de gravar, sem duplicar nada, nem ao reimportar.
+
+### Funcionalidades
+- **`/importar`**: escolha uma conta ou cartão **seu**, envie o arquivo e revise. Nada é gravado até você confirmar.
+- **OFX** (1.x SGML e 2.x XML, conta e cartão) e **CSV** (delimitador `;` `,` tab ou `|` detectado; cabeçalho achado mesmo com texto antes; colunas detectadas e editáveis; coluna única de valor **ou** débito/crédito; valores `1.234,56`, `-12.50`, `(30,00)`; datas `dd/mm/aaaa`, `aaaa-mm-dd`; UTF-8 ou Windows-1252).
+- **Revisão** linha a linha: marcar/desmarcar, editar descrição e categoria, definir pessoal ou família e privacidade para todo o lote. Categoria sugerida pelo **histórico** (mesma descrição já usada), sem IA.
+- **Duplicidade em três camadas**:
+  1. *Já importado*: cada linha tem uma chave (FITID+data+valor no OFX; data+tipo+valor+descrição normalizada+ordem no CSV). Reimportar o mesmo arquivo, ou um extrato com período sobreposto, deixa só as linhas novas. Garantido também no banco por índice único.
+  2. *Possível duplicata*: lançamento existente com mesmo valor e tipo em até 3 dias (por exemplo, você já digitou o gasto). Vem desmarcado, mostrando o existente; cada existente cobre uma só linha.
+  3. Duas compras idênticas no mesmo dia continuam sendo duas (ordem de ocorrência na chave).
+- **Não é despesa (R2)**: linhas que parecem pagamento de fatura, transferência entre contas suas ou aplicação/resgate vêm desmarcadas com a explicação. Em cartão, créditos/estornos não são importados nesta versão.
+- **Atômico**: o lote inteiro grava ou nada grava. **Desfazer** a importação inteira (exclusão lógica; depois dá para importar de novo).
+- O arquivo **não é guardado**: só nome, SHA-256 e contagens do lote.
+
+### Segurança e privacidade
+- Importa só para conta/cartão do próprio usuário (validado no banco, `security definer` com `auth.uid()`); sem `service_role`.
+- Lotes são privados do dono (RLS), nem o titular os vê. As linhas importadas seguem as regras de privacidade normais (pessoal mascarado/oculto para o parceiro, conforme escolhido na revisão).
+- O servidor revalida tudo (zod), recalcula as chaves e limita o arquivo a 2 MB e 1000 linhas. Conteúdo do arquivo é tratado só como texto.
+
+### Instalação (acréscimo)
+Aplique `supabase/migrations/0005_importacao.sql` depois das anteriores. Sem novas variáveis de ambiente.
+
+### Testes executados
+```bash
+npx tsc --noEmit
+npx vitest run                    # 202 testes de domínio
+npx next build
+bash supabase/tests/run-rls.sh    # Postgres real: v0.1 a v0.5
+```
+- Domínio: 202 testes (v0.5 acrescenta 92: valores e datas, decodificação, CSV, OFX SGML/XML, chaves, duplicatas, dicas, categoria, arquivos de exemplo ponta a ponta).
+- RLS v0.5: 42 verificações em Postgres real (idempotência, lote parcial, desfazer e reimportar, isolamento por conta/cartão, privacidade do lote e das linhas, divisão familiar, atomicidade, validações). Mutações feitas e detectadas: remover o índice único/`on conflict` e remover a checagem de dono da conta.
+- **Não verificado**: as telas e as server actions contra um Supabase real, e com arquivos reais de bancos (usei arquivos fictícios no formato típico).
+
+### Checklist de homologação
+1. Aplicar a migração 0005. Em `/importar`, enviar um OFX e um CSV reais do seu banco e conferir datas, valores e sinais na revisão.
+2. Importar; conferir que o saldo da conta mudou exatamente pela soma marcada.
+3. Enviar **o mesmo arquivo** de novo: tudo aparece como "Já importado" e nada vem marcado.
+4. Lançar manualmente um gasto igual a uma linha do arquivo: ela aparece como "Possível duplicata".
+5. Linha de pagamento de fatura vem desmarcada; importar a fatura do cartão pelo cartão.
+6. Desfazer o lote; conferir que sumiu do saldo e que dá para importar de novo.
+7. Com duas pessoas: lote e linhas "ocultas" de uma não aparecem para a outra.
+8. Celular (375 px), tema claro e escuro.
+
+### Limitações conhecidas
+- **PDF** chega na v0.6; **foto de nota fiscal**, na v0.7.
+- Faturas importadas entram como compras à vista: o arquivo não informa plano de parcelas (o "3/10" na descrição não vira parcelamento).
+- A detecção de "não é despesa" é por palavras-chave (fatura, aplicação, transferência entre contas) e pode errar; por isso só desmarca, não descarta.
+- Possível duplicata exige mesmo valor e tipo em até 3 dias; descrições diferentes para o mesmo gasto não impedem o aviso, e um gasto com data muito diferente passa.
+- Se o banco reusar FITID, a chave inclui data e valor para não perder lançamentos reais; o custo é, em casos raros, uma duplicata que o aviso de possível duplicata pega.
+- Revisão em lote de até 1000 linhas e 2 MB; a checagem considera até 5000 lançamentos existentes no período.
+- Transferências entre contas próprias importadas de dois extratos precisam ser registradas por você em Contas (a importação não as casa).
+- Categorias só vêm do histórico: sem histórico, "Sem categoria" (regras próprias e IA ficam para depois).
 
 ---
 ## v0.4 — Dashboard e orçamento
