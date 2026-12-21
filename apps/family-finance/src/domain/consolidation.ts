@@ -20,6 +20,10 @@ export type TxRow = {
   cardId?: string | null;
   installmentNumber?: number | null;
   installmentCount?: number | null;
+  /** 'expected' = receita prevista, ainda não confirmada como recebida (não entra em saldo nem em realizado). */
+  status?: "confirmed" | "expected";
+  /** Receita que nasceu prevista e foi confirmada: pode ser reaberta. */
+  reopenable?: boolean;
 };
 
 export type TransferRow = {

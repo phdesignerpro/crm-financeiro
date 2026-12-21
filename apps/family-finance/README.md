@@ -1,8 +1,53 @@
-# PH Family Finance — v0.7 Notas fiscais por foto (IA)
+# PH Family Finance — v0.7.1 Renda prevista e confirmação de recebimento
 
-As versões anteriores seguem intactas; cada uma estende a anterior. A v0.7 vem primeiro, depois a v0.6 e as demais.
+As versões anteriores seguem intactas; cada uma estende a anterior. A v0.7.1 vem primeiro, depois a v0.7, a v0.6 e as demais.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
+
+
+---
+## v0.7.1 — Renda: entradas previstas e confirmação de recebimento
+
+### Objetivo
+Controlar salário e clientes que pagam em dias diferentes: lançar o que **está previsto** e marcar **Recebi** quando o dinheiro cair.
+
+### O que entrou
+- **Entrada prevista**: ao lançar uma receita em conta, marque "Ainda não recebi". Ela **não entra no saldo** nem em "Receitas" enquanto não for confirmada, **mesmo que a data já tenha passado** (antes, a data vencida virava receita sozinha).
+- **Repetir por N meses** (até 36): um cliente fixo vira N previsões, uma por mês, no mesmo dia (dia 31 vira o último dia do mês). Cada mês é confirmado separadamente.
+- **Recebi**: informa a data real (não pode ser futura) e, se o cliente pagou diferente, o valor real. O saldo da conta sobe nessa data.
+- **Desfazer**: volta uma receita confirmada por engano para "prevista".
+- Tela **Renda** (`/renda`): previsto no mês, já recebido, falta receber, **atrasado** (data passou e não foi confirmado, inclusive de meses anteriores), por visão Eu/Parceiro(a)/Família.
+- O **saldo projetado** do Início soma as previstas do mês, atrasadas incluídas. Lançamentos mostra "A receber"/"Atrasado".
+- Privacidade igual à de sempre: só o dono da conta confirma; o parceiro vê a previsão conforme a permissão (só o total = mascarada; oculta = ausente).
+
+### Instalação
+Aplique `supabase/migrations/0008_renda_prevista.sql` no SQL Editor (depois da 0007). Sem variáveis novas.
+
+### Testes executados
+- Vitest: 259 testes (6 novos de renda: classificação, "prevista nunca é realizada", série, totais, receita familiar, projeção).
+- RLS v0.7.1 (`supabase/tests/rls_v08.sql`, 31 verificações): previsto não mexe no saldo mesmo com data passada; confirmar com data/valor reais; data futura, anterior à abertura, valor zero, outro membro, estranho e anônimo são recusados; repetição mensal (fim de mês preservado, valor cheio por mês); despesa/cartão/status inválido/repetição sem prever recusados; sem UPDATE direto na tabela; mascaramento para o parceiro. Mutações detectadas: filtro de status no saldo removido; checagem de dono removida.
+- **Não testado em Supabase real, nem as telas no navegador.**
+
+### Checklist de homologação
+1. Aplicar a migração 0008. Em Lançamentos → Novo, escolher **Receita**, marcar "Ainda não recebi", data prevista nos próximos dias: salvar.
+2. Em **Renda**: a entrada aparece em "A receber"; o saldo da conta (Contas/Início) **não mudou**.
+3. Criar um cliente com **repetir por 3 meses**: 3 previsões, uma em cada mês, no mesmo dia.
+4. Tocar **Recebi**, deixar a data de hoje e confirmar: vai para "Recebidas", o saldo sobe e "Receitas" do mês sobe.
+5. Confirmar outra com **valor diferente** do previsto: o saldo sobe pelo valor real.
+6. Tentar uma data futura em "Recebi": deve recusar.
+7. Criar uma previsão com data **de ontem** e não confirmar: aparece em "Atrasadas" e **não** vira receita sozinha.
+8. **Desfazer** uma confirmada: volta a "A receber" e o saldo desce.
+9. O Início mostra a previsão em "a receber" e no saldo projetado.
+10. Com duas pessoas: o parceiro não consegue confirmar a minha; uma previsão "Só o total" aparece sem descrição; "Oculto" não aparece.
+11. Celular (375 px) e temas claro/escuro.
+
+### Limitações conhecidas
+- A confirmação é manual. Se você importar o extrato (OFX/CSV) com o mesmo crédito, o sistema só avisa "possível duplicata" na importação; **a previsão continua aberta até você tocar Recebi** (senão a renda contaria duas vezes).
+- Só receita em conta pode ficar prevista (cartão é só despesa). Despesa prevista continua sendo a de data futura.
+- Não há edição de uma previsão (valor/data/descrição): exclua e crie de novo. A repetição cria linhas independentes.
+- Não existe cliente como cadastro nem lembrete/notificação de atraso; o atraso aparece na tela Renda e em Lançamentos.
+- Receita familiar prevista: quem confirma é o dono da conta onde ela cairá.
+- A data de recebimento não pode ser anterior à abertura da conta.
 
 ---
 ## v0.7 — Leitura de notas fiscais por foto, com conciliação

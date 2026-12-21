@@ -37,6 +37,7 @@ type RawTx = {
   purchased_by: string | null; paid_by: string; beneficiary: string | null; scope: TxRow["scope"]; account_id: string | null;
   privacy: TxRow["privacy"]; masked: boolean; shares: Record<string, number> | null;
   card_id: string | null; installment_number: number | null; installment_count: number | null;
+  status: "confirmed" | "expected" | null; reopenable: boolean | null;
 };
 
 function mapRows(data: unknown): TxRow[] {
@@ -45,6 +46,7 @@ function mapRows(data: unknown): TxRow[] {
     categoryId: r.category_id, purchasedBy: r.purchased_by, paidBy: r.paid_by, beneficiary: r.beneficiary, scope: r.scope,
     accountId: r.account_id, privacy: r.privacy, masked: r.masked, shares: r.shares ?? {},
     cardId: r.card_id, installmentNumber: r.installment_number, installmentCount: r.installment_count,
+    status: r.status ?? "confirmed", reopenable: r.reopenable ?? false,
   }));
 }
 

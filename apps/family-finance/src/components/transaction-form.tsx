@@ -9,11 +9,15 @@ type Src = { value: string; label: string; card: boolean };
 type Props = {
   today: string; sources: Src[]; expenseCats: Opt[]; incomeCats: Opt[];
   members: Opt[]; meId: string; partnerName: string | null; defaultSource: string;
+  /** Abre já como receita prevista (vindo da tela Renda). */
+  startExpected?: boolean;
 };
 
-export function TransactionForm({ today, sources, expenseCats, incomeCats, members, meId, partnerName, defaultSource }: Props) {
+export function TransactionForm({ today, sources, expenseCats, incomeCats, members, meId, partnerName, defaultSource, startExpected = false }: Props) {
   const [s, run, pending] = useActionState(createTransaction, null);
-  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const [kind, setKind] = useState<"expense" | "income">(startExpected ? "income" : "expense");
+  const [expected, setExpected] = useState(startExpected);
+  const [rep, setRep] = useState(1);
   const [scope, setScope] = useState<"family" | "personal">("family");
   const [share, setShare] = useState(50);
   const [source, setSource] = useState(defaultSource);
@@ -37,7 +41,7 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
         <input id="amount" name="amount" inputMode="decimal" placeholder="0,00" required autoFocus className="field !font-display !text-3xl !min-h-14" />
       </label>
       <label className="lbl" htmlFor="description">Descrição
-        <input id="description" name="description" required maxLength={120} placeholder={kind === "expense" ? "Ex.: Supermercado" : "Ex.: Salário"} className="field" />
+        <input id="description" name="description" required maxLength={120} placeholder={kind === "expense" ? "Ex.: Supermercado" : "Ex.: Salário ou Cliente João"} className="field" />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="lbl" htmlFor="categoryId">Categoria
@@ -58,9 +62,23 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
             <span className="font-normal">{n > 1 ? `${n}× no cartão; cada parcela entra na fatura do mês em que cai.` : "À vista no cartão."}</span>
           </label>
         )}
-        <label className="lbl" htmlFor="date">Data
+        <label className="lbl" htmlFor="date">{kind === "income" && expected ? "Data prevista" : "Data"}
           <input id="date" name="date" type="date" defaultValue={today} required className="field" />
         </label>
+        {kind === "income" && (
+          <div className="grid gap-2 sm:col-span-2">
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name="expected" checked={expected} onChange={(e) => setExpected(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+              Ainda não recebi (previsto): só entra no saldo quando eu confirmar
+            </label>
+            {expected && (
+              <label className="lbl" htmlFor="repeatMonths">Repetir por quantos meses
+                <input id="repeatMonths" name="repeatMonths" type="number" inputMode="numeric" min={1} max={36} value={rep} onChange={(e) => setRep(Math.max(1, Math.min(36, Number(e.target.value) || 1)))} className="field" />
+                <span className="font-normal">{rep > 1 ? `Cria ${rep} previsões, uma por mês, no mesmo dia. Você confirma cada uma quando o dinheiro cair.` : "Só este mês. Para cliente fixo, aumente: cria uma previsão por mês."}</span>
+              </label>
+            )}
+          </div>
+        )}
         {kind === "expense" && (
           <label className="lbl" htmlFor="purchasedBy">Quem comprou
             <select id="purchasedBy" name="purchasedBy" className="field" defaultValue={meId}>
@@ -91,7 +109,7 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
         </label>
       )}
       <Msg s={s} />
-      <button className="btn" disabled={pending}>{pending ? "Salvando…" : "Salvar lançamento"}</button>
+      <button className="btn" disabled={pending}>{pending ? "Salvando…" : kind === "income" && expected ? "Salvar previsão" : "Salvar lançamento"}</button>
     </form>
   );
 }

@@ -8,6 +8,7 @@ import { getContext } from "@/modules/household/context";
 const NAV = [
   { href: "/inicio", label: "Início" },
   { href: "/lancamentos", label: "Lançamentos" },
+  { href: "/renda", label: "Renda" },
   { href: "/orcamento", label: "Orçamento" },
   { href: "/importar", label: "Importar" },
   { href: "/notas", label: "Notas" },

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ViewControls } from "@/components/view-controls";
 import { applyView, outsideTotals, settlementBalances, summarize, type TxRow } from "@/domain/consolidation";
 import { formatDate, todayInSP } from "@/domain/dates";
+import { incomeBucket, incomeSummary } from "@/domain/income";
 import { formatBRL } from "@/domain/money";
 import { deleteTransaction, setPrivacy } from "@/modules/finance/actions";
 import { getAccounts, getCards, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
@@ -27,7 +28,8 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
   const who = new Map(ctx.members.map((m) => [m.user_id, m.display_name]));
   const nm = (id: string | null) => (id ? (id === ctx.userId ? "Você" : (who.get(id) ?? "Membro")) : "—");
 
-  const s = summarize(rows, view);
+  const s = summarize(rows.filter((r) => r.status !== "expected"), view);
+  const pendingIncome = incomeSummary(applyView(rows.filter((r) => r.kind === "income"), view), todayInSP()).pending;
   const filter = sp.f === "exp" || sp.f === "inc" || sp.f === "out" ? sp.f : "all";
   const lens = [
     ...applyView(rows.filter((r) => r.kind === "expense"), view),
@@ -60,6 +62,13 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
         <Tile label="Sobra" value={formatBRL(s.saving)} sub={`taxa de economia ${s.savingRatePct}%`} tone={s.saving >= 0 ? "good" : "bad"} />
         <Tile label="Fora dos totais" value={formatBRL(outsideTotals(outside))} sub="transferências e reembolsos" />
       </div>
+      {pendingIncome > 0 && (
+        <div className="card flex items-center gap-3">
+          <div className="flex-1"><div className="font-semibold">A receber neste mês: {formatBRL(pendingIncome)}</div>
+            <div className="text-sm text-muted">Entradas previstas não entram em “Receitas” nem no saldo até você confirmar.</div></div>
+          <Link href={`/renda?m=${month}&v=${key}`} className="btn ghost sm">Ver Renda</Link>
+        </div>
+      )}
       {net && key !== "parceiro" && (
         <div className="card flex items-center gap-3">
           <div className="av" style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>⇄</div>
@@ -108,7 +117,9 @@ function Row({ l, me, nm, catName, accName }: {
 }) {
   const r: TxRow = l.row, income = r.kind === "income", fam = r.scope === "family";
   const mine = r.beneficiary === me, canDelete = mine || (fam && r.paidBy === me);
-  const future = r.occurredOn > todayInSP();
+  const today = todayInSP();
+  const expectedBucket = r.status === "expected" ? incomeBucket(r, today) : null;
+  const future = r.occurredOn > today && !expectedBucket;
   const title = l.masked ? `Gasto pessoal de ${nm(r.beneficiary)}` : (r.description ?? "—");
   const cat = l.masked ? "Privado" : r.categoryId ? (catName.get(r.categoryId) ?? "Sem categoria") : "Sem categoria";
   return (
@@ -120,12 +131,13 @@ function Row({ l, me, nm, catName, accName }: {
         <div className="mt-1 flex flex-wrap gap-1.5">
           <span className="chip">{fam ? "Família" : "Pessoal"}</span>
           {future && <span className="chip">Previsto</span>}
+          {expectedBucket && <Link href={`/renda?m=${r.occurredOn.slice(0, 7)}`} className="chip" style={expectedBucket === "overdue" ? { color: "var(--bad)", borderColor: "var(--bad)" } : undefined}>{expectedBucket === "overdue" ? "Atrasado" : "A receber"}</Link>}
           {r.installmentNumber && <span className="chip">Parcela {r.installmentNumber}/{r.installmentCount}</span>}
           {r.cardId && <span className="chip">Cartão</span>}
           {!fam && mine && r.privacy !== "detail" && <span className="chip">{PRIV_LABEL[r.privacy]}</span>}
         </div>
       </div>
-      <div className={`text-right font-bold ${income ? "text-good" : ""}`}>{income ? "+" : "−"}{formatBRL(l.amount)}
+      <div className={`text-right font-bold ${income && !expectedBucket ? "text-good" : expectedBucket ? "text-muted" : ""}`}>{income ? "+" : "−"}{formatBRL(l.amount)}
         {l.amount !== r.amount && <div className="text-[11px] font-medium text-muted">sua parte · total {formatBRL(r.amount)}</div>}
       </div>
       <div className="flex flex-col gap-1">

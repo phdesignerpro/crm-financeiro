@@ -4,8 +4,10 @@ import { formatBRL, type Cents } from "./money";
 import type { Invoice } from "./cards";
 import type { BudgetLevel } from "./budget";
 
-/** R6: realizado = data até hoje; o que vem depois é compromisso/previsão. */
-export const isRealized = (r: Pick<TxRow, "occurredOn">, today: string) => r.occurredOn <= today;
+/** Receita prevista e ainda não confirmada: nunca é realizada, mesmo com a data vencida. */
+export const isExpected = (r: Pick<TxRow, "status">) => r.status === "expected";
+/** R6: realizado = data até hoje e (se for receita prevista) confirmada; o que vem depois é compromisso/previsão. */
+export const isRealized = (r: Pick<TxRow, "occurredOn" | "status">, today: string) => !isExpected(r) && r.occurredOn <= today;
 
 export type MonthPoint = { month: string; income: Cents; expense: Cents; partial: boolean };
 
@@ -37,7 +39,8 @@ export function projectedBalance(args: {
 }) {
   let income = 0, expense = 0;
   for (const r of args.rows) {
-    if (!(r.occurredOn > args.today && r.occurredOn <= args.monthEnd)) continue;
+    // Futuro até o fim do mês, ou receita prevista ainda não confirmada (inclusive as atrasadas).
+    if (!(r.occurredOn <= args.monthEnd && (r.occurredOn > args.today || isExpected(r)))) continue;
     if (!r.accountId || !args.visibleAccountIds.has(r.accountId)) continue;
     if (r.kind === "income") income += r.amount; else expense += r.amount;
   }

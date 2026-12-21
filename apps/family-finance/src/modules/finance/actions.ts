@@ -32,6 +32,8 @@ const txSchema = z.object({
   scope: z.enum(["personal", "family"]),
   privacy: z.enum(["detail", "totals_only", "hidden"]).default("detail"),
   myShare: z.coerce.number().int().min(0).max(100).default(50),
+  expected: z.string().optional(),
+  repeatMonths: z.coerce.number().int().min(1, "Repetição: de 1 a 36 meses.").max(36, "Repetição: de 1 a 36 meses.").default(1),
 });
 
 export async function createTransaction(_: FormState, fd: FormData): Promise<FormState> {
@@ -51,18 +53,46 @@ export async function createTransaction(_: FormState, fd: FormData): Promise<For
   if (srcKind === "card" && d.kind === "income") return { error: "Receita não pode ser lançada em cartão de crédito." };
   if (srcKind === "acc" && d.installments > 1) return { error: "Parcelamento só vale para cartão de crédito." };
   if (d.amount < d.installments) return { error: "O valor é menor que o número de parcelas." };
+  const expected = d.kind === "income" && srcKind === "acc" && d.expected === "on";
+  if (d.repeatMonths > 1 && !expected) return { error: "A repetição mensal vale para receita prevista." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_transaction", {
     p: {
       household_id: ctx.household.id, kind: d.kind, amount: d.amount, occurred_on: d.date, description: d.description,
       category_id: d.categoryId || null, account_id: srcKind === "acc" ? srcId : null, card_id: srcKind === "card" ? srcId : null,
       installments: d.installments, purchased_by: d.purchasedBy || ctx.userId,
+      status: expected ? "expected" : "confirmed", repeat_months: expected ? d.repeatMonths : 1,
       scope: d.scope, privacy: d.privacy, split_bps: split ?? null,
     },
   });
   if (error) return { error: "Não foi possível salvar o lançamento. Confira a conta ou o cartão e os dados." };
-  revalidatePath("/lancamentos");
-  redirect(`/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
+  revalidatePath("/lancamentos"); revalidatePath("/renda");
+  redirect(expected ? `/renda?m=${d.date.slice(0, 7)}&ok=1` : `/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
+}
+
+/** O dinheiro caiu: confirma a receita prevista com a data (e, se quiser, o valor) reais. */
+export async function confirmIncome(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({ id: uuid, date: isoDate, amount: z.string().optional() }).safeParse({ id, date: fd.get("date"), amount: fd.get("amount") ?? undefined });
+  if (!p.success) return { error: p.error.issues[0]?.message ?? "Dados inválidos." };
+  let cents: number | null = null;
+  if (p.data.amount && p.data.amount.trim() !== "") {
+    cents = parseBRL(p.data.amount);
+    if (cents === null || cents <= 0) return { error: "Informe um valor maior que zero." };
+  }
+  if (p.data.date > todayInSP()) return { error: "A data de recebimento não pode ser futura." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_income", { p_id: p.data.id, p_received_on: p.data.date, p_amount: cents });
+  if (error) return { error: "Não foi possível confirmar. Só o dono da conta confirma, e a data não pode ser anterior à abertura da conta." };
+  for (const path of ["/renda", "/lancamentos", "/inicio", "/contas"]) revalidatePath(path);
+  return null;
+}
+
+/** Desfaz uma confirmação feita por engano: a receita volta a "prevista". */
+export async function reopenIncome(id: string) {
+  if (!uuid.safeParse(id).success) return;
+  const supabase = await createClient();
+  await supabase.rpc("reopen_income", { p_id: id });
+  for (const path of ["/renda", "/lancamentos", "/inicio", "/contas"]) revalidatePath(path);
 }
 
 export async function setPrivacy(id: string, privacy: "detail" | "totals_only" | "hidden") {
