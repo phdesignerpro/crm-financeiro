@@ -508,3 +508,10 @@ npm run test:rls    # sobe um Postgres temporário e roda 148 verificações de 
 - Só quem registrou o pagamento (dono do cartão) pode remover. É exclusão lógica.
 - **Migração nova:** `0013_remover_pagamento_fatura.sql` (rode no SQL Editor do Supabase).
 - Correção: pagamentos removidos deixam de contar na fatura e no limite do cartão.
+
+## v0.7.7 — Confirmar exclusão e desfazer
+
+- Excluir (✕) em Lançamentos agora **pede confirmação**; em parcelas o aviso é mais forte ("é uma PARCELA; só esta parcela será removida").
+- Depois de excluir aparece a faixa **"Lançamento excluído. Desfazer"**. Ao tocar, o lançamento volta.
+- **Migração nova:** `0014_desfazer_exclusao.sql` (SQL Editor do Supabase).
+- Limitação: o "Desfazer" fica disponível só nessa faixa, logo após excluir (não há lixeira com histórico).

@@ -133,11 +133,25 @@ export async function setPrivacy(id: string, privacy: "detail" | "totals_only" |
   revalidatePath("/lancamentos");
 }
 
-export async function deleteTransaction(id: string) {
+export async function deleteTransaction(id: string, month: string) {
   const supabase = await createClient();
-  await supabase.rpc("delete_transaction", { p_id: id });
+  const { error } = await supabase.rpc("delete_transaction", { p_id: id });
   revalidatePath("/lancamentos");
   revalidatePath("/contas");
+  revalidatePath("/renda");
+  const m = /^\d{4}-\d{2}$/.test(month) ? `&m=${month}` : "";
+  redirect(error ? `/lancamentos?erro=1${m}` : `/lancamentos?removido=${id}${m}`);
+}
+
+/** Desfaz a exclusão logo depois de excluir (ou de um lançamento removido por engano). */
+export async function restoreTransaction(id: string, month: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_transaction", { p_id: id });
+  revalidatePath("/lancamentos");
+  revalidatePath("/contas");
+  revalidatePath("/renda");
+  const m = /^\d{4}-\d{2}$/.test(month) ? `&m=${month}` : "";
+  redirect(error ? `/lancamentos?erro=1${m}` : `/lancamentos?restaurado=1${m}`);
 }
 
 export async function createAccount(_: FormState, fd: FormData): Promise<FormState> {

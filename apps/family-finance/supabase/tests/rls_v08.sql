@@ -163,4 +163,16 @@ select public.delete_card_payment(:'pid');
 select pg_temp.eq((select count(*) from public.transfers where kind='card_payment' and deleted_at is null)::int, 0, 'pagamento removido');
 select pg_temp.eq(pg_temp.bal(:'aj'), :'bal_pago'::bigint + 5000, 'remover devolve o valor à conta');
 select pg_temp.expect_fail(format('select public.delete_card_payment(%L)', :'pid'), 'remover duas vezes falha');
+
+-- ===== v0.7.7: desfazer exclusão =====
+select pg_temp.as_user(:'J');
+select public.create_transaction(jsonb_build_object('household_id',:'h','kind','expense','amount',700,'occurred_on','2026-12-10','description','Para excluir','account_id',:'aj','scope','personal')) as dx \gset
+select public.delete_transaction(:'dx');
+select pg_temp.eq((select count(*) from public.transactions where id = :'dx' and deleted_at is null)::int, 0, 'excluído some');
+select pg_temp.as_user(:'K');
+select pg_temp.expect_fail(format('select public.restore_transaction(%L)', :'dx'), 'outro membro não restaura');
+select pg_temp.as_user(:'J');
+select public.restore_transaction(:'dx');
+select pg_temp.eq((select count(*) from public.transactions where id = :'dx' and deleted_at is null)::int, 1, 'restaurado volta');
+select pg_temp.expect_fail(format('select public.restore_transaction(%L)', :'dx'), 'restaurar ativo falha');
 \echo RLS v0.7.1: todos os cenários passaram

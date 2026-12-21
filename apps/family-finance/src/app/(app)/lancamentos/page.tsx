@@ -4,12 +4,13 @@ import { applyView, outsideTotals, settlementBalances, summarize, type TxRow } f
 import { formatDate, todayInSP } from "@/domain/dates";
 import { incomeBucket, incomeSummary } from "@/domain/income";
 import { formatBRL } from "@/domain/money";
-import { deleteTransaction, setPrivacy } from "@/modules/finance/actions";
+import { DeleteButton } from "@/components/delete-button";
+import { deleteTransaction, restoreTransaction, setPrivacy } from "@/modules/finance/actions";
 import { getAccounts, getCards, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
 
 export const metadata = { title: "Lançamentos" };
-type SP = { m?: string; v?: string; f?: string; ok?: string };
+type SP = { m?: string; v?: string; f?: string; ok?: string; removido?: string; restaurado?: string; erro?: string };
 const NEXT_PRIV = { detail: "totals_only", totals_only: "hidden", hidden: "detail" } as const;
 const PRIV_LABEL = { detail: "Detalhado", totals_only: "Só o total", hidden: "Oculto" } as const;
 
@@ -54,6 +55,13 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
       </div>
       <ViewControls base={base} month={month} view={key} partnerName={partner?.display_name ?? null} extra={filter === "all" ? "" : `&f=${filter}`} />
       {sp.ok && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Lançamento salvo.</p>}
+      {sp.removido && /^[0-9a-f-]{36}$/.test(sp.removido) && (
+        <form action={restoreTransaction.bind(null, sp.removido, month)} role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warn px-3 py-2 text-sm">
+          <span className="flex-1">Lançamento excluído.</span><button className="btn sm">Desfazer</button>
+        </form>
+      )}
+      {sp.restaurado && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Lançamento restaurado.</p>}
+      {sp.erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível concluir. Tente de novo.</p>}
       {key === "parceiro" && <p className="note">Você vê de {partner?.display_name} apenas o que ela ou ele compartilha. Gastos “só o total” aparecem sem descrição, e os ocultos não aparecem.</p>}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -147,7 +155,7 @@ function Row({ l, me, nm, catName, accName }: {
           </form>
         )}
         {canDelete && !l.masked && <Link href={`/lancamentos/${r.id}/editar`} className="btn ghost sm" aria-label={`Editar ${title}`}>Editar</Link>}
-        {canDelete && <form action={deleteTransaction.bind(null, r.id)}><button className="btn ghost sm" aria-label={`Excluir ${title}`}>✕</button></form>}
+        {canDelete && <form action={deleteTransaction.bind(null, r.id, r.occurredOn.slice(0, 7))}><DeleteButton label={title} installment={r.installmentNumber != null || /\b\d{1,2}\/\d{1,2}\b/.test(title)} /></form>}
       </div>
     </li>
   );
