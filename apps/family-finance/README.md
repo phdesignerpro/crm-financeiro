@@ -1,8 +1,64 @@
-# PH Family Finance — v0.3 Cartões e parcelas
+# PH Family Finance — v0.4 Dashboard e orçamento
 
-As versões anteriores seguem intactas; cada uma estende a anterior. A v0.3 vem primeiro, depois a v0.2 e a v0.1.
+As versões anteriores seguem intactas; cada uma estende a anterior. A v0.4 vem primeiro, depois a v0.3, a v0.2 e a v0.1.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
+
+---
+## v0.4 — Dashboard e orçamento
+
+### Objetivo
+Dar uma visão única e honesta da situação financeira (hoje, fim do mês e patrimônio) e permitir planejar o mês com limites por categoria, com alertas.
+
+### Funcionalidades
+- **Dashboard** em `/inicio`, com as visões Eu, Parceiro(a) e Família e navegação por mês:
+  - saldo disponível hoje, **saldo projetado até o fim do mês** e patrimônio líquido (contas − dívida de cartão);
+  - receitas e despesas **realizadas**, despesas **previstas** (data futura) e taxa de economia (R6);
+  - distribuição das despesas por categoria (subcategorias somam na categoria principal; gastos pessoais mascarados vão para o balde "Privado");
+  - receitas × despesas dos últimos 6 meses e comparação com o mês anterior **até o mesmo dia**;
+  - próximos vencimentos de fatura (30 dias) e faturas vencidas;
+  - alertas e insights por **regras determinísticas**, sem IA: orçamento estourado, ritmo acelerado, 80% do limite, fatura vencendo, limite de cartão alto, despesa maior que receita, salto de categoria, acerto de contas pendente.
+- **Orçamento** em `/orcamento`: limite mensal por categoria.
+  - Vale **a partir do mês** em que foi definido, até um novo ajuste; o histórico é guardado e meses anteriores não mudam. Valor vazio remove o limite dali em diante.
+  - Orçamento de uma categoria principal cobre as subcategorias; o de uma subcategoria é sublimite.
+  - Situação: dentro do limite, ritmo acelerado (consumo mais de 15 pontos à frente do mês), perto do limite (80%) e estourou. O significado vai em texto, não só em cor.
+  - **Família**: orçamento da casa, qualquer membro ajusta; gasto = consolidado da família (R9). **Eu**: orçamento individual e **privado** (gasto = sua parte, R7). **Parceiro(a)**: não há; o banco não entrega.
+
+### Privacidade
+- Orçamento individual: a RLS só deixa o próprio dono ler, **nem o titular do núcleo vê**; o histórico de auditoria dele também é privado.
+- Tudo no dashboard vem de `visible_transactions` (linhas mascaradas) e de saldos/cartões que a RLS libera. O que você não pode ver não entra nas contas, e a tela avisa.
+
+### Instalação (acréscimo)
+Aplique `supabase/migrations/0004_orcamentos.sql` depois das anteriores (SQL Editor do Supabase ou `supabase db push`). Sem novas variáveis de ambiente.
+
+### Testes executados
+```bash
+npx tsc --noEmit
+npx vitest run                    # 110 testes de domínio
+npx next build
+bash supabase/tests/run-rls.sh    # Postgres real: v0.1 a v0.4
+```
+- Domínio: 110 testes (v0.4 acrescenta 29: limite vigente por histórico, fração do mês, situação do orçamento nas fronteiras, mãe/filhas, saldo projetado, patrimônio, vencimentos, insights).
+- RLS v0.4: 21 verificações em Postgres real (orçamento da casa visível a todos, individual privado inclusive do titular, auditoria privada, validações, isolamento entre núcleos). Mutação feita: afrouxar a política de leitura faz o teste falhar.
+- Verificado: tipos e build de produção. **Não verificado**: as telas contra um Supabase real (só SQL/RLS e o domínio foram exercitados).
+
+### Checklist de homologação
+1. Aplicar a migração 0004; abrir `/inicio` sem dados: aparece "Comece por aqui".
+2. Com contas e lançamentos, conferir saldo, receitas, despesas, previstas e taxa de economia contra `/lancamentos` do mesmo mês.
+3. Lançar uma despesa com data futura neste mês: ela aparece em "previstas" e reduz o projetado, mas não o saldo de hoje.
+4. Em `/orcamento`, definir limite de Mercado: barra, percentual e texto mudam ao lançar gastos; passar de 80% e de 100%.
+5. Definir limite de uma categoria principal e conferir que gastos da subcategoria entram nela.
+6. Ajustar o limite no mês atual e confirmar que o mês anterior mantém o limite antigo.
+7. Com duas pessoas: o orçamento individual de uma não aparece para a outra nem na visão Parceiro(a).
+8. Conferir no celular (375 px) e nos temas claro e escuro.
+
+### Limitações conhecidas
+- Patrimônio = saldos das contas visíveis − dívida de cartão **sua**; investimentos e metas entram na v0.8. Cartões de outros membros são privados e ficam fora.
+- O saldo projetado ignora lançamentos de contas que você não enxerga e a dívida inicial informada no cadastro do cartão (ela não pertence a nenhuma fatura).
+- O orçamento conta despesas realizadas (data até hoje); parcelas futuras entram quando a data chega.
+- O orçamento da casa não tem trava por papel: qualquer membro ajusta.
+- Insights são regras fixas, não IA; limiares (80%, 15 pontos de ritmo, +30% de salto) ainda não são configuráveis.
+- Gráficos são barras em HTML, sem biblioteca; ainda sem exportação (v1.1).
 
 ---
 ## v0.3 — Cartões de crédito e parcelas

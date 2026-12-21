@@ -39,15 +39,32 @@ type RawTx = {
   card_id: string | null; installment_number: number | null; installment_count: number | null;
 };
 
-export const getMonthRows = cache(async (householdId: string, month: string): Promise<TxRow[]> => {
-  const supabase = await createClient();
-  const [from, to] = monthRange(month);
-  const { data } = await supabase.rpc("visible_transactions", { p_household: householdId, p_from: from, p_to: to });
+function mapRows(data: unknown): TxRow[] {
   return ((data ?? []) as RawTx[]).map((r) => ({
     id: r.id, kind: r.kind, amount: Number(r.amount), occurredOn: r.occurred_on, description: r.description,
     categoryId: r.category_id, purchasedBy: r.purchased_by, paidBy: r.paid_by, beneficiary: r.beneficiary, scope: r.scope,
     accountId: r.account_id, privacy: r.privacy, masked: r.masked, shares: r.shares ?? {},
     cardId: r.card_id, installmentNumber: r.installment_number, installmentCount: r.installment_count,
+  }));
+}
+
+/** Lançamentos visíveis de um intervalo de meses (inclusive), numa única chamada. Sempre via visible_transactions. */
+export const getRangeRows = cache(async (householdId: string, fromMonth: string, toMonth: string): Promise<TxRow[]> => {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("visible_transactions", { p_household: householdId, p_from: monthRange(fromMonth)[0], p_to: monthRange(toMonth)[1] });
+  return mapRows(data);
+});
+
+export const getMonthRows = (householdId: string, month: string) => getRangeRows(householdId, month, month);
+
+export type BudgetRow = { scope: "household" | "member"; memberId: string | null; categoryId: string; month: string; limit: Cents | null };
+/** Orçamentos que a RLS deixa ver: os da casa e os individuais do próprio usuário. */
+export const getBudgets = cache(async (householdId: string): Promise<BudgetRow[]> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("budgets").select("scope, member_id, category_id, month, limit_amount").eq("household_id", householdId);
+  return (data ?? []).map((b) => ({
+    scope: b.scope as BudgetRow["scope"], memberId: (b.member_id as string | null) ?? null, categoryId: b.category_id as string,
+    month: String(b.month).slice(0, 7), limit: b.limit_amount === null ? null : Number(b.limit_amount),
   }));
 });
 
