@@ -87,7 +87,9 @@ export function reviewItems(args: {
     if (it.hintText) return { ...base, status: "hint" as const, note: it.hintText, include: false };
     let best: ExistingRow | null = null, bestDiff = Infinity;
     for (const e of pool) {
-      if (claimed.has(e.id) || e.kind !== it.kind || e.amount !== it.amount) continue;
+      // Parcela: o banco põe a sobra de centavos numa parcela (ex.: 47,62 e 47,60), então tolera até 5 centavos.
+      const sameAmount = e.amount === it.amount || (it.installment !== undefined && Math.abs(e.amount - it.amount) <= 5);
+      if (claimed.has(e.id) || e.kind !== it.kind || !sameAmount) continue;
       const diff = Math.abs(dayNum(e.date) - dayNum(it.date));
       if (diff <= DUP_WINDOW_DAYS && diff < bestDiff) { best = e; bestDiff = diff; }
     }
@@ -98,7 +100,7 @@ export function reviewItems(args: {
     }
     const hint = classifyHint(it.raw);
     if (hint) return { ...base, status: "hint" as const, note: HINT_TEXT[hint], include: false };
-    return { ...base, status: "new" as const, note: null, include: true };
+    return { ...base, status: "new" as const, note: it.info ?? null, include: true };
   });
 }
 

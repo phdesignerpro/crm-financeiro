@@ -9,6 +9,7 @@ import { findHeaderIndex, guessMapping, mapCsvRows, parseCsvText, type Mapping }
 import { assignKeys, cleanDescription, reviewItems, type HistoryRow } from "@/domain/import/dedupe";
 import { parseOfx } from "@/domain/import/ofx";
 import { decodeBytes } from "@/domain/import/parse-values";
+import { closingBefore, expandInstallments } from "@/domain/import/installments";
 import { parseInvoiceText, type InvoiceInfo } from "@/domain/import/pdf-invoice";
 import { MAX_BYTES, MAX_PDF_BYTES, MAX_ROWS, type ParseResult } from "@/domain/import/types";
 import { createClient } from "@/lib/supabase/server";
@@ -29,7 +30,7 @@ async function resolveTarget(target: string) {
   const [kind, id] = target.split(":") as ["acc" | "card", string];
   if (kind === "acc") { const a = (await getAccounts(ctx.household.id)).find((x) => x.id === id && x.ownerId === ctx.userId); return a ? { kind: "account" as const, id, name: a.name } : null; }
   const c = (await getCards(ctx.household.id)).find((x) => x.id === id && x.ownerId === ctx.userId);
-  return c ? { kind: "card" as const, id, name: c.name } : null;
+  return c ? { kind: "card" as const, id, name: c.name, terms: { closingDay: c.closingDay, dueDay: c.dueDay } } : null;
 }
 
 async function buildReview(parsed: ParseResult, meta: Meta, warnings: string[], invoice?: InvoiceInfo): Promise<ImportState> {
@@ -86,7 +87,16 @@ export async function analyzeFile(fd: FormData): Promise<ImportState> {
       }[pdf.reason]);
     }
     const r = parseInvoiceText(pdf.pages, todayInSP());
-    return buildReview(r, { ...meta, source: "pdf" }, [], r.info);
+    // Compra parcelada: a parcela desta fatura vai para o fechamento e as seguintes para os meses seguintes.
+    const terms = target.terms;
+    const closing = closingBefore(r.info.dueDate ?? shiftDays(todayInSP(), 1), terms);
+    const ex = expandInstallments(r.items, closing, terms);
+    const warnings: string[] = [];
+    if (ex.items.length > MAX_ROWS) {
+      warnings.push("Muitas parcelas futuras para gerar de uma vez; importei só as parcelas desta fatura.");
+      return buildReview(r, { ...meta, source: "pdf" }, warnings, r.info);
+    }
+    return buildReview({ ...r, items: ex.items }, { ...meta, source: "pdf" }, warnings, { ...r.info, projectedInstallments: ex.generated });
   }
   if (file.size > MAX_BYTES) return err("Arquivo grande demais (máximo 2 MB para CSV/OFX).");
   const text = decodeBytes(bytes);

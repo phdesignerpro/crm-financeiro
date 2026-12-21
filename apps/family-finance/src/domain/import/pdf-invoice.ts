@@ -10,6 +10,10 @@ export type InvoiceInfo = {
   invoiceTotal: Cents | null;
   /** Linhas deixadas de fora de propósito: parcelas das próximas faturas e pagamentos. */
   skippedFuture: number; skippedPayments: number;
+  /** "Repasse de IOF" de compras internacionais: entra só na conferência do total, não é importado (não é compra). */
+  iof: Cents;
+  /** Parcelas futuras geradas a partir das compras parceladas (preenchido na importação). */
+  projectedInstallments?: number;
   /** Soma das compras lidas e soma líquida (compras − créditos). */
   purchases: Cents; net: Cents;
   /** Qual soma confere com o total impresso na fatura; null = nenhuma (ou total não encontrado). */
@@ -70,7 +74,7 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
   const items: ParsedItem[] = [], issues: ParseResult["issues"] = [];
   let section: "payments" | "future" | null = null;
   let last: ParsedItem | null = null, lastWasItem = false;
-  let skippedFuture = 0, skippedPayments = 0;
+  let skippedFuture = 0, skippedPayments = 0, iof = 0;
   lines.forEach((line, idx) => {
     const n = stripAccents(line).toLowerCase();
     const wasItem = lastWasItem; lastWasItem = false;
@@ -82,11 +86,7 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
       else if (section === "payments" && /^total\b/.test(n)) section = null;
       else if (section === "future" && /^limites?\b/.test(n)) section = null;
       const rep = new RegExp(String.raw`^repasse de iof[^0-9]*(${AMOUNT})\s*$`, "i").exec(stripAccents(line));
-      if (rep && section === null) {
-        const v = parseSignedAmount(rep[1]!);
-        if (v && v > 0) { items.push({ line: idx + 1, date: last?.date ?? ref, amount: v, kind: "expense", raw: "Repasse de IOF (compras internacionais)", externalId: null }); }
-        return;
-      }
+      if (rep && section === null) { const v = parseSignedAmount(rep[1]!); if (v && v > 0) iof += v; return; }
       // Linha de continuação (ex.: "Principal (R$ …) + Juros") só detalha o lançamento anterior: não gera aviso.
       if (wasItem && /principal.*juros|juros.*principal/.test(n)) return;
       if (new RegExp(AMOUNT).test(line) && !NOISE.test(stripAccents(line)) && /[A-Za-z]{3}/.test(line)) issues.push({ line: idx + 1, message: `Linha com valor não reconhecida: “${line.slice(0, 80)}”.` });
@@ -115,11 +115,11 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
   let matches: InvoiceInfo["matches"] = null;
   let chosen = candidates[0] ?? null;
   for (const c of candidates) {
-    const hit = c[0] === purchases ? "purchases" : c[0] === net ? "net" : null;
+    const hit = c[0] === purchases || c[0] === purchases + iof ? "purchases" : c[0] === net || c[0] === net + iof ? "net" : null;
     if (hit) { matches = hit; chosen = c; break; }
   }
   if (items.length === 0) issues.unshift({ line: 0, message: "Não encontrei lançamentos neste PDF. O formato da fatura pode não ser suportado; use OFX ou CSV se o banco oferecer." });
-  return { items, issues, info: { dueDate, closingDate, statedTotal: chosen?.[0] ?? null, statedLabel: chosen?.[1] ?? "total da fatura", invoiceTotal, skippedFuture, skippedPayments, purchases, net, matches } };
+  return { items, issues, info: { dueDate, closingDate, statedTotal: chosen?.[0] ?? null, statedLabel: chosen?.[1] ?? "total da fatura", invoiceTotal, skippedFuture, skippedPayments, iof, purchases, net, matches } };
 }
 
 /**

@@ -176,11 +176,12 @@ Compras parceladas - próximas faturas
 03/12 SteamSAO PAULO 02/04 47,60
 Próxima fatura 1.454,63
 Limites de crédito Valor em R$`;
-  it("ignora pagamentos e parcelas futuras, soma IOF e confere com os lançamentos atuais", () => {
+  it("ignora pagamentos e parcelas futuras, não importa o IOF e confere com os lançamentos atuais", () => {
     const r = parseInvoiceText([P1, P3], "2026-12-21");
     expect(r.info.skippedFuture).toBe(3);
     expect(r.info.skippedPayments).toBe(1);
-    expect(r.items.some((i) => /IOF/.test(i.raw) && i.amount === 1959)).toBe(true);
+    expect(r.items.some((i) => /IOF/i.test(i.raw))).toBe(false); // IOF não é compra: não vira lançamento
+    expect(r.info.iof).toBe(1959);
     expect(r.info.invoiceTotal).toBe(449861);
     expect(r.info.matches).toBe("net");
     expect(r.info.statedTotal).toBe(444089);
@@ -194,5 +195,60 @@ Limites de crédito Valor em R$`;
     expect(by(/Volgue.*01\/02/).hintText).toMatch(/cancelada/i);
     expect(by(/^Mensalidade/).hintText).toMatch(/cancelada/i); // 66,50 = 2 × 33,25
     expect(by(/MOBLY/).hintText).toBeUndefined();
+  });
+  it("parcelas geradas para o mês seguinte somam o 'Próxima fatura' impresso no PDF (R$ 1.454,63)", () => {
+    const parsed = parseInvoiceText([P1, P3], "2026-12-21");
+    const ex = expandInstallments(parsed.items, "2026-12-19", { closingDay: 19, dueDay: 25 });
+    const jan = ex.items.filter((i) => i.date === "2027-01-19");
+    // 2 centavos a mais: o banco põe a sobra na 1ª parcela (Steam 47,62 e depois 47,60) e só vemos uma parcela por vez.
+    expect(Math.abs(jan.reduce((s, i) => s + i.amount, 0) - 145463)).toBeLessThanOrEqual(5);
+    expect(ex.items.some((i) => /Volgue/.test(i.raw) && i.date > "2026-12-19")).toBe(false); // canceladas não geram
+    expect(ex.items.filter((i) => i.date === "2026-12-19").every((i) => i.installment)).toBe(true);
+  });
+});
+
+import { closingBefore, expandInstallments, withInstallmentNumber } from "./installments";
+describe("compras parceladas na fatura", () => {
+  const T = { closingDay: 19, dueDay: 25 };
+  it("fechamento da fatura que vence em 26/12 é 19/12 (e funciona na virada de ano)", () => {
+    expect(closingBefore("2026-12-26", T)).toBe("2026-12-19");
+    expect(closingBefore("2027-01-26", T)).toBe("2027-01-19");
+    expect(closingBefore("2027-01-10", T)).toBe("2026-12-19");
+    expect(closingBefore("2027-03-05", { closingDay: 31, dueDay: 5 })).toBe("2027-02-28");
+  });
+  it("troca o número da parcela mantendo a largura", () => {
+    expect(withInstallmentNumber("MOBLY COMERCIO 09/10", 9, 10, 10)).toBe("MOBLY COMERCIO 10/10");
+    expect(withInstallmentNumber("Steam 01/04", 1, 4, 2)).toBe("Steam 02/04");
+    expect(withInstallmentNumber("LOJA 5 / 12", 5, 12, 6)).toBe("LOJA 6 / 12");
+  });
+  const base = (raw: string, n: number, c: number, date = "2026-04-04") => ({ line: 1, date, amount: 30637, kind: "expense" as const, raw, externalId: null, installment: { number: n, count: c } });
+  it("a parcela da fatura vai para o fechamento e as seguintes para os meses seguintes", () => {
+    const r = expandInstallments([base("MOBLY COMERCIO 09/10", 9, 10)], "2026-12-19", T);
+    expect(r.generated).toBe(1);
+    expect(r.items.map((i) => [i.date, i.raw])).toEqual([["2026-12-19", "MOBLY COMERCIO 09/10"], ["2027-01-19", "MOBLY COMERCIO 10/10"]]);
+    const s = expandInstallments([base("Steam 01/04", 1, 4, "2026-12-03")], "2026-12-19", T);
+    expect(s.items.map((i) => i.date)).toEqual(["2026-12-19", "2027-01-19", "2027-02-19", "2027-03-19"]);
+    expect(s.items.map((i) => i.installment!.number)).toEqual([1, 2, 3, 4]);
+  });
+  it("última parcela e compra à vista não geram nada; só despesa expande", () => {
+    expect(expandInstallments([base("X 10/10", 10, 10)], "2026-12-19", T).generated).toBe(0);
+    const avista = { line: 1, date: "2026-12-01", amount: 100, kind: "expense" as const, raw: "LOJA", externalId: null };
+    expect(expandInstallments([avista], "2026-12-19", T).items).toEqual([avista]);
+  });
+  it("o PDF do mês seguinte produz as mesmas datas e descrições (idempotência)", () => {
+    const dez = expandInstallments([base("MOBLY COMERCIO 09/10", 9, 10)], "2026-12-19", T).items;
+    const jan = expandInstallments([base("MOBLY COMERCIO 10/10", 10, 10)], "2027-01-19", T).items;
+    expect([jan[0]!.date, jan[0]!.raw, jan[0]!.amount]).toEqual([dez[1]!.date, dez[1]!.raw, dez[1]!.amount]);
+  });
+});
+
+describe("parcela com sobra de centavos no mês seguinte", () => {
+  it("parcela gerada (47,62) e a do PDF seguinte (47,60) são tratadas como possível duplicata, não como nova", () => {
+    const existing = [{ id: "e1", kind: "expense" as const, amount: 4762, date: "2027-01-19", description: "SteamSAO PAULO 02/04", importKey: null }];
+    const it = { line: 1, date: "2027-01-19", amount: 4760, kind: "expense" as const, raw: "SteamSAO PAULO 02/04", externalId: null, installment: { number: 2, count: 4 } };
+    const [r] = reviewItems({ items: [it], importedKeys: new Set(), existing, history: [], target: "card" });
+    expect(r!.status).toBe("possible");
+    const [plain] = reviewItems({ items: [{ ...it, installment: undefined }], importedKeys: new Set(), existing, history: [], target: "card" });
+    expect(plain!.status).toBe("new"); // sem parcela, valor diferente continua sendo outra compra
   });
 });

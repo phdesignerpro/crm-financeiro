@@ -183,6 +183,8 @@ function Reconcile({ info }: { info: NonNullable<Extract<ImportState, { step: "r
         ? `Confere: ${info.statedLabel === "total da fatura" ? "o total da fatura" : "o total dos lançamentos atuais"} (${formatBRL(info.statedTotal)}) bate com a soma das linhas lidas${info.matches === "net" ? " (compras menos estornos)" : ""}.`
         : `Não confere: a fatura diz ${formatBRL(info.statedTotal)} (${info.statedLabel}), mas as linhas lidas somam ${formatBRL(read)} (compras ${formatBRL(info.purchases)}, líquido ${formatBRL(info.net)}). Pode haver linhas não lidas (encargos, anuidade, saldo anterior). Veja os avisos e compare com a fatura.`}
       {info.invoiceTotal !== null && info.invoiceTotal !== info.statedTotal ? ` O total impresso da fatura é ${formatBRL(info.invoiceTotal)}; a diferença para os lançamentos é saldo anterior ou encargos, que não são compras.` : ""}
+      {info.iof > 0 ? ` Não importei o IOF de compras internacionais (${formatBRL(info.iof)}): não é compra.` : ""}
+      {info.projectedInstallments ? ` Gerei ${info.projectedInstallments} parcela(s) dos próximos meses a partir das compras parceladas (desmarque se não quiser).` : ""}
       {info.skippedFuture > 0 ? ` Ignorei ${info.skippedFuture} parcela(s) das próximas faturas (elas entram quando chegar a vez delas).` : ""}
       {info.skippedPayments > 0 ? ` Ignorei ${info.skippedPayments} pagamento(s) da fatura anterior.` : ""}
       {info.dueDate ? ` Vencimento lido: ${formatDate(info.dueDate)}.` : ""}
