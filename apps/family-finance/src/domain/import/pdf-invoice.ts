@@ -110,8 +110,9 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
   const credits = items.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0);
   const net = purchases - credits;
   const candidates: [Cents, InvoiceInfo["statedLabel"]][] = [];
+  // Compara com a soma dos lançamentos; o total da fatura (com saldo anterior) só serve se o PDF não trouxer essa soma.
   if (currentTotal !== null) candidates.push([currentTotal, "lançamentos atuais"]);
-  if (invoiceTotal !== null) candidates.push([invoiceTotal, "total da fatura"]);
+  else if (invoiceTotal !== null) candidates.push([invoiceTotal, "total da fatura"]);
   let matches: InvoiceInfo["matches"] = null;
   let chosen = candidates[0] ?? null;
   for (const c of candidates) {

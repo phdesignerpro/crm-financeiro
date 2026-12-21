@@ -199,14 +199,17 @@ Limites de crédito Valor em R$`;
   it("parcelas geradas para o mês seguinte somam o 'Próxima fatura' impresso no PDF (R$ 1.454,63)", () => {
     const parsed = parseInvoiceText([P1, P3], "2026-12-21");
     const ex = expandInstallments(parsed.items, "2026-12-19", { closingDay: 19, dueDay: 25 });
-    const jan = ex.items.filter((i) => i.date === "2027-01-19");
+    const jan = ex.items.filter((i) => invoiceFor(i.date, { closingDay: 19, dueDay: 25 }).closing === "2027-01-19");
     // 2 centavos a mais: o banco põe a sobra na 1ª parcela (Steam 47,62 e depois 47,60) e só vemos uma parcela por vez.
     expect(Math.abs(jan.reduce((s, i) => s + i.amount, 0) - 145463)).toBeLessThanOrEqual(5);
     expect(ex.items.some((i) => /Volgue/.test(i.raw) && i.date > "2026-12-19")).toBe(false); // canceladas não geram
-    expect(ex.items.filter((i) => i.date === "2026-12-19").every((i) => i.installment)).toBe(true);
+    const cur = ex.items.filter((i) => i.installment && i.info?.includes("desta fatura"));
+    expect(cur.length).toBeGreaterThan(10);
+    expect(cur.every((i) => invoiceFor(i.date, { closingDay: 19, dueDay: 25 }).closing === "2026-12-19")).toBe(true); // todas caem na fatura que fecha em 19/12
   });
 });
 
+import { invoiceFor } from "../cards";
 import { closingBefore, expandInstallments, withInstallmentNumber } from "./installments";
 describe("compras parceladas na fatura", () => {
   const T = { closingDay: 19, dueDay: 25 };
@@ -225,9 +228,12 @@ describe("compras parceladas na fatura", () => {
   it("a parcela da fatura vai para o fechamento e as seguintes para os meses seguintes", () => {
     const r = expandInstallments([base("MOBLY COMERCIO 09/10", 9, 10)], "2026-12-19", T);
     expect(r.generated).toBe(1);
-    expect(r.items.map((i) => [i.date, i.raw])).toEqual([["2026-12-19", "MOBLY COMERCIO 09/10"], ["2027-01-19", "MOBLY COMERCIO 10/10"]]);
+    expect(r.items.map((i) => [i.date, i.raw])).toEqual([["2026-12-04", "MOBLY COMERCIO 09/10"], ["2027-01-04", "MOBLY COMERCIO 10/10"]]);
     const s = expandInstallments([base("Steam 01/04", 1, 4, "2026-12-03")], "2026-12-19", T);
-    expect(s.items.map((i) => i.date)).toEqual(["2026-12-19", "2027-01-19", "2027-02-19", "2027-03-19"]);
+    expect(s.items.map((i) => i.date)).toEqual(["2026-12-03", "2027-01-03", "2027-02-03", "2027-03-03"]);
+    // compra depois do fechamento (dia 20 > 19): a parcela desta fatura é em novembro (20/11 já é da fatura que fecha 19/12)
+    const t = expandInstallments([base("AMAZONMKTPLC*R 08/09", 8, 9, "2026-04-20")], "2026-12-19", T);
+    expect(t.items.map((i) => i.date)).toEqual(["2026-11-20", "2026-12-20"]);
     expect(s.items.map((i) => i.installment!.number)).toEqual([1, 2, 3, 4]);
   });
   it("última parcela e compra à vista não geram nada; só despesa expande", () => {
