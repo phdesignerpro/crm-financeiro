@@ -21,7 +21,7 @@ export default async function Notas({ searchParams }: { searchParams: Promise<{ 
   ];
   return (
     <div className="grid gap-4">
-      <div><h1 className="font-display text-3xl font-semibold">Notas fiscais</h1>
+      <div><h1 className="page-title">Notas fiscais</h1>
         <p className="text-muted">Fotografe a nota: a IA lê, você confere, e a compra é vinculada ao lançamento que já existe (ou criada).</p></div>
       {sp.apagada && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Nota apagada. O lançamento continua.</p>}
       {sources.length === 0
@@ -30,7 +30,7 @@ export default async function Notas({ searchParams }: { searchParams: Promise<{ 
             partnerName={partnerOf(ctx)?.display_name ?? null} used={used} limit={RECEIPT_MONTHLY_LIMIT} />}
       {receipts.length > 0 && (
         <section className="card grid gap-2">
-          <h2 className="font-bold">Notas registradas</h2>
+          <h2 className="text-sm font-semibold">Notas registradas</h2>
           <ul className="grid gap-3">
             {receipts.map((r) => (
               <li key={r.id} className="grid gap-1 text-sm">

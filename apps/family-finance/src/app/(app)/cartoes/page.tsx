@@ -37,7 +37,7 @@ export default async function Cartoes() {
 
   return (
     <div className="grid gap-4">
-      <h1 className="font-display text-3xl font-semibold">Cartões</h1>
+      <h1 className="page-title">Cartões</h1>
       {data.length === 0 && <p className="card text-muted">Nenhum cartão ainda. Cadastre o primeiro abaixo; compras no cartão só saem da conta quando você paga a fatura.</p>}
       {data.length > 0 && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -50,7 +50,7 @@ export default async function Cartoes() {
       <div className="grid gap-4 md:grid-cols-2">
         {data.map(({ c, usage, current, pendingInv, future }) => (
           <Link key={c.id} href={`/cartoes/${c.id}`} className="card grid gap-3 hover:border-accent">
-            <div className="flex items-baseline justify-between"><h2 className="font-bold">{c.name}</h2><span className="text-xs text-muted">fecha dia {c.closingDay} · vence dia {c.dueDay}</span></div>
+            <div className="flex items-baseline justify-between"><h2 className="text-sm font-semibold">{c.name}</h2><span className="text-xs text-muted">fecha dia {c.closingDay} · vence dia {c.dueDay}</span></div>
             <div>
               <div className="text-xs font-semibold text-muted">Fatura atual</div>
               <div className="font-display text-2xl font-semibold">{formatBRL(current?.total ?? 0)}</div>
@@ -87,7 +87,7 @@ export default async function Cartoes() {
           </ul>
         </section>
       )}
-      <section className="card grid gap-3"><h2 className="font-bold">Novo cartão</h2><CardForm /></section>
+      <section className="card grid gap-3"><h2 className="text-sm font-semibold">Novo cartão</h2><CardForm /></section>
       <p className="note">Cartões de outros membros não aparecem aqui; as compras familiares feitas neles aparecem em Lançamentos. Conciliação com a fatura em PDF/CSV chega na importação (v0.5).</p>
     </div>
   );

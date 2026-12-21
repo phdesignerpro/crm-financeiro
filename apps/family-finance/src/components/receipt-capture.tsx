@@ -34,7 +34,7 @@ export function ReceiptCapture(props: Props) {
   if (state?.step === "done") {
     return (
       <section className="card grid gap-2" role="status">
-        <h2 className="font-bold">{state.linked ? "Nota vinculada ao lançamento" : "Lançamento criado a partir da nota"}</h2>
+        <h2 className="text-sm font-semibold">{state.linked ? "Nota vinculada ao lançamento" : "Lançamento criado a partir da nota"}</h2>
         <p>{state.merchant} foi registrada.</p>
         <div className="flex gap-2"><button className="btn sm" onClick={() => setState(null)}>Ler outra nota</button><a className="btn ghost sm" href="/lancamentos">Ver lançamentos</a></div>
       </section>
@@ -91,7 +91,7 @@ function Review({ state, sources, cats, partnerName, pending, onCancel, onSubmit
   const sum = state.items.reduce((s, i) => s + (i.amount ?? 0), 0);
   return (
     <section className="card grid gap-3">
-      <h2 className="font-bold">Confira o que foi lido</h2>
+      <h2 className="text-sm font-semibold">Confira o que foi lido</h2>
       {state.warnings.map((w) => <p key={w} className="note">{w}</p>)}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="lbl">Estabelecimento<input className="field" value={merchant} maxLength={120} onChange={(e) => setMerchant(e.target.value)} /></label>

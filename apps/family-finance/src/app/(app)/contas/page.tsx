@@ -18,9 +18,9 @@ export default async function Contas() {
   const today = todayInSP();
   return (
     <div className="grid gap-4">
-      <h1 className="font-display text-3xl font-semibold">Contas</h1>
+      <h1 className="page-title">Contas</h1>
       <section className="card">
-        <div className="mb-2 flex items-baseline justify-between"><h2 className="font-bold">Saldos</h2><span className="text-sm text-muted">Total visível {formatBRL(total)}</span></div>
+        <div className="mb-2 flex items-baseline justify-between"><h2 className="text-sm font-semibold">Saldos</h2><span className="text-sm text-muted">Total visível {formatBRL(total)}</span></div>
         {accounts.length === 0 ? <p className="text-muted">Nenhuma conta ainda. Cadastre a primeira abaixo.</p> : (
           <ul className="grid">
             {accounts.map((a) => (
@@ -35,10 +35,10 @@ export default async function Contas() {
         {partner && others.length === 0 && <p className="note mt-3">As contas de {partner.display_name} só aparecem se ela ou ele compartilhar os saldos (em Família).</p>}
         <p className="note mt-3">O saldo é calculado: saldo inicial + receitas − despesas ± transferências, só até hoje. Conciliação com extratos chega junto com a importação (v0.5).</p>
       </section>
-      <section className="card grid gap-3"><h2 className="font-bold">Nova conta</h2><AccountForm today={today} /></section>
+      <section className="card grid gap-3"><h2 className="text-sm font-semibold">Nova conta</h2><AccountForm today={today} /></section>
       {mine.length > 0 && (
         <section id="reembolso" className="card grid gap-3">
-          <h2 className="font-bold">Transferir ou reembolsar</h2>
+          <h2 className="text-sm font-semibold">Transferir ou reembolsar</h2>
           <TransferForm today={today} partner={partner ? { id: partner.user_id, name: partner.display_name } : null}
             mine={mine.map((a) => ({ id: a.id, label: a.name }))} visibleOthers={others.map((a) => ({ id: a.id, label: `${a.name} (${owner(a.ownerId)})` }))} />
         </section>

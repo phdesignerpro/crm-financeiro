@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Tile } from "@/components/dash-bits";
 import { AssetEditForm, AssetForm, AssetValueForm } from "@/components/wealth-forms";
+import { TrendChart } from "@/components/charts";
 import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { composition, historySeries, inWealthView, kindLabel, wealthTotals, type WealthView } from "@/domain/wealth";
@@ -37,7 +38,6 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
   const familyNet = wealthTotals(familyItems).net;
   const comp = composition(items);
   const series = historySeries(history, view, ctx.userId, partnerId);
-  const maxAbs = Math.max(1, ...series.map((p) => Math.abs(p.net)));
   const valuesBy = new Map<string, typeof values>();
   for (const v of values) valuesBy.set(v.assetId, [...(valuesBy.get(v.assetId) ?? []), v]);
   const who = new Map(ctx.members.map((m) => [m.user_id, m.display_name]));
@@ -93,7 +93,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
     const list = items.filter((i) => i.class === cls);
     return (
       <section className="card">
-        <h2 className="mb-1 font-display text-lg font-semibold">{title}</h2>
+        <h2 className="mb-1 text-sm font-semibold">{title}</h2>
         {list.length === 0 ? <p className="text-sm text-muted">Nada cadastrado nesta visão.</p> : <ul className="grid">{list.map(row)}</ul>}
       </section>
     );
@@ -101,7 +101,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
 
   return (
     <div className="grid gap-4">
-      <div><h1 className="font-display text-3xl font-semibold">Patrimônio</h1>
+      <div><h1 className="page-title">Patrimônio</h1>
         <p className="text-muted">Contas + investimentos e bens − dívidas − fatura de cartão em aberto. Os valores de investimentos, bens e dívidas são os que você informa.</p></div>
       <div role="group" aria-label="Visão" className="inline-flex w-fit gap-0.5 rounded-full border border-line bg-surface p-0.5">
         {link("eu", "Eu")}{partner && link("parceiro", partner.display_name)}{link("familia", "Família")}
@@ -129,7 +129,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
 
       {comp.length > 0 && (
         <section className="card grid gap-2">
-          <h2 className="font-display text-lg font-semibold">Composição dos investimentos e bens</h2>
+          <h2 className="text-sm font-semibold">Composição dos investimentos e bens</h2>
           <ul className="grid gap-2">
             {comp.map((c) => (
               <li key={c.kind} className="grid gap-1 text-sm">
@@ -143,17 +143,15 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
 
       {series.length > 1 && (
         <section className="card grid gap-2">
-          <h2 className="font-display text-lg font-semibold">Evolução (investimentos, bens e dívidas)</h2>
+          <h2 className="text-sm font-semibold">Evolução (investimentos, bens e dívidas)</h2>
           <p className="text-xs text-muted">Valor no fim de cada mês, a partir dos valores que você registrou. Não inclui saldo de contas nem cartão.</p>
-          <ul className="grid gap-1.5">
-            {series.map((p) => (
-              <li key={p.month} className="flex items-center gap-3 text-sm">
-                <span className="w-16 text-muted">{MESES[Number(p.month.slice(5, 7)) - 1]}/{p.month.slice(2, 4)}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface2"><div className="h-full rounded-full" style={{ width: `${(Math.abs(p.net) / maxAbs) * 100}%`, background: p.net >= 0 ? "var(--accent)" : "var(--bad)" }} /></div>
-                <span className="w-32 text-right font-bold">{formatBRL(p.net)}</span>
-              </li>
-            ))}
-          </ul>
+          <TrendChart name="Patrimônio registrado" data={series.map((p) => ({ label: `${MESES[Number(p.month.slice(5, 7)) - 1]}/${p.month.slice(2, 4)}`, value: p.net }))} />
+          <details><summary className="cursor-pointer text-sm text-muted">Ver valores mês a mês</summary>
+            <ul className="mt-2 grid gap-1.5">
+              {series.map((p) => (
+                <li key={p.month} className="flex items-center justify-between text-sm"><span className="text-muted">{MESES[Number(p.month.slice(5, 7)) - 1]}/{p.month.slice(2, 4)}</span><b>{formatBRL(p.net)}</b></li>
+              ))}
+            </ul></details>
         </section>
       )}
 
@@ -161,7 +159,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
       {group("debt", "Dívidas")}
 
       <section className="card grid gap-3">
-        <h2 className="font-bold">Cadastrar investimento, bem ou dívida</h2>
+        <h2 className="text-sm font-semibold">Cadastrar investimento, bem ou dívida</h2>
         <AssetForm today={today} partner={ctx.members.length > 1} />
       </section>
     </div>

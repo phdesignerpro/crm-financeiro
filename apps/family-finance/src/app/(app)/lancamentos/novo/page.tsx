@@ -23,7 +23,7 @@ export default async function Novo({ searchParams }: { searchParams: Promise<{ t
   const opt = (c: { id: string; label: string }) => ({ id: c.id, label: c.label });
   return (
     <div className="grid max-w-xl gap-4">
-      <h1 className="font-display text-3xl font-semibold">{sp.tipo === "receita-prevista" ? "Nova entrada prevista" : "Novo lançamento"}</h1>
+      <h1 className="page-title">{sp.tipo === "receita-prevista" ? "Nova entrada prevista" : "Novo lançamento"}</h1>
       <TransactionForm startExpected={sp.tipo === "receita-prevista"}
         today={todayInSP()} meId={ctx.userId} partnerName={partnerOf(ctx)?.display_name ?? null} defaultSource={`acc:${mine[0]!.id}`}
         sources={[...mine.map((a) => ({ value: `acc:${a.id}`, label: a.name, card: false })), ...cards.filter((c) => c.ownerId === ctx.userId).map((c) => ({ value: `card:${c.id}`, label: c.name, card: true }))]}

@@ -20,7 +20,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
   const name = new Map(targets.map((t) => [t.id, t.name]));
   return (
     <div className="grid gap-4">
-      <div><h1 className="font-display text-3xl font-semibold">Importar extrato</h1>
+      <div><h1 className="page-title">Importar extrato</h1>
         <p className="text-muted">OFX, CSV ou PDF de fatura de cartão, com revisão antes de gravar e proteção contra duplicatas.</p></div>
       {sp.desfeito && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Importação desfeita.</p>}
       {sp.erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível desfazer.</p>}
@@ -38,7 +38,7 @@ export default async function Importar({ searchParams }: { searchParams: Promise
         );
         return (
           <section className="card grid gap-2">
-            <h2 className="font-bold">Importações recentes</h2>
+            <h2 className="text-sm font-semibold">Importações recentes</h2>
             {active.length === 0 && <p className="text-sm text-muted">Nenhuma importação ativa.</p>}
             <ul className="grid gap-2">{active.slice(0, 5).map(row)}</ul>
             {active.length > 5 && (

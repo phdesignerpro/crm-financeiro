@@ -21,7 +21,7 @@ export function ImportWizard({ targets, members }: { targets: Target[]; members:
   if (state?.step === "done") {
     return (
       <section className="card grid gap-2" role="status">
-        <h2 className="font-bold">Importação concluída</h2>
+        <h2 className="text-sm font-semibold">Importação concluída</h2>
         <p>{state.imported} lançamento(s) importado(s){state.duplicates > 0 ? `; ${state.duplicates} já existia(m) e foi(ram) ignorado(s)` : ""}.</p>
         {state.imported === 0 && <p className="text-sm text-muted">Nada novo no arquivo: tudo já estava importado.</p>}
         <div className="flex gap-2"><a className="btn sm" href="/lancamentos">Ver lançamentos</a><button className="btn ghost sm" onClick={() => setState(null)}>Importar outro arquivo</button></div>
@@ -75,7 +75,7 @@ function Mapping({ state, pending, onRun, onCancel }: { state: Extract<ImportSta
   );
   return (
     <section className="card grid gap-3">
-      <h2 className="font-bold">Confirme as colunas</h2>
+      <h2 className="text-sm font-semibold">Confirme as colunas</h2>
       <p className="text-sm text-muted">Detectei as colunas abaixo. Ajuste se algo estiver errado. Use “Valor” <b>ou</b> “Débito” e “Crédito”.</p>
       <div className="grid gap-3 sm:grid-cols-2">{sel("date", "Data", true)}{sel("description", "Descrição")}{sel("amount", "Valor")}{sel("debit", "Débito (saídas)")}{sel("credit", "Crédito (entradas)")}</div>
       <label className="lbl">As despesas aparecem como
@@ -110,7 +110,7 @@ function Review({ state, members, pending, onRun, onCancel }: { state: Extract<I
   return (
     <section className="grid gap-3">
       <div className="card grid gap-2">
-        <h2 className="font-bold">Revise antes de importar</h2>
+        <h2 className="text-sm font-semibold">Revise antes de importar</h2>
         <p className="text-sm">{sum.total} linha(s) no arquivo: <b>{sum.new}</b> novas, <b>{sum.possible}</b> possíveis duplicatas, <b>{sum.imported}</b> já importadas, <b>{sum.hint}</b> que podem não ser despesa{sum.unsupported ? `, ${sum.unsupported} não suportadas` : ""}.</p>
         <p className="text-sm text-muted">Marcadas para importar: <b className="text-ink">{sum.selected}</b> · despesas {formatBRL(sum.expense)} · receitas {formatBRL(sum.income)}</p>
         {state.invoice && <Reconcile info={state.invoice} />}

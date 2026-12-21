@@ -19,7 +19,7 @@ export default async function Familia() {
   const sharing = partner ? await getMySharing(ctx.household.id, ctx.userId, partner.user_id) : null;
   return (
     <div className="grid gap-4">
-      <h1 className="font-display text-3xl font-semibold">Família</h1>
+      <h1 className="page-title">Família</h1>
       <section className="card">
         <h2 className="mb-2 font-bold">Membros</h2>
         <ul className="grid gap-3">
@@ -36,7 +36,7 @@ export default async function Familia() {
       </section>
       {partner && sharing && (
         <section className="card grid gap-4">
-          <h2 className="font-bold">O que você compartilha com {partner.display_name}</h2>
+          <h2 className="text-sm font-semibold">O que você compartilha com {partner.display_name}</h2>
           <Choice title="Gastos e receitas pessoais" hint="Em qualquer nível, o valor entra no consolidado da família. “Detalhado” também mostra descrição e categoria. Gastos marcados como “só o total” ou “oculto” seguem a marcação de cada gasto."
             current={sharing.transactions} options={[["totals", "Só o total"], ["detail", "Detalhado"]]} action={(l) => setSharing.bind(null, partner.user_id, "transactions", l)} />
           <Choice title="Saldos das minhas contas" hint="Permite que a outra pessoa veja suas contas e saldos."
@@ -46,7 +46,7 @@ export default async function Familia() {
       )}
       {owner ? (
         <section className="card grid gap-4">
-          <h2 className="font-bold">Convidar</h2>
+          <h2 className="text-sm font-semibold">Convidar</h2>
           <SimpleForm action={inviteMember.bind(null, ctx.household.id)} label="E-mail da pessoa" field="email" type="email" button="Gerar link de convite" />
           <p className="text-xs text-muted">O app ainda não envia e-mails: você copia o link e envia pelo canal que preferir. O link só funciona para o e-mail informado.</p>
           {invs && invs.length > 0 && (

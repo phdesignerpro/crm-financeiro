@@ -45,7 +45,7 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
   return (
     <div className="grid gap-4">
       <div><Link href="/cartoes" className="text-sm text-accent underline">‹ Cartões</Link>
-        <h1 className="font-display text-3xl font-semibold">{card.name}</h1>
+        <h1 className="page-title">{card.name}</h1>
         <p className="text-muted">Fecha dia {card.closingDay} · vence dia {card.dueDay} · limite {formatBRL(card.limit)} · {formatBRL(usage.available)} disponível</p></div>
       <section className="card grid gap-2" aria-label="Limite">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-semibold">Limite usado {usage.usedPct}%</span>
@@ -71,14 +71,14 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
 
       <section className="card grid gap-3">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 className="font-bold">Fatura com fechamento em {formatDate(sel.closing)}</h2>
+          <h2 className="text-sm font-semibold">Fatura com fechamento em {formatDate(sel.closing)}</h2>
           <span className="chip" style={{ color: ST[sel.status][1], borderColor: "currentColor" }}>{ST[sel.status][0]}</span>
           <span className="text-sm text-muted">vence em {formatDate(sel.due)}</span>
         </div>
         <div className="grid grid-cols-3 gap-3 text-sm">
-          <div><div className="text-xs font-semibold text-muted">Total</div><div className="font-display text-xl font-semibold">{formatBRL(sel.total)}</div></div>
-          <div><div className="text-xs font-semibold text-muted">Pago</div><div className="font-display text-xl font-semibold text-good">{formatBRL(sel.paid)}</div></div>
-          <div><div className="text-xs font-semibold text-muted">Falta pagar</div><div className="font-display text-xl font-semibold">{formatBRL(sel.remaining)}</div></div>
+          <div><div className="text-xs font-semibold text-muted">Total</div><div className="text-xl font-semibold tracking-tight">{formatBRL(sel.total)}</div></div>
+          <div><div className="text-xs font-semibold text-muted">Pago</div><div className="text-xl font-semibold tracking-tight text-good">{formatBRL(sel.paid)}</div></div>
+          <div><div className="text-xs font-semibold text-muted">Falta pagar</div><div className="text-xl font-semibold tracking-tight">{formatBRL(sel.remaining)}</div></div>
         </div>
         <ul className="grid">
           {sel.rows.map((r) => (
@@ -127,7 +127,7 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
       </section>
 
       <section className="card grid gap-4">
-        <h2 className="font-bold">Compras parceladas em andamento</h2>
+        <h2 className="text-sm font-semibold">Compras parceladas em andamento</h2>
         {activePlans.length === 0 && <p className="text-sm text-muted">Nenhuma parcela futura neste cartão.</p>}
         {activePlans.map(({ p, done, future, remaining }) => (
           <details key={p.id} className="rounded-xl border border-line p-3">

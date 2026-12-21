@@ -33,7 +33,7 @@ export default async function Metas() {
     return (
       <section key={g.id} className="card grid gap-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="font-display text-xl font-semibold">{g.name}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{g.name}</h2>
           <span className="chip">{g.scope === "family" ? "Da família" : "Só minha"}</span>
           <span className="chip">{GOAL_CATEGORY_LABEL[g.category]}</span>
           <span className="chip">Prioridade {GOAL_PRIORITY_LABEL[g.priority].toLowerCase()}</span>
@@ -95,7 +95,7 @@ export default async function Metas() {
 
   return (
     <div className="grid gap-4">
-      <div><h1 className="font-display text-3xl font-semibold">Metas</h1>
+      <div><h1 className="page-title">Metas</h1>
         <p className="text-muted">Defina quanto quer juntar e até quando. O app mostra o progresso e quanto guardar por mês. Os aportes são registrados por você: nada sai das suas contas sozinho.</p></div>
       {active.length > 0 && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -108,7 +108,7 @@ export default async function Metas() {
       {active.map(card)}
       {active.length === 0 && <p className="card text-center text-muted">Nenhuma meta ainda. Crie a primeira abaixo.</p>}
       <section className="card grid gap-3">
-        <h2 className="font-bold">Nova meta</h2>
+        <h2 className="text-sm font-semibold">Nova meta</h2>
         <GoalForm partner={ctx.members.length > 1} />
       </section>
       {archived.length > 0 && (

@@ -7,6 +7,29 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.11.1 — Aparência (estilo Meu Caixa)
+
+**Objetivo:** dar ao app a cara do Meu Caixa, sem mudar nenhuma regra de negócio, dado ou função. Sem migração nova.
+
+**O que mudou**
+- **Menu lateral com ícones**, agrupado (Dia a dia, Planejamento, Núcleo), com a página atual destacada. No celular: barra inferior (Início, Lançamentos, botão **+** de novo lançamento, Cartões, **Mais**), e o "Mais" abre o menu completo. Barra superior fixa com tema claro/escuro e sair; no desktop, botão "Novo lançamento".
+- **Paleta e tipografia do Meu Caixa:** cinzas neutros, azul de marca, verde para entrada e vermelho para saída; fonte Inter. Tema escuro revisado. A cor nunca é a única informação: valores e situações continuam em texto.
+- **Gráficos com tooltip** (Recharts): receitas × despesas em 6 meses, rosca de categorias com legenda em texto (valor e %) e evolução do patrimônio (Patrimônio mostra também a lista mês a mês, recolhida).
+- **Cartões de número** (Início, Lançamentos, Renda, Cartões, Metas) no padrão novo, botões, campos com foco visível, selos e avisos no mesmo padrão; títulos de página mais enxutos; conteúdo mais largo em telas grandes.
+- Ícone do app e cor do tema do navegador atualizados.
+
+**Testes rodados (neste ambiente):** `tsc`, vitest (364 testes), `next build`. Conferi a aparência com capturas de tela de uma página de prévia (temporária, removida) com dados de exemplo, em desktop e celular (390 px), claro e escuro: sem rolagem horizontal no celular. **Não conferi** as telas reais com o seu Supabase: o que você vai ver de fato é a homologação.
+
+**Checklist de homologação v0.11.1**
+1. `git pull`, `npm install` (entram `recharts` e `lucide-react`), reiniciar o `npm run dev`.
+2. Desktop: menu lateral com ícones, item atual destacado, botão "Novo lançamento" no topo.
+3. Celular (ou janela estreita): barra inferior, botão **+**, "Mais" abre o menu.
+4. Início: gráficos com tooltip ao passar o mouse; rosca e barras fazem sentido com seus números.
+5. Alternar tema (lua/sol): textos e gráficos legíveis nos dois.
+6. Percorrer Lançamentos, Cartões, Metas, Patrimônio, Assistente, Contas, Família e Importar procurando algo quebrado, cortado ou ilegível; anote o que achar para o próximo ajuste.
+
+**Limitações:** ainda não há gráficos em Cartões/Metas além dos cartões de número e barras de progresso; algumas telas internas (formulários longos, Importar, Assistente) ganharam a base nova mas não foram redesenhadas uma a uma.
+
 ## v0.11 — Cartões e Metas (ideias do Meu Caixa)
 
 **Objetivo:** organizar melhor os cartões e dar às metas prioridade, categoria e um aporte mensal planejado, como no Meu Caixa.

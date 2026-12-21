@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Donut, Tile, Meter, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
+import { DonutChart, IncomeExpenseChart } from "@/components/charts";
+import { Tile, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
 import { ViewControls } from "@/components/view-controls";
 import { formatDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
@@ -16,14 +17,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
   const ctx = await getContext();
   const month = isMonth(sp.m) ? sp.m : todayInSP().slice(0, 7);
   const o = await loadOverview(ctx, month, sp.v);
-  const maxSeries = Math.max(1, ...o.series.flatMap((p) => [p.income, p.expense]));
   const totalDist = o.distribution.reduce((s, d) => s + d.amount, 0);
   const empty = o.accountCount === 0 && o.series.every((p) => p.income === 0 && p.expense === 0);
 
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="font-display text-3xl font-semibold">Olá, {ctx.displayName}</h1>
+        <h1 className="page-title">Olá, {ctx.displayName}</h1>
         <p className="text-muted">Núcleo <b className="text-ink">{ctx.household.name}</b></p>
       </div>
       <ViewControls base="/inicio" month={o.month} view={o.key} partnerName={o.partner?.display_name ?? null} />
@@ -31,7 +31,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
 
       {empty ? (
         <section className="card grid gap-2">
-          <h2 className="font-bold">Comece por aqui</h2>
+          <h2 className="text-sm font-semibold">Comece por aqui</h2>
           <p className="text-muted">Cadastre uma conta e registre o primeiro lançamento para o painel ganhar vida.</p>
           {ctx.members.length < 2 && ctx.role === "owner" && <p>Depois, <Link className="text-accent underline" href="/familia">convide a outra pessoa da família</Link>.</p>}
           <div className="flex flex-wrap gap-2 pt-1"><Link className="btn sm" href="/contas">Cadastrar conta</Link><Link className="btn ghost sm" href="/lancamentos/novo">Novo lançamento</Link></div>
@@ -52,8 +52,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
 
           <section className="card grid gap-2" aria-label="Disponível de verdade">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <div><h2 className="font-bold">Disponível de verdade</h2><p className="text-xs text-muted">Saldo menos o que já está comprometido nos próximos {o.available.horizonDays} dias</p></div>
-              <div className={`font-display text-3xl font-semibold ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</div>
+              <div><h2 className="text-sm font-semibold">Disponível de verdade</h2><p className="text-xs text-muted">Saldo menos o que já está comprometido nos próximos {o.available.horizonDays} dias</p></div>
+              <div className={`text-3xl font-semibold tracking-tight ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</div>
             </div>
             <dl className="grid gap-1 text-sm sm:grid-cols-3">
               <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">Saldo das contas</dt><dd className="font-semibold">{formatBRL(o.available.balance)}</dd></div>
@@ -72,7 +72,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
 
           {o.insights.length > 0 && (
             <section className="card grid gap-2" aria-label="Alertas e insights">
-              <h2 className="font-bold">Alertas e insights</h2>
+              <h2 className="text-sm font-semibold">Alertas e insights</h2>
               <ul className="grid gap-2">
                 {o.insights.map((i, k) => (
                   <li key={k} className="flex gap-3 text-sm"><span className="chip shrink-0" style={{ color: INSIGHT_COLOR[i.level], borderColor: "currentColor" }}>{INSIGHT_ICON[i.level]}</span><span>{i.text}</span></li>
@@ -84,37 +84,17 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
 
           <div className="grid gap-4 md:grid-cols-2">
             <section className="card grid gap-2">
-              <h2 className="font-bold">Para onde foi o dinheiro</h2>
+              <h2 className="text-sm font-semibold">Para onde foi o dinheiro</h2>
               {o.distribution.length === 0 ? <p className="text-sm text-muted">Sem despesas realizadas neste mês.</p> : (
-                <Donut data={o.distribution.slice(0, 8).map((d) => ({ label: d.name, value: d.amount }))} total={totalDist} />
-              )}
-              {o.distribution.length > 0 && (
-                <ul className="grid gap-2">
-                  {o.distribution.slice(0, 8).map((d) => (
-                    <li key={d.categoryId ?? "priv"} className="grid gap-1 text-sm">
-                      <div className="flex justify-between"><span>{d.name}</span><span className="font-semibold">{formatBRL(d.amount)} <span className="font-normal text-muted">· {Math.round((d.amount / totalDist) * 100)}%</span></span></div>
-                      <Meter pct={(d.amount / totalDist) * 100} level="ok" label={`${d.name}: ${Math.round((d.amount / totalDist) * 100)}% das despesas`} />
-                    </li>
-                  ))}
-                </ul>
+                <DonutChart data={o.distribution.slice(0, 8).map((d) => ({ label: d.name, value: d.amount }))} total={totalDist} />
               )}
               {o.key === "familia" && <p className="text-xs text-muted">“Privado” reúne gastos pessoais que só aparecem como total. Itens ocultos ficam fora.</p>}
             </section>
 
             <section className="card grid gap-2">
-              <h2 className="font-bold">Receitas × despesas (6 meses)</h2>
-              <ul className="grid gap-2">
-                {o.series.map((p) => (
-                  <li key={p.month} className="grid grid-cols-[3.5rem_1fr] items-center gap-2 text-xs">
-                    <span className="text-muted">{shortMonth(p.month)}{p.partial ? "*" : ""}</span>
-                    <div className="grid gap-1">
-                      <div className="flex items-center gap-2"><div className="h-2 rounded-full" style={{ width: `${(p.income / maxSeries) * 100}%`, background: "var(--good)", minWidth: p.income ? 2 : 0 }} /><span>{formatBRL(p.income)}</span></div>
-                      <div className="flex items-center gap-2"><div className="h-2 rounded-full" style={{ width: `${(p.expense / maxSeries) * 100}%`, background: "var(--bad)", minWidth: p.expense ? 2 : 0 }} /><span>{formatBRL(p.expense)}</span></div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <p className="text-xs text-muted"><span style={{ color: "var(--good)" }}>■</span> receitas <span style={{ color: "var(--bad)" }}>■</span> despesas · * mês em andamento, só o realizado.</p>
+              <h2 className="text-sm font-semibold">Receitas × despesas (6 meses)</h2>
+              <IncomeExpenseChart data={o.series.map((p) => ({ label: `${shortMonth(p.month)}${p.partial ? "*" : ""}`, income: p.income, expense: p.expense }))} />
+              <p className="text-xs text-muted">* mês em andamento, só o realizado.</p>
               {o.compare.previous > 0 && (
                 <p className="text-sm">No mesmo período do mês anterior você gastou {formatBRL(o.compare.previous)}; agora {formatBRL(o.compare.current)}{o.compare.pct !== null ? ` (${o.compare.pct > 0 ? "+" : ""}${o.compare.pct}%)` : ""}.</p>
               )}
@@ -123,7 +103,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
 
           <div className="grid gap-4 md:grid-cols-2">
             <section className="card grid gap-2">
-              <h2 className="font-bold">Próximos vencimentos</h2>
+              <h2 className="text-sm font-semibold">Próximos vencimentos</h2>
               {o.key === "parceiro" ? <p className="text-sm text-muted">Cartões de outros membros são privados.</p>
                 : o.dues.length === 0 ? <p className="text-sm text-muted">{o.cardCount === 0 ? "Nenhum cartão cadastrado." : "Nenhuma fatura a pagar nos próximos 30 dias."}</p>
                 : (

@@ -35,7 +35,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
 
   return (
     <div className="grid gap-4">
-      <div><h1 className="font-display text-3xl font-semibold">Assistente financeiro</h1>
+      <div><h1 className="page-title">Assistente financeiro</h1>
         <p className="text-muted">Mostra como você está gastando, o que merece atenção e se sobra margem para investir. As contas são feitas pelo app com os seus lançamentos; a IA, se ligada, só explica esses números.</p></div>
       <div className="flex flex-wrap items-center gap-3">
         {seg([[href("eu", period), "Eu", key === "eu"], ...(partner ? ([[href("parceiro", period), partner.display_name, key === "parceiro"]] as [string, string, boolean][]) : []), [href("familia", period), "Família", key === "familia"]])}
@@ -53,7 +53,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
       )}
 
       <section className="card grid gap-3" aria-label="O que eu vejo">
-        <h2 className="font-display text-lg font-semibold">O que eu vejo</h2>
+        <h2 className="text-base font-semibold">O que eu vejo</h2>
         <ul className="grid gap-3">
           {d.findings.map((f) => (
             <li key={f.id} className="grid gap-1 border-l-4 pl-3" style={{ borderColor: LEVEL[f.level].color }}>
@@ -66,7 +66,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
 
       {d.enough && (
         <section className="card grid gap-3">
-          <h2 className="font-display text-lg font-semibold">Para onde vai o dinheiro</h2>
+          <h2 className="text-base font-semibold">Para onde vai o dinheiro</h2>
           <p className="text-xs text-muted">Média mensal por tipo de gasto. Referência prática (50/30/20): essenciais até ~50% da renda, flexíveis e supérfluos até ~{GUIDE.wantsMaxPct}%, guardar ~{GUIDE.savingGoodPct}%.</p>
           <ul className="grid gap-2">
             {BUCKETS.filter((b) => d.buckets[b].avg > 0).map((b) => (
@@ -91,7 +91,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
 
       {d.recurring.length > 0 && (
         <section className="card grid gap-2">
-          <h2 className="font-display text-lg font-semibold">Gastos que se repetem todo mês</h2>
+          <h2 className="text-base font-semibold">Gastos que se repetem todo mês</h2>
           <p className="text-xs text-muted">Mesma descrição e valor parecido em 3 meses ou mais (fora moradia, mercado e outros essenciais). Total: {formatBRL(d.recurringMonthly)} por mês, {formatBRL(d.recurringMonthly * 12)} por ano.</p>
           <ul className="grid">{d.recurring.map((r) => (
             <li key={r.label} className="flex items-center gap-3 border-t border-line py-2 text-sm first:border-t-0"><span className="min-w-0 flex-1 truncate">{r.label}<span className="text-xs text-muted"> · {r.categoryName} · {r.months} meses</span></span><b>{formatBRL(r.avg)}</b></li>
@@ -101,7 +101,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
 
       {d.enough && (
         <section className="card grid gap-2">
-          <h2 className="font-display text-lg font-semibold">Margem para investir</h2>
+          <h2 className="text-base font-semibold">Margem para investir</h2>
           <ul className="grid gap-1 text-sm">
             <li className="flex justify-between"><span className="text-muted">Sobra média por mês</span><b>{formatBRL(d.surplus)}</b></li>
             <li className="flex justify-between"><span className="text-muted">Margem sugerida (deixa {GUIDE.investSafety * 100}% de folga)</span><b>{formatBRL(d.margin.suggestedMonthly)}</b></li>
@@ -115,7 +115,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
       )}
 
       <section className="card grid gap-3">
-        <h2 className="font-display text-lg font-semibold">Pergunte ao assistente</h2>
+        <h2 className="text-base font-semibold">Pergunte ao assistente</h2>
         <AssistantChat view={key} period={period} used={used} limit={ASSISTANT_MONTHLY_LIMIT}
           disabledReason={isAiConfigured ? null : `A IA está desativada neste servidor (${AI_MISSING_KEY_TEXT}). Todo o diagnóstico acima funciona sem ela.`} />
         <p className="text-xs text-muted">A IA recebe só números e nomes de categoria já calculados: nenhuma descrição de lançamento, estabelecimento, conta ou pessoa. Ela não lança, não paga e não altera nada.</p>

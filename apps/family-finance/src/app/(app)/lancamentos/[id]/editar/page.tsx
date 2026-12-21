@@ -18,7 +18,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const back = `/lancamentos?m=${t.occurredOn.slice(0, 7)}`;
   return (
     <div className="grid max-w-xl gap-4">
-      <h1 className="font-display text-3xl font-semibold">Editar lançamento</h1>
+      <h1 className="page-title">Editar lançamento</h1>
       <EditTransactionForm
         id={t.id} kind={t.kind} amountCents={t.amount} date={t.occurredOn} description={t.description} categoryId={t.categoryId}
         cats={cats.filter((c) => c.kind === t.kind).map((c) => ({ id: c.id, label: c.label }))} installment={t.isInstallment}

@@ -42,7 +42,7 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl font-semibold">Renda</h1>
+        <h1 className="page-title">Renda</h1>
         <div className="flex-1" />
         <Link href="/lancamentos/novo?tipo=receita-prevista" className="btn">+ Entrada prevista</Link>
       </div>
@@ -59,7 +59,7 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
 
       {groups.map(([title, list]) => list.length > 0 && (
         <section key={title} className="card">
-          <h2 className="mb-1 font-display text-lg font-semibold">{title}</h2>
+          <h2 className="mb-1 text-base font-semibold">{title}</h2>
           <ul className="grid">
             {list.map((l) => {
               const r = l.row, bucket = incomeBucket(r, today), masked = l.masked;
@@ -106,9 +106,9 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
 
 function Tile({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3.5">
+    <div className="card !p-4">
       <div className="text-xs font-semibold text-muted">{label}</div>
-      <div className={`font-display text-xl font-semibold ${tone === "good" ? "text-good" : tone === "bad" ? "text-bad" : ""}`}>{value}</div>
+      <div className={`text-xl font-semibold tracking-tight ${tone === "good" ? "text-good" : tone === "bad" ? "text-bad" : ""}`}>{value}</div>
       {sub && <div className="text-xs text-muted">{sub}</div>}
     </div>
   );
