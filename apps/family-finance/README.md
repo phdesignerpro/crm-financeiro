@@ -7,6 +7,12 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.9.2 — Orçamento removido
+
+- A tela **Orçamento** (limite mensal por categoria) saiu do menu e do Início, por decisão do titular: ela só servia para definir limites. O **Assistente** cobre a análise (média, ritmo do mês, o que está acima do normal) sem precisar de limites.
+- **Dados antigos:** a tabela `budgets` e a função `set_budget` continuam no banco (nada foi apagado) e **não aparecem mais em lugar nenhum**. Os limites que você chegou a cadastrar ficam guardados, só sem tela. As categorias juntadas continuam movendo esses limites.
+- Sem migração nova. As partes de orçamento nas seções v0.4, v0.9.1 e nos checklists antigos acima ficam como histórico.
+
 ## v0.9.1 — Categorias editáveis e troca de categoria em lote
 
 - **Categorias** (`/categorias`): criar categoria e subcategoria, **renomear** (inclusive as padrão), **juntar** uma na outra (move todos os lançamentos e orçamentos, de todos os membros, e apaga a de origem) e **excluir** categoria sem uso. Só dá para juntar categorias do mesmo tipo e sem subcategorias; nos conflitos de orçamento (mesmo mês) prevalece o da categoria de destino.

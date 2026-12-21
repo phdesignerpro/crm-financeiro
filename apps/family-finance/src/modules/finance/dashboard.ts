@@ -1,4 +1,4 @@
-import { budgetLines, elapsedFraction, rollupToTop } from "@/domain/budget";
+import { elapsedFraction, rollupToTop } from "@/domain/budget";
 import { groupInvoices, limitUsage } from "@/domain/cards";
 import { applyView, byCategory, settlementBalances, summarize, total } from "@/domain/consolidation";
 import { todayInSP } from "@/domain/dates";
@@ -6,7 +6,7 @@ import { buildInsights, cardDebtNow, compareToPreviousMonth, isRealized, monthly
 import { inWealthView, wealthTotals } from "@/domain/wealth";
 import { getAssets } from "@/modules/wealth/queries";
 import type { AppContext } from "@/modules/household/context";
-import { getAccounts, getBudgets, getCards, getCategories, getRangeRows, getTransfers, loadCardData, monthRange, partnerOf, resolveView, shiftMonth } from "./queries";
+import { getAccounts, getCards, getCategories, getRangeRows, getTransfers, loadCardData, monthRange, partnerOf, resolveView, shiftMonth } from "./queries";
 
 /**
  * Monta tudo o que o dashboard e o orçamento mostram, com a mesma regra de visibilidade (RLS + visible_transactions).
@@ -20,8 +20,8 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const months = [-5, -4, -3, -2, -1, 0].map((d) => shiftMonth(month, d));
   const prevMonth = shiftMonth(month, -1);
   const toMonth = month > curMonth ? month : curMonth;
-  const [rows, transfers, cats, accounts, cards, budgets] = await Promise.all([
-    getRangeRows(hid, months[0]!, toMonth), getTransfers(hid, month), getCategories(hid), getAccounts(hid), getCards(hid), getBudgets(hid),
+  const [rows, transfers, cats, accounts, cards] = await Promise.all([
+    getRangeRows(hid, months[0]!, toMonth), getTransfers(hid, month), getCategories(hid), getAccounts(hid), getCards(hid),
   ]);
   const parentOf = new Map(cats.map((c) => [c.id, c.parentId]));
   const catLabel = new Map(cats.map((c) => [c.id, c.label]));
@@ -63,12 +63,6 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const wealth = wealthTotals(wealthItems);
   const worth = netWorth(accs.map((a) => a.balance ?? 0), cardData.reduce((x, c) => x + c.debt, 0)) + wealth.net;
 
-  // Orçamento: casa na visão Família; individual na visão Eu; nada na visão do parceiro (RLS esconde).
-  const scope = key === "familia" ? ("household" as const) : key === "eu" ? ("member" as const) : null;
-  const entries = scope ? budgets.filter((b) => b.scope === scope && (scope === "household" || b.memberId === ctx.userId)) : [];
-  const expenseCats = cats.filter((c) => c.kind === "expense");
-  const lines = budgetLines({ entries, month, lens: expenseLens, parentOf, categoryIds: expenseCats.map((c) => c.id), elapsed });
-
   const prevExp = new Map(byCategory(applyView(rows.filter((r) => r.kind === "expense" && r.occurredOn.startsWith(prevMonth) && Number(r.occurredOn.slice(8)) <= (month === curMonth ? Number(today.slice(8)) : 31)), view)).map((x) => [x.categoryId, x.amount]));
   const curTop = new Map(distribution.map((d) => [d.categoryId, d.amount]));
   const prevTop = new Map<string | null, number>();
@@ -79,16 +73,14 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const insights = buildInsights({
     savingRatePct: s.savingRatePct, saving: s.saving, hasIncome: s.income > 0,
     compare: month === curMonth || month < curMonth ? compare : null,
-    budgets: lines.filter((l) => l.level !== "ok" && l.level !== "none").map((l) => ({
-      name: catName(l.categoryId), level: l.level, pct: l.pct, spent: l.spent, limit: l.limit, elapsedPct: Math.round(elapsed * 100),
-    })),
+    budgets: [],
     jumps, cards: cardData.map((c) => ({ name: c.name, usedPct: c.usage.usedPct })), dues,
     settlement: key === "familia" && net && partner ? { net: net[ctx.userId] ?? 0, partnerName: partner.display_name } : null,
   });
 
   return {
-    today, curMonth, month, key, view, partner, scope, elapsed, summary: s, plannedExpense, plannedIncome, distribution, series, compare,
-    balance, hiddenAccounts, wealthNet: wealth.net, wealthCount: wealthItems.length, accountCount: accs.length, projected: proj, worth, dues, cardCount: myCards.length, lines, insights,
-    catName, expenseCats, entries, cats, hasPartnerHidden: key === "parceiro",
+    today, curMonth, month, key, view, partner, elapsed, summary: s, plannedExpense, plannedIncome, distribution, series, compare,
+    balance, hiddenAccounts, wealthNet: wealth.net, wealthCount: wealthItems.length, accountCount: accs.length, projected: proj, worth, dues, cardCount: myCards.length, insights,
+    catName, cats, hasPartnerHidden: key === "parceiro",
   };
 }

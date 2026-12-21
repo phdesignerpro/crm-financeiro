@@ -30,7 +30,7 @@ function base(): TxRow[] {
 }
 const input = (over: Partial<AdvisorInput> = {}): AdvisorInput => ({
   today: TODAY, view: { kind: "member", memberId: J }, months, rows: base(), categories: cats, overrides: new Map<string, SpendingClass>(),
-  reserve: 3_000_000, debts: 0, budgetsOver: [], overdueIncome: 0, overdueInvoices: 0, ...over,
+  reserve: 3_000_000, debts: 0, overdueIncome: 0, overdueInvoices: 0, ...over,
 });
 const ids = (d: ReturnType<typeof diagnose>) => d.findings.map((f) => f.id);
 
@@ -146,9 +146,8 @@ describe("achados", () => {
     expect(d.commitment).toEqual({ avgMonthly: 400_000, pctOfIncome: 40 });
     expect(ids(d)).toContain("commit-high");
   });
-  it("orçamento estourado e entrada atrasada entram nos achados", () => {
-    const d = diagnose(input({ budgetsOver: [{ name: "Lazer", pct: 120 }], overdueIncome: 80_000 }));
-    expect(ids(d)).toEqual(expect.arrayContaining(["budget-lazer", "overdue-income"]));
+  it("entrada prevista com data vencida entra nos achados", () => {
+    expect(ids(diagnose(input({ overdueIncome: 80_000 })))).toContain("overdue-income");
   });
   it("supérfluos acima de 30% da renda geram alerta com as categorias", () => {
     const rows = [...base(), ...months.map((m) => tx("expense", 300_000, `${m}-20`, "Viagem", "c4"))];

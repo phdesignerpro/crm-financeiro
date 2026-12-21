@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Tile, Meter, INSIGHT_COLOR, INSIGHT_ICON, LEVEL_TEXT, shortMonth } from "@/components/dash-bits";
+import { Tile, Meter, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
 import { ViewControls } from "@/components/view-controls";
 import { formatDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
@@ -18,7 +18,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
   const o = await loadOverview(ctx, month, sp.v);
   const maxSeries = Math.max(1, ...o.series.flatMap((p) => [p.income, p.expense]));
   const totalDist = o.distribution.reduce((s, d) => s + d.amount, 0);
-  const worstLines = o.lines.filter((l) => l.level !== "ok").slice(0, 4);
   const empty = o.accountCount === 0 && o.series.every((p) => p.income === 0 && p.expense === 0);
 
   return (
@@ -107,23 +106,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <section className="card grid gap-2">
-              <div className="flex items-baseline justify-between"><h2 className="font-bold">Orçamento</h2><Link className="text-sm text-accent underline" href={`/orcamento?m=${o.month}&v=${o.key}`}>Ver tudo</Link></div>
-              {o.key === "parceiro" ? <p className="text-sm text-muted">Orçamentos individuais são privados.</p>
-                : o.lines.length === 0 ? <p className="text-sm text-muted">Nenhum limite definido para este mês. <Link className="text-accent underline" href={`/orcamento?m=${o.month}&v=${o.key}`}>Defina o primeiro</Link>.</p>
-                : (
-                  <ul className="grid gap-3">
-                    {(worstLines.length ? worstLines : o.lines.slice(0, 3)).map((l) => (
-                      <li key={l.categoryId} className="grid gap-1 text-sm">
-                        <div className="flex justify-between"><span>{o.catName(l.categoryId)}</span><span className="font-semibold">{formatBRL(l.spent)} <span className="font-normal text-muted">de {formatBRL(l.limit)}</span></span></div>
-                        <Meter pct={l.pct} level={l.level} label={`${o.catName(l.categoryId)}: ${l.pct}% do limite`} />
-                        <span className="text-xs text-muted">{LEVEL_TEXT[l.level]} · {l.pct}%</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-            </section>
-
             <section className="card grid gap-2">
               <h2 className="font-bold">Próximos vencimentos</h2>
               {o.key === "parceiro" ? <p className="text-sm text-muted">Cartões de outros membros são privados.</p>

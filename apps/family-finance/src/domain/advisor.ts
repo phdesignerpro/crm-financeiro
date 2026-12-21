@@ -26,7 +26,6 @@ export type AdvisorInput = {
   reserve: Cents;
   /** Dívidas cadastradas (patrimônio). */
   debts: Cents;
-  budgetsOver: readonly { name: string; pct: number }[];
   overdueIncome: Cents;
   overdueInvoices: Cents;
 };
@@ -196,7 +195,6 @@ function buildFindings(d: Diagnosis, inp: AdvisorInput, cur: string, elapsed: nu
   if (cp !== null && cp >= GUIDE.commitWarnPct) add("commit-high", "warn", "Parcelas e compromissos já pesam no orçamento", `Só o que já está lançado para os próximos 3 meses é ${formatBRL(d.commitment.avgMonthly)} por mês, ${cp}% da renda média. Evite novas parcelas até isso baixar.`);
   else if (cp !== null && cp >= GUIDE.commitInfoPct) add("commit-mid", "info", "Já há compromissos futuros relevantes", `${formatBRL(d.commitment.avgMonthly)} por mês já lançados para os próximos 3 meses (${cp}% da renda média).`);
 
-  for (const b of inp.budgetsOver.slice(0, 3)) add(`budget-${normName(b.name)}`, "warn", `Orçamento de ${b.name} estourado`, `Já consumiu ${b.pct}% do limite deste mês.`);
   if (inp.overdueInvoices > 0) add("overdue-invoice", "bad", "Há fatura de cartão vencida", `${formatBRL(inp.overdueInvoices)} em fatura vencida. Juros de cartão são dos mais altos do mercado: priorize quitar.`);
   if (inp.overdueIncome > 0) add("overdue-income", "info", "Entradas previstas que não foram confirmadas", `${formatBRL(inp.overdueIncome)} previstos com data vencida. Confirme em Renda (“Recebi”) ou ajuste, para o saldo ficar correto.`);
 

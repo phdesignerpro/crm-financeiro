@@ -9,7 +9,7 @@ import { getContext } from "@/modules/household/context";
 
 const name = z.string().trim().min(1, "Dê um nome à categoria.").max(60, "O nome pode ter até 60 caracteres.");
 const uuid = z.string().uuid();
-const refresh = () => { for (const p of ["/categorias", "/lancamentos", "/orcamento", "/inicio", "/assistente", "/renda"]) revalidatePath(p); };
+const refresh = () => { for (const p of ["/categorias", "/lancamentos", "/inicio", "/assistente", "/renda"]) revalidatePath(p); };
 const dup = (m: string) => (/duplicate|unique|categories_unique_name/i.test(m) ? "Já existe uma categoria com esse nome neste lugar." : null);
 
 export async function createCategory(_: FormState, fd: FormData): Promise<FormState> {

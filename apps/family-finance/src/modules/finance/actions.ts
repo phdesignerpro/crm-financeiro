@@ -98,7 +98,7 @@ export async function updateTransaction(id: string, _: FormState, fd: FormData):
     if (msg.includes("anterior à abertura")) return { error: "A data é anterior à abertura da conta." };
     return { error: "Não foi possível salvar. Você só edita lançamentos seus." };
   }
-  for (const path of ["/lancamentos", "/renda", "/inicio", "/contas", "/orcamento"]) revalidatePath(path);
+  for (const path of ["/lancamentos", "/renda", "/inicio", "/contas"]) revalidatePath(path);
   redirect(`/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
 }
 
@@ -262,20 +262,6 @@ export async function anticipatePlan(planId: string, cardId: string, _: FormStat
   if (error) return { error: "Não foi possível antecipar. O desconto deve ser menor que o saldo das parcelas." };
   revalidatePath(`/cartoes/${cardId}`); revalidatePath("/lancamentos");
   return { ok: "Parcelas antecipadas em uma única cobrança na fatura atual." };
-}
-
-/** Define (ou remove, se vazio) o limite de uma categoria a partir do mês. Orçamento da casa: qualquer membro; individual: só o próprio. */
-export async function setBudget(scope: "household" | "member", month: string, categoryId: string, _: FormState, fd: FormData): Promise<FormState> {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !uuid.safeParse(categoryId).success) return { error: "Dados inválidos." };
-  const raw = String(fd.get("limit") ?? "").trim();
-  const amount = raw === "" ? null : parseBRL(raw);
-  if (raw !== "" && (amount === null || amount < 0)) return { error: "Valor inválido." };
-  const ctx = await getContext();
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_budget", { p_household: ctx.household.id, p_scope: scope, p_category: categoryId, p_month: `${month}-01`, p_amount: amount });
-  if (error) return { error: "Não foi possível salvar o orçamento." };
-  revalidatePath("/orcamento"); revalidatePath("/inicio");
-  return { ok: amount === null ? "Limite removido a partir deste mês." : "Limite salvo a partir deste mês." };
 }
 
 function formatBRLShort(c: number) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }

@@ -37,10 +37,9 @@ export async function loadDiagnosis(ctx: AppContext, viewParam: string | undefin
   const debts = wealthTotals(items).debts;
   const overdueIncome = applyView(rows.filter((r) => r.kind === "income" && r.status === "expected" && r.occurredOn < today), view).reduce((s, l) => s + l.amount, 0);
   const overdueInvoices = o.dues.filter((d) => d.overdue).reduce((s, d) => s + d.remaining, 0);
-  const budgetsOver = o.lines.filter((l) => l.level === "over").map((l) => ({ name: o.catName(l.categoryId), pct: l.pct }));
   const reserve = cash + fixedIncome;
   const categories = cats.map((c) => ({ id: c.id, parentId: c.parentId, name: c.name }));
-  const d: Diagnosis = diagnose({ today, view, months, rows, categories, overrides, reserve, debts, budgetsOver, overdueIncome, overdueInvoices });
+  const d: Diagnosis = diagnose({ today, view, months, rows, categories, overrides, reserve, debts, overdueIncome, overdueInvoices });
   const catMap = new Map(categories.map((c) => [c.id, c]));
   const expenseTop = cats.filter((c) => c.kind === "expense" && c.parentId === null).map((c) => ({
     id: c.id, name: c.name, cls: resolveClass(c.id, catMap, overrides), custom: overrides.has(c.id), defaultCls: resolveClass(c.id, catMap, new Map()),
