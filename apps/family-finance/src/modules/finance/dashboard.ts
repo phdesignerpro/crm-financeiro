@@ -6,6 +6,7 @@ import { addDaysISO, availableReal, plannedExpenseUntil } from "@/domain/availab
 import { buildInsights, cardDebtNow, compareToPreviousMonth, isRealized, monthlySeries, netWorth, projectedBalance, upcomingDues } from "@/domain/dashboard";
 import { inWealthView, wealthTotals } from "@/domain/wealth";
 import { getAssets } from "@/modules/wealth/queries";
+import { getReserveFlags } from "@/modules/wealth/reserve";
 import type { AppContext } from "@/modules/household/context";
 import { getAccounts, getCards, getCategories, getRangeRows, getTransfers, loadCardData, monthRange, partnerOf, resolveView, shiftMonth } from "./queries";
 
@@ -65,7 +66,9 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const visibleIds = new Set(accs.map((a) => a.id));
   const horizonEnd = addDaysISO(today, HORIZON);
   const invoicesHorizon = dues.reduce((x, d) => x + d.remaining, 0);
-  const available = availableReal({ balance, invoices: invoicesHorizon, plannedExpense: plannedExpenseUntil(rows, today, horizonEnd, visibleIds), horizonDays: HORIZON });
+  const reserveFlags = await getReserveFlags(hid);
+  const reserveInAccounts = accs.filter((a) => reserveFlags.accounts.has(a.id)).reduce((x, a) => x + (a.balance ?? 0), 0);
+  const available = availableReal({ balance, reserve: reserveInAccounts, invoices: invoicesHorizon, plannedExpense: plannedExpenseUntil(rows, today, horizonEnd, visibleIds), horizonDays: HORIZON });
   const wealthItems = inWealthView(await getAssets(hid), key, ctx.userId, partner?.user_id ?? null);
   const wealth = wealthTotals(wealthItems);
   const worth = netWorth(accs.map((a) => a.balance ?? 0), cardData.reduce((x, c) => x + c.debt, 0)) + wealth.net;

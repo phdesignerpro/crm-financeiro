@@ -146,3 +146,41 @@ export async function archiveAsset(id: string, archived: boolean) {
   await supabase.rpc("archive_asset", { p_asset: id, p_archived: archived });
   refreshWealth();
 }
+
+
+const reserveSchema = z.object({
+  months: z.coerce.number().refine((n) => [3, 6, 9, 12].includes(n), "Escolha 3, 6, 9 ou 12 meses."),
+  essential: z.string().optional().transform((s, ctx) => {
+    if (!s?.trim()) return null;
+    const c = parseBRL(s);
+    if (c === null || c < 0) { ctx.addIssue({ code: "custom", message: "Custo essencial inválido." }); return z.NEVER; }
+    return c;
+  }),
+  contribution: z.string().optional().transform((s, ctx) => {
+    if (!s?.trim()) return 0;
+    const c = parseBRL(s);
+    if (c === null || c < 0) { ctx.addIssue({ code: "custom", message: "Aporte mensal inválido." }); return z.NEVER; }
+    return c;
+  }),
+  location: z.string().max(80, "Local: no máximo 80 caracteres.").optional(),
+});
+
+export async function saveReserveSettings(_p: FormState, fd: FormData): Promise<FormState> {
+  const ctx = await getContext();
+  const r = reserveSchema.safeParse({ months: fd.get("months"), essential: fd.get("essential") ?? undefined, contribution: fd.get("contribution") ?? undefined, location: fd.get("location") ?? undefined });
+  if (!r.success) return { error: r.error.issues[0]?.message ?? "Dados inválidos." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_reserve_settings", { p_household: ctx.household.id, p_months: r.data.months, p_essential: r.data.essential, p_contribution: r.data.contribution, p_location: r.data.location ?? null });
+  if (error) return { error: "Não foi possível salvar a reserva." };
+  revalidatePath("/reserva"); revalidatePath("/inicio");
+  return { ok: "Reserva atualizada." };
+}
+
+/** Marca ou desmarca uma conta (kind="account") ou um investimento (kind="asset") como reserva. Só o dono consegue. */
+export async function setReserveFlag(kind: "account" | "asset", id: string, flag: boolean) {
+  if (!uuid.safeParse(id).success) return;
+  const supabase = await createClient();
+  if (kind === "account") await supabase.rpc("set_account_reserve", { p_account: id, p_flag: flag });
+  else await supabase.rpc("set_asset_reserve", { p_asset: id, p_flag: flag });
+  revalidatePath("/reserva"); revalidatePath("/inicio"); revalidatePath("/contas"); revalidatePath("/patrimonio");
+}

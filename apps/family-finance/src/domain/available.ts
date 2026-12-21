@@ -5,6 +5,8 @@ export type AvailableInput = {
   balance: Cents;
   /** Faturas de cartão em aberto (vencidas ou que vencem no horizonte). */
   invoices: Cents;
+  /** Dinheiro das contas marcado como reserva de emergência (não é para gastar). Opcional. */
+  reserve?: Cents;
   /** Despesas futuras (não cartão) das contas visíveis dentro do horizonte. */
   plannedExpense: Cents;
   /** Dívida de cartão que ainda não virou fatura vencendo no horizonte (informativo, não entra na conta). */
@@ -14,11 +16,12 @@ export type AvailableInput = {
 /**
  * "Disponível de verdade": o saldo menos o que já está comprometido no horizonte.
  * Conservador de propósito: receitas previstas NÃO entram (só contam quando você marca "Recebi").
- * Não subtrai metas nem reserva: elas ainda não são separadas do saldo no app.
+ * Subtrai a reserva de emergência marcada nas contas (v0.12). Metas ainda ficam dentro do saldo.
  */
 export function availableReal(i: AvailableInput) {
-  const committed = i.invoices + i.plannedExpense;
-  return { available: i.balance - committed, committed, balance: i.balance, invoices: i.invoices, plannedExpense: i.plannedExpense, horizonDays: i.horizonDays };
+  const reserve = Math.max(0, i.reserve ?? 0);
+  const committed = i.invoices + i.plannedExpense + reserve;
+  return { available: i.balance - committed, committed, reserve, balance: i.balance, invoices: i.invoices, plannedExpense: i.plannedExpense, horizonDays: i.horizonDays };
 }
 
 /** Soma das despesas não realizadas (data futura) em contas visíveis, de amanhã até `limit` (inclusive). Cartão fica de fora: já está nas faturas. */

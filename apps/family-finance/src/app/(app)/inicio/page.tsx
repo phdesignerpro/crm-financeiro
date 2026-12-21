@@ -47,11 +47,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
                 Quanto você pode gastar sem comprometer contas e faturas dos próximos {o.available.horizonDays} dias.
                 {o.available.balance > 0 && o.available.committed > 0 ? <> Seu saldo em conta é {formatBRL(o.available.balance)}, mas {formatBRL(Math.min(o.available.committed, o.available.balance))} já têm destino.</> : null}
               </p>
-              <p className="text-xs text-muted">Receitas a receber não entram na conta (só depois de “Recebi”). Metas e reserva ainda ficam dentro do saldo.{o.key === "parceiro" ? " Cartões de outros membros não aparecem." : ""}</p>
+              <p className="text-xs text-muted">Receitas a receber não entram na conta (só depois de “Recebi”). A reserva marcada nas contas sai da conta; metas ainda ficam dentro do saldo.{o.key === "parceiro" ? " Cartões de outros membros não aparecem." : ""}</p>
             </div>
             <dl className="grid content-start gap-1.5 text-sm">
               <div className="flex justify-between gap-3"><dt className="font-medium">Saldo atual</dt><dd className={`font-semibold ${o.available.balance < 0 ? "text-bad" : ""}`}>{formatBRL(o.available.balance)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Despesas previstas</dt><dd className="text-bad">−{formatBRL(o.available.plannedExpense)}</dd></div>
+              {o.available.reserve > 0 && <div className="flex justify-between gap-3"><dt className="text-muted">Reserva de emergência</dt><dd className="text-bad">−{formatBRL(o.available.reserve)}</dd></div>}
               <div className="flex justify-between gap-3"><dt className="text-muted">Faturas de cartão</dt><dd className="text-bad">−{formatBRL(o.available.invoices)}</dd></div>
               <div className="mt-1 flex justify-between gap-3 border-t border-line pt-2"><dt className="font-medium">Disponível</dt><dd className={`font-semibold ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</dd></div>
             </dl>

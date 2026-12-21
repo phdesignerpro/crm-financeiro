@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { addDaysISO, availableReal, plannedExpenseUntil } from "./available";
 
 describe("availableReal", () => {
+  it("a reserva marcada nas contas sai do disponível", () => {
+    const r = availableReal({ balance: 500000, invoices: 120000, plannedExpense: 80000, reserve: 200000, horizonDays: 30 });
+    expect(r.reserve).toBe(200000);
+    expect(r.available).toBe(100000);
+  });
+  it("reserva negativa ou ausente não soma", () => {
+    expect(availableReal({ balance: 1000, invoices: 0, plannedExpense: 0, reserve: -50, horizonDays: 30 }).available).toBe(1000);
+    expect(availableReal({ balance: 1000, invoices: 0, plannedExpense: 0, horizonDays: 30 }).reserve).toBe(0);
+  });
   it("subtrai faturas e despesas previstas do saldo", () => {
     const r = availableReal({ balance: 500000, invoices: 120000, plannedExpense: 80000, horizonDays: 30 });
     expect(r.available).toBe(300000);

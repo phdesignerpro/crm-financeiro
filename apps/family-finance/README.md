@@ -7,6 +7,35 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.12 — Reserva de emergência e Insights
+
+**Objetivo:** acompanhar a reserva de emergência com meta em meses de custo de vida e reunir alertas e análise numa tela só.
+
+**Funcionalidades**
+- **/reserva:** você marca quais contas e investimentos são a sua reserva (só o dono marca os próprios). Nada é movido; é só uma identificação. Mostra reserva atual, % da meta, quanto falta, meses cobertos, previsão de conclusão pelo aporte mensal e a escada de metas de 3, 6, 9 e 12 meses.
+- **Custo mensal de vida:** informado por você ou, em branco, a média dos seus gastos (o mesmo cálculo do Assistente).
+- **Disponível de verdade (Início):** a reserva marcada em *contas* sai do cálculo e aparece como linha própria. Investimentos marcados não mexem no disponível (não estão no saldo).
+- **/insights:** "Neste mês" (alertas do Início + saldo projetado negativo, faturas dos próximos 7 dias, metas atrasadas, situação da reserva) e "Análise dos últimos 6 meses" (o diagnóstico do Assistente, sem os itens de reserva para não haver dois números diferentes).
+- **Assistente:** se houver contas ou itens marcados, a reserva dele passa a ser exatamente o que foi marcado; sem marcação, vale a regra antiga (saldo das contas + renda fixa).
+
+**Migration (nova, aplicar no SQL Editor):** `0021_reserva.sql` (colunas `is_reserve` em `accounts` e `assets`, tabela `reserve_settings` por pessoa, funções `set_reserve_settings`, `set_account_reserve`, `set_asset_reserve`). Sem ela, o app abre normalmente, mas a marcação e a configuração da reserva não salvam.
+
+**Testes rodados:** `tsc` ok; `vitest` 383 testes ok (novos: `reserve`, `insights-extra`, reserva em `available`); `next build` ok; RLS `rls_v15.sql` ("RLS v0.12: ok"), com verificação de mutação (dono, dívida não é reserva, leitura só da própria configuração). Visual conferido em prévia temporária (desktop e celular). Não testado com o seu Supabase.
+
+**Checklist de homologação**
+1. Aplicar `0021_reserva.sql`; `git pull`; reiniciar o `npm run dev`.
+2. Em Reserva, marcar uma conta e um investimento; conferir o valor e que o Início desconta só a conta.
+3. Definir meta (3/6/9/12), custo mensal e aporte; conferir % e previsão.
+4. Deixar o custo em branco e conferir a sugestão (média dos gastos).
+5. Com a outra pessoa: cada uma só marca as próprias contas; a configuração de uma não aparece para a outra.
+6. Abrir Insights e conferir que a reserva não aparece com dois números diferentes.
+
+**Limitações conhecidas**
+- Não há gráfico de evolução da reserva em 12 meses: o app não guarda o histórico de quais itens estavam marcados.
+- Não há "aportes e resgates" separados como no Meu Caixa; o valor vem dos saldos e valores já cadastrados.
+- Reserva de investimentos mascarados (privados) da outra pessoa não entra na soma.
+- Metas ainda ficam dentro do saldo no "Disponível".
+
 ## v0.11.3 — Início no estilo do dashboard do Meu Caixa
 
 - **"Disponível de verdade" em destaque:** número grande à esquerda e, à direita, a conta (saldo atual − despesas previstas − faturas de cartão = disponível), com negativos em vermelho.
