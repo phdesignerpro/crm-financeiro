@@ -87,8 +87,8 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
         if (v && v > 0) { items.push({ line: idx + 1, date: last?.date ?? ref, amount: v, kind: "expense", raw: "Repasse de IOF (compras internacionais)", externalId: null }); }
         return;
       }
-      // Linha de continuação logo após um lançamento: "Principal (R$ …) + Juros (R$ …)" = financiamento, não compra.
-      if (wasItem && last && /principal.*juros|juros.*principal/.test(n)) { last.hintText = "Parece financiamento ou parcelamento (principal + juros), não uma compra: pode duplicar valores já lançados. Marque só se tiver certeza."; return; }
+      // Linha de continuação (ex.: "Principal (R$ …) + Juros") só detalha o lançamento anterior: não gera aviso.
+      if (wasItem && /principal.*juros|juros.*principal/.test(n)) return;
       if (new RegExp(AMOUNT).test(line) && !NOISE.test(stripAccents(line)) && /[A-Za-z]{3}/.test(line)) issues.push({ line: idx + 1, message: `Linha com valor não reconhecida: “${line.slice(0, 80)}”.` });
       return;
     }

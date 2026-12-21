@@ -186,10 +186,10 @@ Limites de crédito Valor em R$`;
     expect(r.info.statedTotal).toBe(444089);
     expect(r.info.statedLabel).toBe("lançamentos atuais");
   });
-  it("financiamento e compras canceladas vêm desmarcados", () => {
+  it("boleto pago no cartão (PgConta) é compra normal; compras canceladas vêm desmarcadas", () => {
     const r = parseInvoiceText([P1, P3], "2026-12-21");
     const by = (re: RegExp) => r.items.find((i) => re.test(i.raw))!;
-    expect(by(/PgConta/).hintText).toMatch(/financiamento/i);
+    expect(by(/PgConta/).hintText).toBeUndefined();
     expect(by(/MERCADOLIVRE\*MERCADOLIV/).hintText).toMatch(/cancelada/i);
     expect(by(/Volgue.*01\/02/).hintText).toMatch(/cancelada/i);
     expect(by(/^Mensalidade/).hintText).toMatch(/cancelada/i); // 66,50 = 2 × 33,25
