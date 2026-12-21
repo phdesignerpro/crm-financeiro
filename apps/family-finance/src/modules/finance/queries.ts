@@ -1,0 +1,96 @@
+import { cache } from "react";
+import type { Cents } from "@/domain/money";
+import type { TransferRow, TxRow, View } from "@/domain/consolidation";
+import { createClient } from "@/lib/supabase/server";
+import type { AppContext } from "@/modules/household/context";
+
+export type Account = { id: string; ownerId: string; name: string; kind: "checking" | "digital" | "wallet"; balance: Cents | null };
+export type Category = { id: string; parentId: string | null; name: string; kind: "expense" | "income"; label: string };
+export type ViewKey = "eu" | "parceiro" | "familia";
+
+/** Mês "aaaa-mm" -> [primeiro dia, último dia]. */
+export function monthRange(month: string): [string, string] {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return [`${month}-01`, `${month}-${String(last).padStart(2, "0")}`];
+}
+export const isMonth = (v: unknown): v is string => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function partnerOf(ctx: AppContext) {
+  return ctx.members.find((m) => m.user_id !== ctx.userId) ?? null;
+}
+
+export function resolveView(ctx: AppContext, key: string | undefined): { key: ViewKey; view: View } {
+  const partner = partnerOf(ctx);
+  if (key === "familia") return { key: "familia", view: { kind: "family" } };
+  if (key === "parceiro" && partner) return { key: "parceiro", view: { kind: "member", memberId: partner.user_id } };
+  return { key: "eu", view: { kind: "member", memberId: ctx.userId } };
+}
+
+type RawTx = {
+  id: string; kind: TxRow["kind"]; amount: number; occurred_on: string; description: string | null; category_id: string | null;
+  purchased_by: string | null; paid_by: string; beneficiary: string | null; scope: TxRow["scope"]; account_id: string | null;
+  privacy: TxRow["privacy"]; masked: boolean; shares: Record<string, number> | null;
+};
+
+export const getMonthRows = cache(async (householdId: string, month: string): Promise<TxRow[]> => {
+  const supabase = await createClient();
+  const [from, to] = monthRange(month);
+  const { data } = await supabase.rpc("visible_transactions", { p_household: householdId, p_from: from, p_to: to });
+  return ((data ?? []) as RawTx[]).map((r) => ({
+    id: r.id, kind: r.kind, amount: Number(r.amount), occurredOn: r.occurred_on, description: r.description,
+    categoryId: r.category_id, purchasedBy: r.purchased_by, paidBy: r.paid_by, beneficiary: r.beneficiary, scope: r.scope,
+    accountId: r.account_id, privacy: r.privacy, masked: r.masked, shares: r.shares ?? {},
+  }));
+});
+
+export const getTransfers = cache(async (householdId: string, month: string): Promise<(TransferRow & { occurredOn: string; note: string | null })[]> => {
+  const supabase = await createClient();
+  const [from, to] = monthRange(month);
+  const { data } = await supabase.from("transfers").select("id, kind, amount, occurred_on, from_member, to_member, note")
+    .eq("household_id", householdId).gte("occurred_on", from).lte("occurred_on", to).order("occurred_on", { ascending: false });
+  return (data ?? []).map((t) => ({
+    id: t.id as string, kind: t.kind as TransferRow["kind"], amount: Number(t.amount), fromMember: t.from_member as string,
+    toMember: t.to_member as string, occurredOn: t.occurred_on as string, note: (t.note as string | null) ?? null,
+  }));
+});
+
+export const getAccounts = cache(async (householdId: string): Promise<Account[]> => {
+  const supabase = await createClient();
+  const [{ data: accs }, { data: bals }] = await Promise.all([
+    supabase.from("accounts").select("id, owner_id, name, kind").eq("household_id", householdId).is("archived_at", null).order("created_at"),
+    supabase.rpc("account_balances", { p_household: householdId }),
+  ]);
+  const bal = new Map(((bals ?? []) as { account_id: string; balance: number }[]).map((b) => [b.account_id, Number(b.balance)]));
+  return (accs ?? []).map((a) => ({
+    id: a.id as string, ownerId: a.owner_id as string, name: a.name as string, kind: a.kind as Account["kind"], balance: bal.get(a.id as string) ?? null,
+  }));
+});
+
+export const getCategories = cache(async (householdId: string): Promise<Category[]> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("categories").select("id, parent_id, name, kind").eq("household_id", householdId).order("name");
+  const all = (data ?? []) as { id: string; parent_id: string | null; name: string; kind: Category["kind"] }[];
+  const byId = new Map(all.map((c) => [c.id, c]));
+  const list = all.map((c) => ({
+    id: c.id, parentId: c.parent_id, name: c.name, kind: c.kind,
+    label: c.parent_id && byId.get(c.parent_id) ? `${byId.get(c.parent_id)!.name} › ${c.name}` : c.name,
+  }));
+  return list.sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+});
+
+export type SharingLevels = { transactions: "totals" | "detail"; balances: "none" | "totals" | "detail" };
+/** O que EU compartilho com o outro membro. */
+export async function getMySharing(householdId: string, userId: string, granteeId: string): Promise<SharingLevels> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("sharing_grants").select("scope, level")
+    .eq("household_id", householdId).eq("grantor_id", userId).eq("grantee_id", granteeId).is("revoked_at", null);
+  const g = new Map((data ?? []).map((r) => [r.scope as string, r.level as string]));
+  const t = g.get("transactions");
+  return { transactions: t === "detail" ? "detail" : "totals", balances: (g.get("balances") as SharingLevels["balances"]) ?? "none" };
+}

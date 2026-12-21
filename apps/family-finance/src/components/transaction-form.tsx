@@ -1,0 +1,83 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { createTransaction } from "@/modules/finance/actions";
+import { Msg } from "@/components/forms";
+
+type Opt = { id: string; label: string };
+type Props = {
+  today: string; accounts: Opt[]; expenseCats: Opt[]; incomeCats: Opt[];
+  members: Opt[]; meId: string; partnerName: string | null; defaultAccount: string;
+};
+
+export function TransactionForm({ today, accounts, expenseCats, incomeCats, members, meId, partnerName, defaultAccount }: Props) {
+  const [s, run, pending] = useActionState(createTransaction, null);
+  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const [scope, setScope] = useState<"family" | "personal">("family");
+  const [share, setShare] = useState(50);
+  const cats = kind === "expense" ? expenseCats : incomeCats;
+  return (
+    <form action={run} className="card grid gap-4">
+      <div role="group" aria-label="Tipo" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface2 p-1">
+        {(["expense", "income"] as const).map((k) => (
+          <label key={k} className={`grid min-h-10 cursor-pointer place-items-center rounded-lg text-sm font-bold ${kind === k ? "bg-accent text-accent-ink" : "text-muted"}`}>
+            <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
+            {k === "expense" ? "Despesa" : "Receita"}
+          </label>
+        ))}
+      </div>
+      <label className="lbl" htmlFor="amount">Valor (R$)
+        <input id="amount" name="amount" inputMode="decimal" placeholder="0,00" required autoFocus className="field !font-display !text-3xl !min-h-14" />
+      </label>
+      <label className="lbl" htmlFor="description">Descrição
+        <input id="description" name="description" required maxLength={120} placeholder={kind === "expense" ? "Ex.: Supermercado" : "Ex.: Salário"} className="field" />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="lbl" htmlFor="categoryId">Categoria
+          <select id="categoryId" name="categoryId" className="field" defaultValue="">
+            <option value="">Sem categoria</option>
+            {cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </label>
+        <label className="lbl" htmlFor="accountId">{kind === "expense" ? "Pago com" : "Recebido em"}
+          <select id="accountId" name="accountId" className="field" defaultValue={defaultAccount} required>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </label>
+        <label className="lbl" htmlFor="date">Data
+          <input id="date" name="date" type="date" defaultValue={today} required className="field" />
+        </label>
+        {kind === "expense" && (
+          <label className="lbl" htmlFor="purchasedBy">Quem comprou
+            <select id="purchasedBy" name="purchasedBy" className="field" defaultValue={meId}>
+              {members.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <label className="lbl" htmlFor="scope">Pertence a
+        <select id="scope" name="scope" className="field" value={scope} onChange={(e) => setScope(e.target.value as "family" | "personal")}>
+          <option value="family">Família (aparece uma vez no consolidado)</option>
+          <option value="personal">Só a mim (pessoal)</option>
+        </select>
+      </label>
+      {scope === "family" ? (
+        <label className="lbl" htmlFor="myShare">
+          <span>Divisão: <b className="text-ink">{share}% você{partnerName ? ` / ${100 - share}% ${partnerName}` : ""}</b></span>
+          <input id="myShare" name="myShare" type="range" min={0} max={100} step={5} value={share} onChange={(e) => setShare(Number(e.target.value))} className="accent-[var(--accent)]" disabled={!partnerName} />
+          {!partnerName && <span className="font-normal">Sem outro membro no núcleo, a parte é toda sua.</span>}
+        </label>
+      ) : (
+        <label className="lbl" htmlFor="privacy">Privacidade para a família
+          <select id="privacy" name="privacy" className="field" defaultValue="detail">
+            <option value="detail">Detalhado (o outro vê conforme a permissão que você der)</option>
+            <option value="totals_only">Só o total (entra no consolidado como “Privado”)</option>
+            <option value="hidden">Oculto (só você vê; fora do consolidado)</option>
+          </select>
+        </label>
+      )}
+      <Msg s={s} />
+      <button className="btn" disabled={pending}>{pending ? "Salvando…" : "Salvar lançamento"}</button>
+    </form>
+  );
+}

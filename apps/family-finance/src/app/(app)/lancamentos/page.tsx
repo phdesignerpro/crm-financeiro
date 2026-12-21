@@ -1,0 +1,139 @@
+import Link from "next/link";
+import { ViewControls } from "@/components/view-controls";
+import { applyView, outsideTotals, settlementBalances, summarize, type TxRow } from "@/domain/consolidation";
+import { formatDate, todayInSP } from "@/domain/dates";
+import { formatBRL } from "@/domain/money";
+import { deleteTransaction, setPrivacy } from "@/modules/finance/actions";
+import { getAccounts, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
+import { getContext } from "@/modules/household/context";
+
+export const metadata = { title: "Lançamentos" };
+type SP = { m?: string; v?: string; f?: string; ok?: string };
+const NEXT_PRIV = { detail: "totals_only", totals_only: "hidden", hidden: "detail" } as const;
+const PRIV_LABEL = { detail: "Detalhado", totals_only: "Só o total", hidden: "Oculto" } as const;
+
+export default async function Lancamentos({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const ctx = await getContext();
+  const today = todayInSP();
+  const month = isMonth(sp.m) ? sp.m : today.slice(0, 7);
+  const { key, view } = resolveView(ctx, sp.v);
+  const partner = partnerOf(ctx);
+  const [rows, transfers, cats, accounts] = await Promise.all([
+    getMonthRows(ctx.household.id, month), getTransfers(ctx.household.id, month), getCategories(ctx.household.id), getAccounts(ctx.household.id),
+  ]);
+  const catName = new Map(cats.map((c) => [c.id, c.label]));
+  const accName = new Map(accounts.map((a) => [a.id, a.name]));
+  const who = new Map(ctx.members.map((m) => [m.user_id, m.display_name]));
+  const nm = (id: string | null) => (id ? (id === ctx.userId ? "Você" : (who.get(id) ?? "Membro")) : "—");
+
+  const s = summarize(rows, view);
+  const filter = sp.f === "exp" || sp.f === "inc" || sp.f === "out" ? sp.f : "all";
+  const lens = [
+    ...applyView(rows.filter((r) => r.kind === "expense"), view),
+    ...applyView(rows.filter((r) => r.kind === "income"), view),
+  ].sort((a, b) => b.row.occurredOn.localeCompare(a.row.occurredOn));
+  const viewMember = view.kind === "member" ? view.memberId : null;
+  const outside = transfers.filter((t) => key === "familia" || t.fromMember === viewMember || t.toMember === viewMember);
+  const net = ctx.members.length === 2 ? settlementBalances(rows, transfers, ctx.members.map((m) => m.user_id)) : null;
+  const myNet = net?.[ctx.userId] ?? 0;
+  const base = `/lancamentos`;
+  const fl = (f: string, label: string) => (
+    <Link key={f} href={`${base}?m=${month}&v=${key}&f=${f}`} aria-current={filter === f ? "page" : undefined}
+      className={`chip min-h-9 px-3 ${filter === f ? "!border-accent !bg-accent !text-accent-ink" : ""}`}>{label}</Link>
+  );
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-3xl font-semibold">Lançamentos</h1>
+        <div className="flex-1" />
+        <Link href="/lancamentos/novo" className="btn">+ Novo lançamento</Link>
+      </div>
+      <ViewControls base={base} month={month} view={key} partnerName={partner?.display_name ?? null} extra={filter === "all" ? "" : `&f=${filter}`} />
+      {sp.ok && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Lançamento salvo.</p>}
+      {key === "parceiro" && <p className="note">Você vê de {partner?.display_name} apenas o que ela ou ele compartilha. Gastos “só o total” aparecem sem descrição, e os ocultos não aparecem.</p>}
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Receitas" value={formatBRL(s.income)} tone="good" />
+        <Tile label="Despesas" value={formatBRL(s.expense)} />
+        <Tile label="Sobra" value={formatBRL(s.saving)} sub={`taxa de economia ${s.savingRatePct}%`} tone={s.saving >= 0 ? "good" : "bad"} />
+        <Tile label="Fora dos totais" value={formatBRL(outsideTotals(outside))} sub="transferências e reembolsos" />
+      </div>
+      {net && key !== "parceiro" && (
+        <div className="card flex items-center gap-3">
+          <div className="av" style={{ background: "var(--accent)", color: "var(--accent-ink)" }}>⇄</div>
+          <div className="flex-1"><div className="font-semibold">Acerto de contas da família</div>
+            <div className="text-sm text-muted">{myNet === 0 ? "Vocês estão quites." : myNet > 0 ? `${partner?.display_name} deve ${formatBRL(myNet)} a você.` : `Você deve ${formatBRL(-myNet)} a ${partner?.display_name}.`}</div></div>
+          <Link href="/contas#reembolso" className="btn ghost sm">Registrar reembolso</Link>
+        </div>
+      )}
+
+      <nav aria-label="Filtro" className="flex flex-wrap gap-2">{fl("all", "Tudo")}{fl("exp", "Despesas")}{fl("inc", "Receitas")}{fl("out", "Fora dos totais")}</nav>
+
+      <section className="card">
+        <ul className="grid">
+          {filter !== "out" && lens.filter((l) => filter === "all" || (filter === "exp" ? l.row.kind === "expense" : l.row.kind === "income")).map((l) => (
+            <Row key={l.row.id + (l.amount !== l.row.amount ? "s" : "")} l={l} me={ctx.userId} nm={nm} catName={catName} accName={accName} />
+          ))}
+          {(filter === "all" || filter === "out") && outside.map((t) => (
+            <li key={t.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
+              <div className="av" style={{ background: "var(--surface2)", color: "var(--muted)", border: "1px solid var(--line)" }}>⇄</div>
+              <div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.kind === "own" ? "Transferência entre contas" : t.kind === "reimbursement" ? "Reembolso" : "Acerto de contas"}{t.note ? ` · ${t.note}` : ""}</div>
+                <div className="text-xs text-muted">{formatDate(t.occurredOn)} · {nm(t.fromMember)} → {nm(t.toMember)}</div></div>
+              <div className="text-right font-bold text-muted">{formatBRL(t.amount)}<div className="text-[11px] font-medium">não conta</div></div>
+            </li>
+          ))}
+        </ul>
+        {lens.length === 0 && outside.length === 0 && <p className="py-6 text-center text-muted">Nenhum lançamento neste mês para esta visão.</p>}
+      </section>
+      <p className="text-xs text-muted">Gastos com data futura aparecem como “Previsto” e só entram no saldo da conta quando a data chega. Excluir mantém o histórico de auditoria.</p>
+    </div>
+  );
+}
+
+function Tile({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" }) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-3.5">
+      <div className="text-xs font-semibold text-muted">{label}</div>
+      <div className={`font-display text-xl font-semibold ${tone === "good" ? "text-good" : tone === "bad" ? "text-bad" : ""}`}>{value}</div>
+      {sub && <div className="text-xs text-muted">{sub}</div>}
+    </div>
+  );
+}
+
+function Row({ l, me, nm, catName, accName }: {
+  l: ReturnType<typeof applyView>[number]; me: string; nm: (id: string | null) => string;
+  catName: Map<string, string>; accName: Map<string, string>;
+}) {
+  const r: TxRow = l.row, income = r.kind === "income", fam = r.scope === "family";
+  const mine = r.beneficiary === me, canDelete = mine || (fam && r.paidBy === me);
+  const future = r.occurredOn > todayInSP();
+  const title = l.masked ? `Gasto pessoal de ${nm(r.beneficiary)}` : (r.description ?? "—");
+  const cat = l.masked ? "Privado" : r.categoryId ? (catName.get(r.categoryId) ?? "Sem categoria") : "Sem categoria";
+  return (
+    <li className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
+      <div className="av" style={{ background: fam ? "var(--accent)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--accent-ink)" : "#fff" }}>{fam ? "F" : nm(r.beneficiary)[0]}</div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-semibold">{title}</div>
+        <div className="truncate text-xs text-muted">{formatDate(r.occurredOn)} · {cat}{!l.masked && r.accountId ? ` · ${accName.get(r.accountId) ?? "conta de outro membro"}` : ""}{!l.masked && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          <span className="chip">{fam ? "Família" : "Pessoal"}</span>
+          {future && <span className="chip">Previsto</span>}
+          {!fam && mine && r.privacy !== "detail" && <span className="chip">{PRIV_LABEL[r.privacy]}</span>}
+        </div>
+      </div>
+      <div className={`text-right font-bold ${income ? "text-good" : ""}`}>{income ? "+" : "−"}{formatBRL(l.amount)}
+        {l.amount !== r.amount && <div className="text-[11px] font-medium text-muted">sua parte · total {formatBRL(r.amount)}</div>}
+      </div>
+      <div className="flex flex-col gap-1">
+        {!fam && mine && (
+          <form action={setPrivacy.bind(null, r.id, NEXT_PRIV[r.privacy])}>
+            <button className="btn ghost sm" title="Toque para alternar a privacidade" aria-label={`Privacidade: ${PRIV_LABEL[r.privacy]}. Alternar para ${PRIV_LABEL[NEXT_PRIV[r.privacy]]}`}>{PRIV_LABEL[r.privacy]}</button>
+          </form>
+        )}
+        {canDelete && <form action={deleteTransaction.bind(null, r.id)}><button className="btn ghost sm" aria-label={`Excluir ${title}`}>✕</button></form>}
+      </div>
+    </li>
+  );
+}

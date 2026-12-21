@@ -1,6 +1,8 @@
 import { SimpleForm } from "@/components/forms";
 import { formatDate } from "@/domain/dates";
 import { createClient } from "@/lib/supabase/server";
+import { setSharing } from "@/modules/finance/actions";
+import { getMySharing, partnerOf } from "@/modules/finance/queries";
 import { inviteMember, removeMember, revokeInvitation } from "@/modules/household/actions";
 import { getContext } from "@/modules/household/context";
 
@@ -13,6 +15,8 @@ export default async function Familia() {
   const { data: invs } = owner
     ? await supabase.from("invitations").select("id, email, expires_at").is("accepted_at", null).is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false })
     : { data: [] };
+  const partner = partnerOf(ctx);
+  const sharing = partner ? await getMySharing(ctx.household.id, ctx.userId, partner.user_id) : null;
   return (
     <div className="grid gap-4">
       <h1 className="font-display text-3xl font-semibold">Família</h1>
@@ -30,6 +34,16 @@ export default async function Familia() {
           ))}
         </ul>
       </section>
+      {partner && sharing && (
+        <section className="card grid gap-4">
+          <h2 className="font-bold">O que você compartilha com {partner.display_name}</h2>
+          <Choice title="Gastos e receitas pessoais" hint="Em qualquer nível, o valor entra no consolidado da família. “Detalhado” também mostra descrição e categoria. Gastos marcados como “só o total” ou “oculto” seguem a marcação de cada gasto."
+            current={sharing.transactions} options={[["totals", "Só o total"], ["detail", "Detalhado"]]} action={(l) => setSharing.bind(null, partner.user_id, "transactions", l)} />
+          <Choice title="Saldos das minhas contas" hint="Permite que a outra pessoa veja suas contas e saldos."
+            current={sharing.balances} options={[["none", "Não compartilhar"], ["totals", "Compartilhar saldos"]]} action={(l) => setSharing.bind(null, partner.user_id, "balances", l)} />
+          <p className="note">Você pode mudar a qualquer momento. Com 2 pessoas, quem vê o total da família e conhece os próprios gastos consegue deduzir um gasto “só o total” por subtração; use “oculto” quando isso importar.</p>
+        </section>
+      )}
       {owner ? (
         <section className="card grid gap-4">
           <h2 className="font-bold">Convidar</h2>
@@ -52,6 +66,23 @@ export default async function Familia() {
       ) : (
         <p className="text-sm text-muted">Apenas o titular do núcleo gerencia convites e membros.</p>
       )}
+    </div>
+  );
+}
+
+function Choice({ title, hint, current, options, action }: {
+  title: string; hint: string; current: string; options: [string, string][]; action: (level: string) => () => Promise<void>;
+}) {
+  return (
+    <div className="grid gap-2">
+      <div><div className="font-semibold">{title}</div><div className="text-xs text-muted">{hint}</div></div>
+      <div role="group" aria-label={title} className="flex flex-wrap gap-2">
+        {options.map(([level, label]) => (
+          <form key={level} action={action(level)}>
+            <button aria-pressed={current === level} className={`btn sm ${current === level ? "" : "ghost"}`}>{label}</button>
+          </form>
+        ))}
+      </div>
     </div>
   );
 }

@@ -42,6 +42,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
   .lbl { display: grid; gap: .3rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
   .iconbtn { width: 2.5rem; height: 2.5rem; border-radius: .75rem; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--ink); cursor: pointer; }
   .chip { display: inline-flex; align-items: center; border-radius: 999px; padding: .125rem .6rem; font-size: .72rem; font-weight: 600; border: 1px solid var(--line); background: var(--surface2); color: var(--muted); }
+  .note { font-size: .75rem; color: var(--muted); background: var(--surface2); border: 1px dashed var(--line); border-radius: .75rem; padding: .625rem .75rem; }
   .av { width: 2.25rem; height: 2.25rem; border-radius: .75rem; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .8rem; background: var(--ma); flex: none; }
 }
 @media (prefers-reduced-motion: no-preference) { .card { transition: transform .15s; } }

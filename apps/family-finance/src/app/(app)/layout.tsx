@@ -7,6 +7,8 @@ import { getContext } from "@/modules/household/context";
 
 const NAV = [
   { href: "/inicio", label: "Início" },
+  { href: "/lancamentos", label: "Lançamentos" },
+  { href: "/contas", label: "Contas" },
   { href: "/familia", label: "Família" },
 ];
 
@@ -22,9 +24,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <ThemeToggle />
         <form action={signOut}><button className="btn ghost sm">Sair</button></form>
       </header>
-      <nav aria-label="Principal" className="flex gap-2 md:flex-col">
+      <nav aria-label="Principal" className="flex gap-2 overflow-x-auto md:flex-col">
         {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className="rounded-xl px-3 py-2 font-semibold text-muted hover:bg-surface2 hover:text-accent">{n.label}</Link>
+          <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-xl px-3 py-2 font-semibold text-muted hover:bg-surface2 hover:text-accent">{n.label}</Link>
         ))}
       </nav>
       <main>{children}</main>

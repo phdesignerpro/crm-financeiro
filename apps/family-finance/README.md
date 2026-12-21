@@ -1,8 +1,74 @@
-# PH Family Finance — v0.1 Fundação
+# PH Family Finance — v0.2 Contas e lançamentos
+
+A v0.1 (Fundação) segue intacta; esta versão a estende. A v0.2 vem primeiro, depois a v0.1.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
 
-## Objetivo
+---
+## v0.2 — Contas e lançamentos
+
+### Objetivo
+Registrar o dia a dia financeiro da casa com as regras de consolidação aprovadas: quem comprou, quem pagou, a quem pertence, como divide, e três visões (Eu, Parceiro(a), Família).
+
+### Funcionalidades
+- **Contas** (corrente, digital, carteira) por membro, com saldo inicial e saldo calculado até hoje.
+- **Categorias e subcategorias** padrão por núcleo (Moradia › Aluguel, Transporte › Combustível etc.), criadas junto com o núcleo.
+- **Receitas e despesas**: valor, data, descrição, categoria, conta, quem comprou, quem pagou (= dono da conta), pessoal ou família, divisão em % entre os membros.
+- **Privacidade por gasto pessoal**: *Detalhado*, *Só o total* ou *Oculto*, alternável na lista. O histórico de auditoria de um gasto pessoal também é privado: nem o titular do núcleo o vê.
+- **Compartilhamento entre membros** (tela Família): nível de detalhe dos gastos pessoais e visibilidade dos saldos das contas.
+- **Transferências entre contas próprias** (não são despesa nem receita) e **reembolso/acerto** entre membros (não é receita).
+- **Acerto de contas** da família e **seletor Eu / Parceiro(a) / Família**, com navegação por mês.
+- Gastos com data futura aparecem como "Previsto" e só afetam o saldo quando a data chega.
+
+### Modelo de privacidade (resumo)
+| Situação | O outro membro vê | Consolidado da família |
+|---|---|---|
+| Gasto familiar | tudo | entra, uma vez, pelo valor cheio |
+| Pessoal *Detalhado* e permissão de detalhe concedida | tudo | entra com categoria |
+| Pessoal *Detalhado* sem permissão de detalhe (padrão) | valor e data, **sem** descrição, categoria, conta ou comprador | entra como "Privado" |
+| Pessoal *Só o total* | idem | entra como "Privado" |
+| Pessoal *Oculto* | nada | **não entra** |
+
+O banco entrega gastos de terceiros apenas pela função `visible_transactions`, que já devolve as linhas mascaradas; a leitura direta da tabela só mostra gastos familiares e os do próprio usuário. O **total** da família não depende de quem olha; só o detalhamento por categoria muda.
+
+### Regras de consolidação cobertas (`src/domain/consolidation.ts`)
+R1 transferência própria não é despesa; R3 gasto compartilhado conta uma vez; R4 reembolso não é receita; R6 data futura é compromisso; R7 parte individual = pessoal + minha fração do familiar (sobra de centavo ao pagador); R8 visão do parceiro respeita privacidade; R9 família inclui pessoais exceto ocultos; R10 acerto de contas. R2 (fatura de cartão) e R5 (parcelas) chegam na v0.3.
+
+### Instalação (acréscimo)
+Aplique também `supabase/migrations/0002_contas_lancamentos.sql` (depois da 0001). Nenhuma variável nova.
+
+### Testes (acréscimo)
+- `npm test`: 58 testes de domínio, incluindo consolidação, divisão (teste de propriedade), acerto de contas com 2 e 3 membros e privacidade.
+- `npm run test:rls`: 50 verificações da v0.1 e 56 da v0.2. Cobrem isolamento entre núcleos, máscara de gasto pessoal, oculto nunca sai do banco, escrita só por RPC, validação de divisão, conta de outro membro, saldos, transferências, reembolso e privacidade do histórico de auditoria.
+- Teste dos testes: duas falhas foram introduzidas de propósito (gasto oculto vazando e auditoria privada vazando) e ambas foram detectadas.
+
+### Checklist de homologação v0.2
+- [ ] Aplicar a migração 0002 sobre o banco da v0.1 sem erro (categorias criadas também para o núcleo já existente).
+- [ ] Cada pessoa cria sua conta em Contas (com saldo inicial).
+- [ ] Lançar despesa familiar 50/50 paga pela conta de A; em B, a despesa aparece com "sua parte".
+- [ ] Lançar despesa pessoal de A como *Detalhado*, *Só o total* e *Oculto*; conferir em B (visão Parceiro): mascarado, mascarado, ausente.
+- [ ] Na visão Família: o total inclui os dois primeiros e não inclui o oculto.
+- [ ] Em Família, A concede *Detalhado*: B passa a ver a descrição do gasto *Detalhado*, mas não a do *Só o total*.
+- [ ] Transferir entre duas contas de A: saldos mudam, receitas e despesas não.
+- [ ] B registra reembolso para A: o acerto de contas diminui e as receitas de A não mudam.
+- [ ] Lançamento com data futura: aparece como "Previsto" e não altera o saldo da conta.
+- [ ] Excluir um lançamento: some das listas e do saldo.
+- [ ] Layout em 390 px e em desktop; tema claro e escuro.
+
+### Limitações conhecidas (v0.2)
+- Como na v0.1, **as telas não foram exercitadas contra um Supabase real** neste ambiente. Foram verificados SQL/RLS em Postgres real, domínio, tipos e build.
+- Não há edição de lançamentos (só privacidade e exclusão lógica).
+- Reembolso para o outro membro não credita automaticamente a conta dele, a menos que você escolha uma conta cujos saldos ele compartilhe.
+- O acerto de contas só é exibido em núcleos de exatamente 2 membros.
+- Categorias personalizadas existem no banco (com RLS), mas ainda não há tela para criá-las.
+- Recorrências, assinaturas, anexos/comprovantes e registro por câmera ou WhatsApp ainda não existem.
+- Contas não podem ser arquivadas ou editadas pela interface.
+- Cartões, faturas e parcelas: v0.3.
+
+---
+## v0.1 — Fundação (mantida)
+
+### Objetivo
 Base segura e multi-núcleo sobre a qual os módulos financeiros serão construídos: contas de usuário, núcleo familiar, convite do segundo membro, permissões de compartilhamento, auditoria e isolamento total entre famílias.
 
 ## Funcionalidades desta versão
@@ -35,10 +101,10 @@ A chave `service_role` **não é usada** e nunca deve receber prefixo `NEXT_PUBL
 
 ## Testes
 ```bash
-npm test            # domínio: dinheiro, datas, safeNext (38 testes)
+npm test            # domínio: dinheiro, datas, safeNext, consolidação (58 testes)
 npm run typecheck
 npm run build
-npm run test:rls    # sobe um Postgres temporário e roda 50 verificações de RLS
+npm run test:rls    # sobe um Postgres temporário e roda 106 verificações de RLS (v0.1 + v0.2)
 ```
 `test:rls` precisa dos binários do PostgreSQL (14+); como root usa o usuário `postgres`. Ele simula o schema `auth` do Supabase (`supabase/tests/auth_stub.sql`), aplica as migrações e executa `supabase/tests/rls.sql` com quatro usuários em dois núcleos.
 
