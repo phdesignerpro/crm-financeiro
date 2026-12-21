@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnticipateForm, PayForm } from "@/components/card-forms";
-import { groupInvoices, invoiceFor, limitUsage, projectInvoices, type InvoiceStatus } from "@/domain/cards";
+import { groupInvoices, invoiceFor, limitAlert, limitUsage, projectInvoices, type InvoiceStatus } from "@/domain/cards";
 import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { getAccounts, getCards, loadCardData } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
-import { removeInvoicePayment } from "@/modules/finance/actions";
+import { cancelFutureInstallments, removeInvoicePayment, undoCancelInstallments } from "@/modules/finance/actions";
+import { ConfirmButton } from "@/components/confirm-button";
+import { Meter } from "@/components/dash-bits";
 
 export const metadata = { title: "Cartão" };
 const ST: Record<InvoiceStatus, [string, string]> = { open: ["Aberta", "var(--accent)"], closed: ["Fechada", "var(--warn)"], overdue: ["Vencida", "var(--bad)"], paid: ["Paga", "var(--good)"] };
 const brlInput = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-export default async function CartaoDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ f?: string }> }) {
+export default async function CartaoDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ f?: string; cancelada?: string; restaurada?: string; erro?: string }> }) {
   const { id } = await params;
-  const { f } = await searchParams;
+  const { f, cancelada, restaurada, erro } = await searchParams;
   const ctx = await getContext();
   const card = (await getCards(ctx.household.id)).find((c) => c.id === id && c.ownerId === ctx.userId);
   if (!card) notFound();
@@ -37,12 +39,26 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
     const future = rows.filter((r) => r.occurredOn > today);
     return { p, done: rows.length - future.length, future, remaining: future.reduce((s, r) => s + r.amount, 0) };
   }).filter((x) => x.future.length > 0);
+  const futureTotal = activePlans.reduce((s, x) => s + x.remaining, 0);
+  const alert = limitAlert(usage.usedPct);
 
   return (
     <div className="grid gap-4">
       <div><Link href="/cartoes" className="text-sm text-accent underline">‹ Cartões</Link>
         <h1 className="font-display text-3xl font-semibold">{card.name}</h1>
         <p className="text-muted">Fecha dia {card.closingDay} · vence dia {card.dueDay} · limite {formatBRL(card.limit)} · {formatBRL(usage.available)} disponível</p></div>
+      <section className="card grid gap-2" aria-label="Limite">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-semibold">Limite usado {usage.usedPct}%</span>
+          {alert && <span className="chip" style={{ color: alert >= 70 ? "var(--bad)" : "var(--warn)", borderColor: "currentColor" }}>{alert}% do limite</span>}
+          <span className="text-muted">{formatBRL(usage.used)} de {formatBRL(card.limit)} · {formatBRL(futureTotal)} em parcelas futuras</span></div>
+        <Meter pct={usage.usedPct} level={usage.usedPct >= 70 ? "over" : usage.usedPct >= 50 ? "warn" : "ok"} label={`Limite usado ${usage.usedPct}%`} />
+      </section>
+      {cancelada && /^[0-9a-f-]{36}$/.test(cancelada) && (
+        <form action={undoCancelInstallments.bind(null, id, cancelada)} role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warn px-3 py-2 text-sm">
+          <span className="flex-1">Parcelas futuras canceladas.</span><button className="btn sm">Desfazer</button></form>
+      )}
+      {restaurada && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Parcelas restauradas.</p>}
+      {erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível concluir. Tente de novo.</p>}
 
       <nav aria-label="Faturas" className="flex gap-2 overflow-x-auto pb-1">
         {tabs.map((c) => (
@@ -119,7 +135,14 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
               <span className="font-semibold">{p.description}</span>
               <span className="text-xs text-muted">{done}/{p.count} lançadas · restam {future.length} · {formatBRL(remaining)}</span>
             </summary>
-            <div className="mt-3"><AnticipateForm planId={p.id} cardId={id} remaining={formatBRL(remaining)} /></div>
+            <div className="mt-2"><Meter pct={(done / p.count) * 100} level="none" label={`${done} de ${p.count} parcelas lançadas`} /></div>
+            <div className="mt-3 grid gap-3">
+              <AnticipateForm planId={p.id} cardId={id} remaining={formatBRL(remaining)} />
+              <form action={cancelFutureInstallments.bind(null, id, p.id)} className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+                <ConfirmButton className="btn ghost sm text-bad" message={`Cancelar as ${future.length} parcelas futuras de “${p.description}” (${formatBRL(remaining)})? As já lançadas continuam. Você poderá desfazer logo em seguida.`}>Cancelar parcelas futuras</ConfirmButton>
+                <span className="text-xs text-muted">Use quando a compra foi cancelada ou estornada.</span>
+              </form>
+            </div>
           </details>
         ))}
       </section>

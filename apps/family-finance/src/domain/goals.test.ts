@@ -54,3 +54,42 @@ describe("goalProgress", () => {
     expect(goalProgress({ ...base, saved: -5 }, "2026-02-01").pct).toBe(0);
   });
 });
+
+import { planCheck, sortGoals } from "./goals";
+
+describe("planCheck e sortGoals", () => {
+  const prog = (remaining: number, perMonth: number | null) => ({ saved: 0, remaining, pct: 0, monthsLeft: 5, perMonth, expectedNow: 0, status: "on_track" as const });
+  it("previsão de conclusão pelo aporte planejado", () => {
+    const c = planCheck(prog(100000, 20000), 30000, "2026-12-21");
+    expect(c.etaMonths).toBe(4);
+    expect(c.etaDate).toBe("2027-04-21");
+    expect(c.meetsDeadline).toBe(true);
+    expect(c.shortfall).toBeNull();
+  });
+  it("aporte abaixo do necessário mostra a diferença", () => {
+    const c = planCheck(prog(100000, 25000), 10000, "2026-12-21");
+    expect(c.shortfall).toBe(15000);
+    expect(c.meetsDeadline).toBe(false);
+  });
+  it("sem aporte planejado não há previsão, mas há diferença se houver prazo", () => {
+    const c = planCheck(prog(100000, 25000), 0, "2026-12-21");
+    expect(c.etaMonths).toBeNull();
+    expect(c.shortfall).toBe(25000);
+  });
+  it("meta batida ou sem prazo cumpre", () => {
+    expect(planCheck(prog(0, null), 0, "2026-12-21").meetsDeadline).toBe(true);
+    expect(planCheck(prog(5000, null), 0, "2026-12-21").meetsDeadline).toBe(true);
+  });
+  it("data de previsão respeita fim de mês", () => {
+    expect(planCheck(prog(100, null), 100, "2026-01-31").etaDate).toBe("2026-02-28");
+  });
+  it("ordena por prioridade, prazo e nome", () => {
+    const l = [
+      { name: "B", priority: "low" as const, targetDate: null },
+      { name: "C", priority: "high" as const, targetDate: "2027-05-01" },
+      { name: "A", priority: "high" as const, targetDate: "2027-01-01" },
+      { name: "D", priority: "medium" as const, targetDate: null },
+    ];
+    expect(sortGoals(l).map((x) => x.name)).toEqual(["A", "C", "D", "B"]);
+  });
+});

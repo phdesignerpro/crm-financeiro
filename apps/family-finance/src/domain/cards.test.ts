@@ -105,3 +105,10 @@ describe("limite e projeção (R5, R6)", () => {
     expect(p[5]!.closing).toBe("2027-05-25");
   });
 });
+
+import { limitAlert } from "./cards";
+describe("limitAlert", () => {
+  it("faixas 50/70/90", () => {
+    expect([0, 49, 50, 69, 70, 89, 90, 120].map(limitAlert)).toEqual([null, null, 50, 50, 70, 70, 90, 90]);
+  });
+});

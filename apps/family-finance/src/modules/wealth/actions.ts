@@ -22,6 +22,17 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data.");
 const optDate = z.string().optional().transform((s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null));
 const uuid = z.string().uuid();
 
+const planFields = {
+  priority: z.enum(["high", "medium", "low"]).default("medium"),
+  category: z.enum(["travel", "home", "vehicle", "education", "family", "retirement", "reserve", "other"]).default("other"),
+  planned: z.string().optional().transform((s, ctx) => {
+    if (!s?.trim()) return 0;
+    const c = parseBRL(s);
+    if (c === null || c < 0) { ctx.addIssue({ code: "custom", message: "Aporte mensal planejado inválido." }); return z.NEVER; }
+    return c;
+  }),
+};
+
 const refreshGoals = () => { revalidatePath("/metas"); };
 const refreshWealth = () => { revalidatePath("/patrimonio"); revalidatePath("/inicio"); };
 
@@ -29,24 +40,28 @@ const refreshWealth = () => { revalidatePath("/patrimonio"); revalidatePath("/in
 export async function createGoal(_: FormState, fd: FormData): Promise<FormState> {
   const p = z.object({
     name: z.string().trim().min(1, "Dê um nome à meta.").max(80),
-    target: money, date: optDate, scope: z.enum(["personal", "family"]),
+    target: money, date: optDate, scope: z.enum(["personal", "family"]), ...planFields,
   }).safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Dados inválidos." };
   if (p.data.date && p.data.date < todayInSP()) return { error: "O prazo não pode estar no passado." };
   const ctx = await getContext();
   const supabase = await createClient();
-  const { error } = await supabase.rpc("create_goal", { p_household: ctx.household.id, p_name: p.data.name, p_target: p.data.target, p_date: p.data.date, p_scope: p.data.scope });
-  if (error) return { error: "Não foi possível criar a meta." };
+  const { data: gid, error } = await supabase.rpc("create_goal", { p_household: ctx.household.id, p_name: p.data.name, p_target: p.data.target, p_date: p.data.date, p_scope: p.data.scope });
+  if (error || !gid) return { error: "Não foi possível criar a meta." };
+  const plan = await supabase.rpc("set_goal_plan", { p_goal: gid, p_priority: p.data.priority, p_category: p.data.category, p_planned: p.data.planned });
+  if (plan.error) { refreshGoals(); return { ok: "Meta criada, mas não foi possível salvar prioridade e aporte planejado. Edite a meta para tentar de novo." }; }
   refreshGoals();
   return { ok: "Meta criada." };
 }
 
 export async function updateGoal(id: string, _: FormState, fd: FormData): Promise<FormState> {
-  const p = z.object({ name: z.string().trim().min(1, "Dê um nome à meta.").max(80), target: money, date: optDate }).safeParse(Object.fromEntries(fd));
+  const p = z.object({ name: z.string().trim().min(1, "Dê um nome à meta.").max(80), target: money, date: optDate, ...planFields }).safeParse(Object.fromEntries(fd));
   if (!p.success || !uuid.safeParse(id).success) return { error: p.success ? "Meta inválida." : (p.error.issues[0]?.message ?? "Dados inválidos.") };
   const supabase = await createClient();
   const { error } = await supabase.rpc("update_goal", { p_goal: id, p_name: p.data.name, p_target: p.data.target, p_date: p.data.date });
   if (error) return { error: "Não foi possível salvar. Só quem criou a meta pode editar." };
+  const plan = await supabase.rpc("set_goal_plan", { p_goal: id, p_priority: p.data.priority, p_category: p.data.category, p_planned: p.data.planned });
+  if (plan.error) return { error: "Nome, valor e prazo foram salvos, mas não foi possível salvar prioridade e aporte planejado." };
   refreshGoals();
   return { ok: "Meta atualizada." };
 }

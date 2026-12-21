@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { limitUsage } from "@/domain/cards";
 import { cardDebtNow } from "@/domain/dashboard";
+import type { GoalCategory, GoalPriority } from "@/domain/goals";
 import type { Cents } from "@/domain/money";
 import type { AssetClass, HistoryRow } from "@/domain/wealth";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +10,7 @@ import { getCards, loadCardData } from "@/modules/finance/queries";
 export type Goal = {
   id: string; ownerId: string; name: string; target: Cents; targetDate: string | null; startDate: string;
   scope: "personal" | "family"; archived: boolean; saved: Cents;
+  priority: GoalPriority; category: GoalCategory; plannedMonthly: Cents;
   contributions: { id: string; amount: Cents; occurredOn: string; note: string | null; createdBy: string }[];
 };
 
@@ -16,7 +18,7 @@ export type Goal = {
 export const getGoals = cache(async (householdId: string): Promise<Goal[]> => {
   const supabase = await createClient();
   const [g, c] = await Promise.all([
-    supabase.from("goals").select("id, owner_id, name, target_amount, target_date, start_date, scope, archived_at").eq("household_id", householdId).order("created_at"),
+    supabase.from("goals").select("id, owner_id, name, target_amount, target_date, start_date, scope, archived_at, priority, category, planned_monthly").eq("household_id", householdId).order("created_at"),
     supabase.from("goal_contributions").select("id, goal_id, amount, occurred_on, note, created_by").eq("household_id", householdId).order("occurred_on", { ascending: false }).order("created_at", { ascending: false }),
   ]);
   const by = new Map<string, Goal["contributions"]>();
@@ -29,7 +31,7 @@ export const getGoals = cache(async (householdId: string): Promise<Goal[]> => {
     const contributions = by.get(x.id as string) ?? [];
     return {
       id: x.id as string, ownerId: x.owner_id as string, name: x.name as string, target: Number(x.target_amount), targetDate: (x.target_date as string | null) ?? null,
-      startDate: x.start_date as string, scope: x.scope as Goal["scope"], archived: x.archived_at !== null, contributions, saved: contributions.reduce((s, k) => s + k.amount, 0),
+      startDate: x.start_date as string, scope: x.scope as Goal["scope"], archived: x.archived_at !== null, priority: x.priority as GoalPriority, category: x.category as GoalCategory, plannedMonthly: Number(x.planned_monthly), contributions, saved: contributions.reduce((s, k) => s + k.amount, 0),
     };
   });
 });

@@ -94,3 +94,8 @@ export function projectInvoices<R extends CardRow>(rows: readonly R[], t: CardTe
   }
   return out;
 }
+
+/** Faixa de alerta do limite: 90, 70 ou 50 (%), ou null abaixo de 50. */
+export function limitAlert(usedPct: number): 90 | 70 | 50 | null {
+  return usedPct >= 90 ? 90 : usedPct >= 70 ? 70 : usedPct >= 50 ? 50 : null;
+}

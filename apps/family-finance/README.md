@@ -7,6 +7,37 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.11 — Cartões e Metas (ideias do Meu Caixa)
+
+**Objetivo:** organizar melhor os cartões e dar às metas prioridade, categoria e um aporte mensal planejado, como no Meu Caixa.
+
+**Cartões**
+- **Resumo no topo** de `/cartoes`: faturas a pagar (fechadas ou vencidas), parcelas futuras, limite usado e limite disponível de todos os seus cartões.
+- **Alertas de limite** em 50%, 70% e 90% (selo no cartão e na tela do cartão, com barra e texto; nunca só cor). Em cada cartão aparece também quanto há em parcelas futuras.
+- **Parcelamentos:** barra de progresso (parcelas já lançadas) e **"Cancelar parcelas futuras"** (para compra cancelada ou estornada): remove da próxima parcela em diante, pede confirmação e oferece **Desfazer** logo em seguida. As parcelas já lançadas continuam. Usa as funções da v0.10 (`delete_installments` / `restore_installments`), então não há migração para esta parte.
+- Já existiam e foram mantidos: abas de faturas, "ver compras" de cada fatura, pagar/remover pagamento, antecipar parcelas e a projeção das próximas faturas.
+
+**Metas**
+- **Prioridade** (alta, média, baixa), **categoria** (viagem, casa, veículo, estudos, família, aposentadoria, reserva, outro) e **aporte mensal planejado**.
+- A lista passa a vir ordenada por prioridade e depois pelo prazo mais próximo.
+- Cada meta compara o aporte planejado com o necessário para o prazo: mostra "conclui em ~N meses (data)", o quanto falta por mês, ou "o aporte planejado cumpre o prazo".
+- Resumo no topo: guardado, soma das metas, falta para concluir e aporte mensal planejado total.
+- Continua valendo: o aporte planejado é só uma intenção; **nada sai das contas** e os aportes seguem sendo registrados por você. Só quem criou a meta altera prioridade, categoria e aporte planejado (mesmo numa meta da família).
+
+**Migração nova:** `0019_metas_plano.sql` (colunas `priority`, `category`, `planned_monthly` e a função `set_goal_plan`). Metas antigas ficam com prioridade média, categoria "outro" e aporte 0. Ordem: `0018` → `0019` (rode no SQL Editor, uma por vez).
+
+**Testes rodados (neste ambiente):** `tsc`, vitest (364 testes; novos: plano da meta, ordenação, faixas de alerta), `next build`, RLS `rls_v13.sql` (plano só pelo dono, valores inválidos, outro membro e usuário de fora negados). Mutação: remover a checagem de dono em `set_goal_plan` foi detectada. **Não testado:** as telas no navegador com Supabase real.
+
+**Checklist de homologação v0.11**
+1. Aplicar `0019`, `git pull`, reiniciar.
+2. `/cartoes`: os quatro totais do topo batem com seus cartões; um cartão acima de 50% mostra o selo.
+3. Entre em um cartão com compra parcelada: abra a compra em "Compras parceladas em andamento", veja a barra, clique em **Cancelar parcelas futuras**, confirme; as próximas faturas diminuem. Clique **Desfazer** e confira que voltam.
+4. `/metas`: crie uma meta com prazo, prioridade alta e aporte planejado; confira a previsão e o aviso de "faltam R$ X por mês" quando o aporte é menor que o necessário.
+5. Edite uma meta antiga (abre "Editar ou arquivar"): os novos campos aparecem e salvam.
+6. Com a outra pessoa: numa meta da família criada por ela, você vê o plano mas não consegue editar.
+
+**Limitações:** o cancelamento de parcelas vale para as parcelas com data futura (as que ainda não chegaram); compras importadas de fatura sem número de parcela não aparecem em "parceladas em andamento"; o aporte planejado é informativo e não cria lançamentos; a categoria da meta é só um rótulo (não filtra nem agrupa ainda).
+
 ## v0.10 — Início e Lançamentos (ideias do Meu Caixa)
 
 **Objetivo:** trazer para o Family Finance o que você gostou no Meu Caixa: o **"Disponível de verdade"**, filtros e totais nas movimentações, exportação e exclusão de parcelas com escolha. (Cartões e Metas ficam para a v0.11; Reserva e Insights para a v0.12.)

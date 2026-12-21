@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Msg } from "@/components/forms";
+import { GOAL_CATEGORY_LABEL, GOAL_PRIORITY_LABEL, type GoalCategory, type GoalPriority } from "@/domain/goals";
 import { ASSET_KINDS, DEBT_KINDS } from "@/domain/wealth";
 import { addContribution, createAsset, createGoal, setAssetValue, updateAsset, updateGoal } from "@/modules/wealth/actions";
 
@@ -17,14 +18,17 @@ export function GoalForm({ partner }: { partner: boolean }) {
           <select id="g-scope" name="scope" className="field" defaultValue={partner ? "family" : "personal"}>
             <option value="personal">Só minha (privada)</option><option value="family">Da família (todos veem e aportam)</option>
           </select></label>
-      </div>
+
+        <label className="lbl" htmlFor="g-pr">Prioridade<select id="g-pr" name="priority" className="field" defaultValue="medium">{Object.entries(GOAL_PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="lbl" htmlFor="g-ct">Categoria<select id="g-ct" name="category" className="field" defaultValue="other">{Object.entries(GOAL_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="lbl" htmlFor="g-pl">Aporte mensal planejado (R$)<input id="g-pl" name="planned" inputMode="decimal" placeholder="0,00" className="field" /></label>      </div>
       <Msg s={s} />
       <button className="btn w-fit" disabled={pending}>{pending ? "Salvando…" : "Criar meta"}</button>
     </form>
   );
 }
 
-export function GoalEditForm({ id, name, target, date }: { id: string; name: string; target: string; date: string | null }) {
+export function GoalEditForm({ id, name, target, date, priority, category, planned }: { id: string; name: string; target: string; date: string | null; priority: GoalPriority; category: GoalCategory; planned: string }) {
   const [s, run, pending] = useActionState(updateGoal.bind(null, id), null);
   return (
     <form action={run} className="grid gap-2">
@@ -32,7 +36,10 @@ export function GoalEditForm({ id, name, target, date }: { id: string; name: str
         <label className="lbl" htmlFor={`ge-n-${id}`}>Nome<input id={`ge-n-${id}`} name="name" defaultValue={name} required maxLength={80} className="field" /></label>
         <label className="lbl" htmlFor={`ge-t-${id}`}>Valor (R$)<input id={`ge-t-${id}`} name="target" defaultValue={target} inputMode="decimal" required className="field" /></label>
         <label className="lbl" htmlFor={`ge-d-${id}`}>Prazo<input id={`ge-d-${id}`} name="date" type="date" defaultValue={date ?? ""} className="field" /></label>
-      </div>
+
+        <label className="lbl" htmlFor={`ge-pr-${id}`}>Prioridade<select id={`ge-pr-${id}`} name="priority" className="field" defaultValue={priority}>{Object.entries(GOAL_PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="lbl" htmlFor={`ge-ct-${id}`}>Categoria<select id={`ge-ct-${id}`} name="category" className="field" defaultValue={category}>{Object.entries(GOAL_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="lbl" htmlFor={`ge-pl-${id}`}>Aporte mensal planejado (R$)<input id={`ge-pl-${id}`} name="planned" inputMode="decimal" defaultValue={planned} placeholder="0,00" className="field" /></label>      </div>
       <Msg s={s} />
       <button className="btn ghost sm w-fit" disabled={pending}>{pending ? "Salvando…" : "Salvar alterações"}</button>
     </form>

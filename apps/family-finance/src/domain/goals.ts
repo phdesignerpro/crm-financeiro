@@ -45,3 +45,44 @@ export function goalProgress(g: GoalInput, today: string): GoalProgress {
 export const GOAL_STATUS_LABEL: Record<GoalStatus, string> = {
   done: "Meta batida", overdue: "Prazo vencido", behind: "Atrasada no ritmo", on_track: "No ritmo", no_date: "Sem prazo",
 };
+
+export type GoalPriority = "high" | "medium" | "low";
+export type GoalCategory = "travel" | "home" | "vehicle" | "education" | "family" | "retirement" | "reserve" | "other";
+export const GOAL_PRIORITY_LABEL: Record<GoalPriority, string> = { high: "Alta", medium: "Média", low: "Baixa" };
+export const GOAL_CATEGORY_LABEL: Record<GoalCategory, string> = {
+  travel: "Viagem", home: "Casa", vehicle: "Veículo", education: "Estudos", family: "Família", retirement: "Aposentadoria", reserve: "Reserva", other: "Outro",
+};
+const PRIORITY_RANK: Record<GoalPriority, number> = { high: 0, medium: 1, low: 2 };
+
+/** Prioridade (alta primeiro), depois prazo mais próximo (sem prazo por último), depois nome. */
+export function sortGoals<T extends { priority: GoalPriority; targetDate: string | null; name: string }>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) =>
+    PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
+    || (a.targetDate ?? "9999-12-31").localeCompare(b.targetDate ?? "9999-12-31")
+    || a.name.localeCompare(b.name, "pt-BR"));
+}
+
+const addMonthsISO = (iso: string, k: number): string => {
+  const y = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)) - 1 + k, d = Number(iso.slice(8, 10));
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const t = new Date(Date.UTC(y, m, Math.min(d, last)));
+  return t.toISOString().slice(0, 10);
+};
+
+export type GoalPlanCheck = {
+  /** Meses para concluir mantendo o aporte planejado (nulo sem aporte planejado ou meta batida). */
+  etaMonths: number | null; etaDate: string | null;
+  /** Quanto falta por mês para cumprir o prazo, se o aporte planejado for menor que o necessário. */
+  shortfall: Cents | null;
+  /** O aporte planejado cumpre o prazo (ou não há prazo / meta batida). */
+  meetsDeadline: boolean;
+};
+
+/** Compara o aporte mensal planejado com o necessário para o prazo. Só informativo. */
+export function planCheck(p: GoalProgress, planned: Cents, today: string): GoalPlanCheck {
+  const finished = p.remaining <= 0;
+  const etaMonths = !finished && planned > 0 ? Math.ceil(p.remaining / planned) : null;
+  const etaDate = etaMonths === null ? null : addMonthsISO(today, etaMonths);
+  const shortfall = p.perMonth !== null && planned < p.perMonth ? p.perMonth - planned : null;
+  return { etaMonths, etaDate, shortfall, meetsDeadline: finished || p.perMonth === null || planned >= p.perMonth };
+}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CardForm } from "@/components/card-forms";
-import { groupInvoices, invoiceFor, limitUsage, projectInvoices } from "@/domain/cards";
+import { Tile } from "@/components/dash-bits";
+import { groupInvoices, invoiceFor, limitAlert, limitUsage, projectInvoices } from "@/domain/cards";
 import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { getCards, loadCardData } from "@/modules/finance/queries";
@@ -21,9 +22,14 @@ export default async function Cartoes() {
     const invoices = groupInvoices(d.rows, d.payments, terms, today);
     const current = invoices.find((i) => i.closing === invoiceFor(today, terms).closing);
     const pendingInv = invoices.filter((i) => i.remaining > 0 && i.status !== "open");
-    return { c, terms, usage: limitUsage(c.limit, c.openingUsed, d.rows, d.payments), current, pendingInv, proj: projectInvoices(d.rows, terms, today, 7) };
+    const future = d.rows.filter((r) => r.occurredOn > today).reduce((s, r) => s + r.amount, 0);
+    return { c, terms, future, usage: limitUsage(c.limit, c.openingUsed, d.rows, d.payments), current, pendingInv, proj: projectInvoices(d.rows, terms, today, 7) };
   }));
 
+  const totalLimit = data.reduce((s, x) => s + x.c.limit, 0);
+  const totalUsed = data.reduce((s, x) => s + x.usage.used, 0);
+  const totalToPay = data.reduce((s, x) => s + x.pendingInv.reduce((a, i) => a + i.remaining, 0), 0);
+  const totalFuture = data.reduce((s, x) => s + x.future, 0);
   const byDue = new Map<string, number>();
   data.forEach((x) => x.proj.forEach((p) => byDue.set(monthKey(p.due), (byDue.get(monthKey(p.due)) ?? 0) + p.total)));
   const proj = [...byDue].sort();
@@ -33,8 +39,16 @@ export default async function Cartoes() {
     <div className="grid gap-4">
       <h1 className="font-display text-3xl font-semibold">Cartões</h1>
       {data.length === 0 && <p className="card text-muted">Nenhum cartão ainda. Cadastre o primeiro abaixo; compras no cartão só saem da conta quando você paga a fatura.</p>}
+      {data.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Tile label="Faturas a pagar" value={formatBRL(totalToPay)} sub="fechadas ou vencidas" tone={totalToPay > 0 ? "bad" : undefined} />
+          <Tile label="Parcelas futuras" value={formatBRL(totalFuture)} sub="compromisso já lançado" />
+          <Tile label="Limite usado" value={formatBRL(totalUsed)} sub={`de ${formatBRL(totalLimit)}`} />
+          <Tile label="Limite disponível" value={formatBRL(totalLimit - totalUsed)} tone="good" />
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
-        {data.map(({ c, usage, current, pendingInv }) => (
+        {data.map(({ c, usage, current, pendingInv, future }) => (
           <Link key={c.id} href={`/cartoes/${c.id}`} className="card grid gap-3 hover:border-accent">
             <div className="flex items-baseline justify-between"><h2 className="font-bold">{c.name}</h2><span className="text-xs text-muted">fecha dia {c.closingDay} · vence dia {c.dueDay}</span></div>
             <div>
@@ -49,7 +63,11 @@ export default async function Cartoes() {
               </div>
               <div className="mt-1 text-xs text-muted">Usado {formatBRL(usage.used)} de {formatBRL(c.limit)} (inclui parcelas futuras)</div>
             </div>
-            {pendingInv.length > 0 && <span className="chip w-fit" style={{ color: "var(--warn)", borderColor: "currentColor" }}>{pendingInv.length} fatura(s) a pagar</span>}
+            <div className="flex flex-wrap gap-2">
+              {pendingInv.length > 0 && <span className="chip w-fit" style={{ color: "var(--warn)", borderColor: "currentColor" }}>{pendingInv.length} fatura(s) a pagar</span>}
+              {limitAlert(usage.usedPct) && <span className="chip w-fit" style={{ color: usage.usedPct >= 70 ? "var(--bad)" : "var(--warn)", borderColor: "currentColor" }}>{limitAlert(usage.usedPct)}% do limite</span>}
+              {future > 0 && <span className="chip w-fit">{formatBRL(future)} em parcelas futuras</span>}
+            </div>
           </Link>
         ))}
       </div>

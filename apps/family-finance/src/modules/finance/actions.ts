@@ -273,6 +273,29 @@ export async function removeInvoicePayment(cardId: string, paymentId: string) {
   revalidatePath(`/cartoes/${cardId}`); revalidatePath("/contas"); revalidatePath("/lancamentos");
 }
 
+/** Cancela as parcelas que ainda não chegaram de uma compra (a partir da próxima). Dá para desfazer logo em seguida. */
+export async function cancelFutureInstallments(cardId: string, planId: string) {
+  const uuid = /^[0-9a-f-]{36}$/;
+  if (!uuid.test(cardId) || !uuid.test(planId)) redirect("/cartoes");
+  const supabase = await createClient();
+  const today = todayInSP();
+  const { data } = await supabase.from("transactions").select("id").eq("card_id", cardId).eq("installment_plan_id", planId).is("deleted_at", null).gt("occurred_on", today).order("occurred_on").limit(1);
+  const first = data?.[0]?.id as string | undefined;
+  if (!first) redirect(`/cartoes/${cardId}?erro=1`);
+  const { error } = await supabase.rpc("delete_installments", { p_id: first, p_scope: "future" });
+  for (const path of ["/cartoes", "/lancamentos", "/inicio"]) revalidatePath(path);
+  redirect(error ? `/cartoes/${cardId}?erro=1` : `/cartoes/${cardId}?cancelada=${first}`);
+}
+
+export async function undoCancelInstallments(cardId: string, firstId: string) {
+  const uuid = /^[0-9a-f-]{36}$/;
+  if (!uuid.test(cardId) || !uuid.test(firstId)) redirect("/cartoes");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_installments", { p_id: firstId });
+  for (const path of ["/cartoes", "/lancamentos", "/inicio"]) revalidatePath(path);
+  redirect(error ? `/cartoes/${cardId}?erro=1` : `/cartoes/${cardId}?restaurada=1`);
+}
+
 export async function anticipatePlan(planId: string, cardId: string, _: FormState, fd: FormData): Promise<FormState> {
   const discount = parseBRL(String(fd.get("discount") || "0"));
   if (discount === null || discount < 0) return { error: "Desconto inválido." };
