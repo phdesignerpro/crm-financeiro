@@ -151,3 +151,25 @@ export async function loadCardData(cardId: string) {
     })),
   };
 }
+
+export type EditableTx = {
+  id: string; kind: "expense" | "income"; amount: Cents; occurredOn: string; description: string; categoryId: string | null;
+  scope: "personal" | "family"; accountId: string | null; cardId: string | null; isInstallment: boolean;
+  status: "confirmed" | "expected"; shares: Record<string, number>;
+};
+/** Um lançamento para edição. Só devolve o que a RLS deixa ler (pessoal do próprio usuário ou da família); a RPC confere de novo quem pode editar. */
+export async function getEditableTx(id: string): Promise<EditableTx | null> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const supabase = await createClient();
+  const { data: t } = await supabase.from("transactions")
+    .select("id, kind, amount, occurred_on, description, category_id, scope, account_id, card_id, installment_plan_id, status").eq("id", id).maybeSingle();
+  if (!t) return null;
+  const { data: sp } = await supabase.from("transaction_splits").select("member_id, share_bps").eq("transaction_id", id);
+  return {
+    id: t.id as string, kind: t.kind as EditableTx["kind"], amount: Number(t.amount), occurredOn: t.occurred_on as string,
+    description: t.description as string, categoryId: (t.category_id as string | null) ?? null, scope: t.scope as EditableTx["scope"],
+    accountId: (t.account_id as string | null) ?? null, cardId: (t.card_id as string | null) ?? null, isInstallment: t.installment_plan_id !== null,
+    status: (t.status as EditableTx["status"]) ?? "confirmed",
+    shares: Object.fromEntries((sp ?? []).map((x) => [x.member_id as string, Number(x.share_bps)])),
+  };
+}

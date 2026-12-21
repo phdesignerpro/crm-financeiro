@@ -146,6 +146,7 @@ function Row({ l, me, nm, catName, accName }: {
             <button className="btn ghost sm" title="Toque para alternar a privacidade" aria-label={`Privacidade: ${PRIV_LABEL[r.privacy]}. Alternar para ${PRIV_LABEL[NEXT_PRIV[r.privacy]]}`}>{PRIV_LABEL[r.privacy]}</button>
           </form>
         )}
+        {canDelete && !l.masked && <Link href={`/lancamentos/${r.id}/editar`} className="btn ghost sm" aria-label={`Editar ${title}`}>Editar</Link>}
         {canDelete && <form action={deleteTransaction.bind(null, r.id)}><button className="btn ghost sm" aria-label={`Excluir ${title}`}>✕</button></form>}
       </div>
     </li>

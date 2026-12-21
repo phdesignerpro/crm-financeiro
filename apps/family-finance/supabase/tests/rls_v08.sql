@@ -91,4 +91,36 @@ select pg_temp.eq((select count(*) from public.visible_transactions(:'h','2026-0
 select pg_temp.expect_fail(format('select public.confirm_income(%L, date ''2026-02-05'')', :'rs'), 'estranho não confirma');
 select pg_temp.as_none();
 select pg_temp.expect_fail(format('select public.confirm_income(%L, date ''2026-02-05'')', :'rs'), 'anônimo não confirma');
+
+-- ===== v0.7.3: editar lançamento =====
+select pg_temp.as_user(:'J');
+select public.create_transaction(jsonb_build_object('household_id',:'h','kind','income','amount',20000,'occurred_on','2026-03-10','description','Errado',
+  'account_id',:'aj','scope','personal')) as re \gset
+select pg_temp.eq(pg_temp.bal(:'aj'), 178000::bigint, 'antes de editar');
+select public.update_transaction(:'re', jsonb_build_object('amount',25000,'occurred_on','2026-03-11','description','Certo'));
+select pg_temp.eq((select description from public.transactions where id = :'re'), 'Certo', 'descrição editada');
+select pg_temp.eq(pg_temp.bal(:'aj'), 183000::bigint, 'saldo recalcula com o novo valor');
+select pg_temp.eq((select occurred_on from public.transactions where id = :'re'), date '2026-03-11', 'data editada');
+select pg_temp.eq((select kind from public.transactions where id = :'re'), 'income', 'tipo não muda');
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',0,''occurred_on'',''2026-03-11'',''description'',''x''))', :'re'), 'valor zero');
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',1,''occurred_on'',''2026-03-11'',''description'','' ''))', :'re'), 'descrição vazia');
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',1,''occurred_on'',''2025-01-01'',''description'',''x''))', :'re'), 'antes da abertura da conta');
+select pg_temp.as_user(:'K');
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',1,''occurred_on'',''2026-03-11'',''description'',''invasor''))', :'re'), 'parceiro não edita lançamento pessoal alheio');
+select pg_temp.as_user(:'L');
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',1,''occurred_on'',''2026-03-11'',''description'',''invasor''))', :'re'), 'estranho não edita');
+select pg_temp.as_none();
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',1,''occurred_on'',''2026-03-11'',''description'',''invasor''))', :'re'), 'anônimo não edita');
+-- família: divisão editável e validada; parcela de cartão só descrição/categoria
+select pg_temp.as_user(:'J');
+select public.create_transaction(jsonb_build_object('household_id',:'h','kind','expense','amount',10000,'occurred_on','2026-03-12','description','Mercado',
+  'account_id',:'aj','scope','family','split_bps',jsonb_build_object(:'J',5000,:'K',5000))) as rf \gset
+select public.update_transaction(:'rf', jsonb_build_object('amount',10000,'occurred_on','2026-03-12','description','Mercado 2','split_bps',jsonb_build_object(:'J',7000,:'K',3000)));
+select pg_temp.eq((select share_bps from public.transaction_splits where transaction_id = :'rf' and member_id = :'J'), 7000, 'divisão editada');
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',10000,''occurred_on'',''2026-03-12'',''description'',''x'',''split_bps'',jsonb_build_object(%L,5000,%L,4000)))', :'rf', :'J', :'K'), 'divisão que não soma 100%');
+select public.create_transaction(jsonb_build_object('household_id',:'h','kind','expense','amount',30000,'occurred_on','2026-03-15','description','TV',
+  'card_id',:'cj','scope','personal','installments',3)) as rp \gset
+select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',9999,''occurred_on'',''2026-03-15'',''description'',''TV''))', :'rp'), 'valor de parcela não muda');
+select public.update_transaction(:'rp', jsonb_build_object('amount',10000,'occurred_on','2026-03-15','description','TV nova'));
+select pg_temp.eq((select description from public.transactions where id = :'rp'), 'TV nova', 'descrição de parcela editável');
 \echo RLS v0.7.1: todos os cenários passaram

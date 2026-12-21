@@ -85,6 +85,7 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
                     {bucket === "received" ? "+" : ""}{formatBRL(l.amount)}
                     {l.amount !== r.amount && <div className="text-[11px] font-medium text-muted">sua parte · total {formatBRL(r.amount)}</div>}
                   </div>
+                  {!masked && r.accountId !== null && mine.has(r.accountId) && <Link href={`/lancamentos/${r.id}/editar`} className="btn ghost sm">Editar</Link>}
                   {canConfirm && <IncomeConfirm id={r.id} amountCents={r.amount} today={today} />}
                   {canReopen && <form action={reopenIncome.bind(null, r.id)}><button className="btn ghost sm" title="Voltar para previsto">Desfazer</button></form>}
                 </li>

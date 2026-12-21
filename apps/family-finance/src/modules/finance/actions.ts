@@ -73,6 +73,35 @@ export async function createTransaction(_: FormState, fd: FormData): Promise<For
   redirect(expected || recurring ? `/renda?m=${d.date.slice(0, 7)}&ok=1` : `/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
 }
 
+const editSchema = z.object({
+  amount: money, date: isoDate, description: z.string().trim().min(1, "Descreva o lançamento.").max(120),
+  categoryId: z.string().optional(), myShare: z.coerce.number().int().min(0).max(100).optional(),
+});
+
+/** Corrige valor, data, descrição, categoria e (na família) a divisão. Tipo, conta/cartão e escopo não mudam. */
+export async function updateTransaction(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  if (!uuid.safeParse(id).success) return { error: "Lançamento inválido." };
+  const p = editSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0]?.message ?? "Dados inválidos." };
+  const ctx = await getContext();
+  const d = p.data;
+  const payload: Record<string, unknown> = { amount: d.amount, occurred_on: d.date, description: d.description, category_id: d.categoryId || null };
+  if (d.myShare !== undefined) {
+    const other = ctx.members.map((m) => m.user_id).filter((i) => i !== ctx.userId);
+    if (other.length === 1) payload.split_bps = { [ctx.userId]: d.myShare * 100, [other[0]!]: 10000 - d.myShare * 100 };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_transaction", { p_id: id, p: payload });
+  if (error) {
+    const msg = error.message ?? "";
+    if (msg.includes("parcela de cartão")) return { error: "Em parcela de cartão só dá para mudar descrição e categoria." };
+    if (msg.includes("anterior à abertura")) return { error: "A data é anterior à abertura da conta." };
+    return { error: "Não foi possível salvar. Você só edita lançamentos seus." };
+  }
+  for (const path of ["/lancamentos", "/renda", "/inicio", "/contas", "/orcamento"]) revalidatePath(path);
+  redirect(`/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
+}
+
 /** O dinheiro caiu: confirma a receita prevista com a data (e, se quiser, o valor) reais. */
 export async function confirmIncome(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const p = z.object({ id: uuid, date: isoDate, amount: z.string().optional() }).safeParse({ id, date: fd.get("date"), amount: fd.get("amount") ?? undefined });

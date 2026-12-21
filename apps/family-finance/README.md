@@ -16,16 +16,17 @@ Controlar salário e clientes que pagam em dias diferentes: lançar o que **est�
 - **Avulso ou Recorrente** (receita em conta): recorrente cria um lançamento por mês, **do mês da data até dezembro** do mesmo ano, no mesmo dia (dia 31 vira o último dia do mês). O primeiro segue a caixa "Ainda não recebi"; **os meses seguintes nascem sempre previstos** e você confirma cada um quando cair. Em dezembro cria só aquele mês.
 - **Recebi**: informa a data real (não pode ser futura) e, se o cliente pagou diferente, o valor real. O saldo da conta sobe nessa data.
 - **Desfazer**: volta uma receita confirmada por engano para "prevista".
+- **Editar** (qualquer lançamento seu, receita ou despesa): botão "Editar" em Lançamentos e Renda corrige valor, data, descrição, categoria e, na família, a divisão. Parcela de cartão só muda descrição e categoria. Tipo, conta/cartão e "pertence a" não mudam (exclua e lance de novo). Mesma regra da exclusão: quem criou ou o beneficiário.
 - Tela **Renda** (`/renda`): previsto no mês, já recebido, falta receber, **atrasado** (data passou e não foi confirmado, inclusive de meses anteriores), por visão Eu/Parceiro(a)/Família.
 - O **saldo projetado** do Início soma as previstas do mês, atrasadas incluídas. Lançamentos mostra "A receber"/"Atrasado".
 - Privacidade igual à de sempre: só o dono da conta confirma; o parceiro vê a previsão conforme a permissão (só o total = mascarada; oculta = ausente).
 
 ### Instalação
-Aplique no SQL Editor, nesta ordem: `0008_renda_prevista.sql` e `0009_renda_recorrente.sql` (a 0009 só substitui uma função; quem já aplicou a 0008 aplica só a 0009). Sem variáveis novas.
+Aplique no SQL Editor, nesta ordem: `0008_renda_prevista.sql`, `0009_renda_recorrente.sql` e `0010_editar_lancamento.sql` (quem já aplicou as anteriores aplica só as que faltam). Sem variáveis novas.
 
 ### Testes executados
 - Vitest: 260 testes (7 novos de renda: classificação, "prevista nunca é realizada", série, totais, receita familiar, projeção, meses até dezembro).
-- RLS v0.7.1 (`supabase/tests/rls_v08.sql`, 31 verificações): previsto não mexe no saldo mesmo com data passada; confirmar com data/valor reais; data futura, anterior à abertura, valor zero, outro membro, estranho e anônimo são recusados; repetição mensal (fim de mês preservado, valor cheio por mês; recorrente com a 1ª recebida e as demais previstas); despesa/cartão/status inválido/repetição de despesa recusados; sem UPDATE direto na tabela; mascaramento para o parceiro. Mutações detectadas: filtro de status no saldo removido; checagem de dono removida.
+- RLS v0.7.1 (`supabase/tests/rls_v08.sql`, 31 verificações): previsto não mexe no saldo mesmo com data passada; confirmar com data/valor reais; data futura, anterior à abertura, valor zero, outro membro, estranho e anônimo são recusados; repetição mensal (fim de mês preservado, valor cheio por mês; recorrente com a 1ª recebida e as demais previstas); despesa/cartão/status inválido/repetição de despesa recusados; sem UPDATE direto na tabela; mascaramento para o parceiro; edição (dono edita e o saldo recalcula; parceiro, estranho e anônimo recusados; valor/descrição/data inválidos; divisão deve somar 100%; parcela de cartão só descrição/categoria). Mutações detectadas: filtro de status no saldo removido; checagem de dono removida.
 - **Não testado em Supabase real, nem as telas no navegador.**
 
 ### Checklist de homologação
@@ -39,12 +40,15 @@ Aplique no SQL Editor, nesta ordem: `0008_renda_prevista.sql` e `0009_renda_reco
 8. **Desfazer** uma confirmada: volta a "A receber" e o saldo desce.
 9. O Início mostra a previsão em "a receber" e no saldo projetado.
 10. Com duas pessoas: o parceiro não consegue confirmar a minha; uma previsão "Só o total" aparece sem descrição; "Oculto" não aparece.
-11. Celular (375 px) e temas claro/escuro.
+11. **Editar**: em Lançamentos, toque em "Editar" numa receita e numa despesa; corrija valor/data/descrição/categoria; o saldo recalcula. Numa parcela de cartão, valor e data ficam travados.
+12. Com duas pessoas: o parceiro não vê "Editar" nos meus lançamentos pessoais; numa despesa da família, mudar a divisão reflete no acerto de contas.
+13. Celular (375 px) e temas claro/escuro.
 
 ### Limitações conhecidas
+- A edição não troca tipo, conta/cartão nem escopo, e não há histórico de versões na tela (o log de auditoria do banco guarda a alteração).
 - A confirmação é manual. Se você importar o extrato (OFX/CSV) com o mesmo crédito, o sistema só avisa "possível duplicata" na importação; **a previsão continua aberta até você tocar Recebi** (senão a renda contaria duas vezes).
 - Só receita em conta pode ficar prevista (cartão é só despesa). Despesa prevista continua sendo a de data futura.
-- Não há edição de uma previsão (valor/data/descrição): exclua e crie de novo. A repetição cria linhas independentes.
+- A repetição cria linhas independentes: editar uma não muda as outras.
 - Não existe cliente como cadastro nem lembrete/notificação de atraso; o atraso aparece na tela Renda e em Lançamentos.
 - Receita familiar prevista: quem confirma é o dono da conta onde ela cairá.
 - A data de recebimento não pode ser anterior à abertura da conta.
