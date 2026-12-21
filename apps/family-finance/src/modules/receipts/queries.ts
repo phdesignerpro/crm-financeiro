@@ -16,10 +16,10 @@ export async function getReceipts(householdId: string): Promise<Receipt[]> {
 }
 
 /** Leituras do mês que contam no teto (falhas são devolvidas). O mês segue o fuso de São Paulo (UTC-3, sem horário de verão). */
-export async function getMonthlyUsage(): Promise<number> {
+export async function getMonthlyUsage(feature: "receipt" | "invoice_pdf" | "assistant" = "receipt"): Promise<number> {
   const supabase = await createClient();
   const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true })
-    .eq("feature", "receipt").neq("status", "failed").gte("created_at", `${todayInSP().slice(0, 7)}-01T00:00:00-03:00`);
+    .eq("feature", feature).neq("status", "failed").gte("created_at", `${todayInSP().slice(0, 7)}-01T00:00:00-03:00`);
   return count ?? 0;
 }
 

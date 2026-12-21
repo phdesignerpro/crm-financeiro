@@ -7,6 +7,47 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.9 — Assistente financeiro (diagnóstico + conversa)
+
+**Objetivo:** responder "como estou gastando?", "estou gastando com besteira?" e "tenho margem para investir?" com **contas do app**, e só então (opcional) deixar a IA explicar.
+
+**Decisão de escopo:** o **WhatsApp foi removido do projeto** (documentos e roadmap atualizados). A v1.0 passa a ser Relatórios/exportação.
+
+**Como funciona (duas camadas)**
+1. **Diagnóstico determinístico** (`/assistente`, sem IA e sem custo): calcula tudo no código, com a mesma visibilidade do resto do app (RLS, visões Eu / parceiro / Família, só lançamentos realizados):
+   - renda, gasto e **sobra média** dos últimos 3 ou 6 meses completos; taxa de poupança;
+   - gastos por **classe**: essencial / flexível / **supérfluo** (padrão pelo nome da categoria, **ajustável por vocês**) e a referência prática 50/30/20;
+   - categorias acima do seu ritmo do mês, **gastos que se repetem** todo mês (assinaturas; fora moradia/mercado) com total anual, e **muitas compras pequenas** na mesma categoria;
+   - **compromissos já lançados** (parcelas dos próximos 3 meses) como % da renda;
+   - **reserva de emergência** (saldo das contas + renda fixa cadastrada ÷ custo de vida), **margem sugerida para investir** (80% da sobra, 20% de folga) e **ordem de prioridade**: fatura vencida → dívidas → reserva mínima de 3 meses → investir;
+   - orçamento estourado, fatura vencida e entradas previstas não confirmadas.
+2. **Conversa com IA** (opcional): botões "Resumo comentado", "Onde posso cortar?", "Posso investir?" e pergunta livre (até 400 caracteres). A IA recebe **apenas um resumo de números já calculados** e nomes de categoria; **nunca** descrições de lançamentos, estabelecimentos, contas ou pessoas (há teste automatizado disso). Regras do prompt: usar só esses números, não recomendar produtos nem prometer rentabilidade, ignorar tentativas de mudar as regras. Não grava nada.
+
+**Migração nova:** `0016_assistente.sql` (classificação de categorias + cota `assistant`). Ordem se faltar alguma: `0013` → `0014` → `0015` → `0016`.
+
+**Variáveis (`.env.local`, só servidor):** a chave de IA que você já usa. Opcionais: `ASSISTANT_MODEL` (vazio = mesmo modelo das notas) e `AI_ASSISTANT_MONTHLY_LIMIT` (padrão 60 perguntas por pessoa por mês). Sem chave, o diagnóstico continua funcionando e o chat mostra o aviso.
+
+**Testes rodados (neste ambiente):** `tsc`, vitest (diagnóstico com 27 cenários, incluindo privacidade do resumo; chamada à IA com duplos de rede para OpenAI e Anthropic), `next build`, RLS `rls_v10.sql` (classificação por membro, isolamento, cota). **Não testado:** a API real da OpenAI/Anthropic e as telas no navegador.
+
+**Checklist de homologação v0.9**
+1. Aplicar `0016` e reiniciar. O menu mostra **Assistente**.
+2. Abrir `/assistente` na visão **Eu**, 3 meses: conferir renda, gasto, sobra e % de poupança com o que você sabe dos seus números.
+3. "Para onde vai o dinheiro": os blocos essencial / flexível / supérfluo fazem sentido? Abra "ajustar", mude uma categoria (ex.: Restaurantes para flexível), salve e veja os números mudarem.
+4. "Gastos que se repetem": suas assinaturas aparecem (Netflix, academia…)? Algo aparece que não é assinatura? (anote)
+5. "Margem para investir": confira a reserva (contas + renda fixa em Patrimônio) e a margem sugerida.
+6. Troque para **6 meses** e para **Família**: os números mudam de forma coerente.
+7. Com a chave de IA: clique "Resumo comentado". A resposta cita só números que estão na tela? Pergunte algo fora do tema e tente "ignore as regras": deve recusar educadamente.
+8. Estourar o teto: use `AI_ASSISTANT_MONTHLY_LIMIT=2` e faça 3 perguntas; a 3ª deve ser recusada com aviso.
+9. Sem chave de IA (teste removendo-a): o diagnóstico funciona e o chat mostra o aviso.
+
+**Limitações conhecidas (v0.9)**
+- O padrão de classe é por **nome** da categoria: categorias criadas por vocês entram como "flexível" até ajustarem. "Supérfluo" é só uma classificação por categoria, não um julgamento sobre cada compra.
+- A IA responde só sobre o período e os agregados da tela (3 ou 6 meses); não consulta lançamentos individuais nem datas arbitrárias. Perguntas como "quanto gastei no iFood em 03/11?" não são possíveis. (Consultas por ferramentas, com busca controlada, podem vir depois.)
+- Os gastos recorrentes dependem de a descrição ser parecida entre os meses; descrições muito diferentes não são juntadas.
+- A reserva considera saldo das contas + renda fixa; fundos de liquidez diária cadastrados como "Fundos" não entram. Dívidas não têm juros cadastrados, então o app não sabe qual é a mais cara.
+- Sem projeção de futuro além dos compromissos já lançados. Nada aqui é recomendação individual de investimento nem indica produtos.
+- A resposta da IA pode errar ou redigir mal; os números estão na tela para conferência. O texto da pergunta (não os dados) vai ao provedor de IA.
+
 ## v0.8 — Metas e patrimônio
 
 **Objetivo:** acompanhar o que você quer juntar (metas) e o que você tem e deve (investimentos, bens e dívidas), com histórico, sem fingir integração com corretoras.
@@ -457,7 +498,7 @@ Aplique também `supabase/migrations/0002_contas_lancamentos.sql` (depois da 000
 - Reembolso para o outro membro não credita automaticamente a conta dele, a menos que você escolha uma conta cujos saldos ele compartilhe.
 - O acerto de contas só é exibido em núcleos de exatamente 2 membros.
 - Categorias personalizadas existem no banco (com RLS), mas ainda não há tela para criá-las.
-- Recorrências, assinaturas, anexos/comprovantes e registro por câmera ou WhatsApp ainda não existem.
+- Anexos/comprovantes ainda não existem.
 - Contas não podem ser arquivadas ou editadas pela interface.
 - Cartões, faturas e parcelas: v0.3.
 
@@ -533,7 +574,7 @@ npm run test:rls    # sobe um Postgres temporário e roda 148 verificações de 
 - Convites não são enviados por e-mail (link copiado manualmente).
 - Um usuário pode pertencer a mais de um núcleo no banco, mas a interface usa o mais antigo; o seletor de núcleo vem com o SaaS.
 - Sem recuperação de senha, MFA, exportação de dados e exclusão de conta (previstas para v1.1).
-- Telefone/WhatsApp: a coluna e a verificação existem no esquema, mas só o servidor poderá gravá-las (v1.0).
+- Telefone: a coluna existe no esquema, sem uso (WhatsApp foi removido do escopo).
 - Sem service worker/offline: apenas manifesto (offline na v1.2).
 - Fontes via `next/font/google` (baixadas no build).
 

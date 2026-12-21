@@ -1,7 +1,7 @@
 # PH Family Finance — Arquitetura e proposta (Etapa 1, para aprovação)
 
 Status: **proposta, nada implementado além do protótipo navegável** (`prototype/index.html`).
-Os valores de custo e as condições de provedores externos (WhatsApp, Open Finance, preços de IA) são **estimativas de planejamento** e precisam ser confirmados nos sites oficiais antes de qualquer contratação.
+Os valores de custo e as condições de provedores externos (Open Finance, preços de IA) são **estimativas de planejamento** e precisam ser confirmados nos sites oficiais antes de qualquer contratação.
 
 > Observação sobre o repositório: este repositório já contém o "Meu Caixa" (Next.js, uso individual, `user_id = auth.uid()`). O PH Family Finance é multi-núcleo e tem outro modelo de dados. Proponho **não misturar**: código novo em `apps/family-finance` (ou repositório próprio), reaproveitando apenas ideias/trechos do `src/services/finance.ts` depois de revisados. Ver decisão D1.
 
@@ -16,7 +16,7 @@ Os valores de custo e as condições de provedores externos (WhatsApp, Open Fina
 | D3 | Gasto pessoal "só o total" | Soma entra no consolidado como **"Privado"**, sem descrição/categoria. Com 2 membros, o outro consegue deduzir o valor por subtração; o app avisa isso ao usuário (risco R3) |
 | D4 | Provedor de IA inicial | Um provedor atrás de interface própria; trocável por configuração |
 | D5 | Hospedagem | Supabase região São Paulo + Vercel (ou equivalente) |
-| D6 | WhatsApp | Começar com **número exclusivo 1:1**; grupos só se a elegibilidade oficial for confirmada |
+| D6 | WhatsApp | **Removido do escopo** por decisão do titular em 21/12/2026. O registro continua por digitação, importação e foto da nota |
 | D7 | Nome | "PH Family Finance" é provisório; checar disponibilidade de marca/domínio antes de comercializar |
 | D8 | Cobrança SaaS | Fora do MVP; modelagem de `plans`/`subscriptions` já prevista |
 
@@ -36,7 +36,6 @@ flowchart TB
     DOM[Domínio financeiro: funções puras e testadas]
     SVC[Serviços: lançamentos, cartões, importação, metas...]
     AIORCH[Orquestrador de IA: tools determinísticas]
-    WH[Webhook WhatsApp]
   end
   subgraph Supa["Supabase (sa-east-1)"]
     AUTH[Auth]
@@ -45,7 +44,6 @@ flowchart TB
     CRON[pg_cron / Edge Functions]
   end
   subgraph Ext["Externos (somente APIs oficiais)"]
-    WA[WhatsApp Cloud API]
     LLM[Provedor(es) de IA]
     OCR[OCR convencional]
     OF[Open Finance via provedor autorizado - fase futura]
@@ -56,7 +54,6 @@ flowchart TB
   SVC --> ST
   AIORCH --> DOM
   AIORCH --> LLM
-  WA --> WH --> SVC
   SVC --> OCR
   CRON --> SVC
   OF -.-> SVC
@@ -67,7 +64,7 @@ flowchart TB
 1. **Dinheiro = inteiro em centavos** (`bigint`), nunca `float`. Datas de competência como `date`, instantes como `timestamptz`; exibição em `America/Sao_Paulo`.
 2. **Domínio puro** (`/domain`): todo cálculo (consolidação, divisão, parcelas, faturas, projeções, metas) é função pura, sem I/O, com testes. A IA **só chama** essas funções (tool calling) e **explica** o resultado.
 3. **Multi-núcleo desde o dia 1**: toda tabela de negócio tem `household_id`; RLS por participação no núcleo + regra de visibilidade por linha.
-4. **Dados sensíveis só no servidor**: chaves de IA, WhatsApp e `service_role` jamais vão ao navegador. O cliente usa apenas a chave `anon` + RLS.
+4. **Dados sensíveis só no servidor**: chaves de IA e `service_role` jamais vão ao navegador. O cliente usa apenas a chave `anon` + RLS.
 5. **Idempotência**: importações, webhooks e jobs usam chaves naturais/`fingerprint` com índice único.
 6. **Auditoria**: alterações em lançamentos, permissões e conciliações geram registro em `audit_log` (gravado por trigger, imutável para o usuário).
 7. **Lógica crítica em código, não em n8n**: n8n fica para cola (notificações, rotinas de e-mail/lembretes), nunca para regra financeira ou autorização.
@@ -82,7 +79,7 @@ apps/family-finance/
                             #   invoices, budgets, goals, projections, reconcile
     modules/                # accounts, transactions, cards, budgets, goals,
                             #   investments, imports, receipts, assistant,
-                            #   whatsapp, reports, household, privacy
+                            #   reports, household, privacy
     ai/                     # providers/, tools/, prompts/, usage-meter
     lib/                    # supabase clients, env, logger, i18n pt-BR
     components/             # ui/, charts/, shell/
@@ -110,7 +107,6 @@ PH Family Finance
 ├── 7 Patrimônio e investimentos
 ├── 8 Importação de faturas (PDF/CSV/OFX) ──► revisão, duplicidade
 ├── 9 Leitura de notas fiscais (OCR + IA) ──► conciliação com fatura
-├── 10 WhatsApp ──► mesmo pipeline de 9 + consultas
 ├── 11 Assistente IA ──► tools sobre o domínio
 ├── 12 Relatórios e exportações
 └── Plataforma SaaS (futuro): planos, cobrança, multi-núcleo por usuário
@@ -143,7 +139,6 @@ Seletor global no topo: **Eu · Parceiro(a) · Família** (o seletor de "Parceir
 /mais
    /mais/familia           membros, convites, permissões
    /mais/privacidade       níveis, o que o parceiro vê
-   /mais/whatsapp          telefone verificado, número do assistente
    /mais/ia                orçamento mensal de IA e consumo
    /mais/dados             exportar, backup, excluir conta
    /mais/auditoria         histórico de alterações
@@ -206,20 +201,18 @@ status          realized | committed | pending_review
 installment_id  null ou parcela
 external_id     (FITID OFX, id do provedor)
 fingerprint     hash(source, data, valor, merchant normalizado, nº parcela, ocorrência)
-origin          manual | import | receipt | whatsapp | open_finance | recurrence
+origin          manual | import | receipt | open_finance | recurrence   (o valor 'whatsapp' ainda existe na restrição do banco, sem uso)
 ```
 
 Índices únicos: `(household_id, source_id, external_id)` e `(household_id, source_id, fingerprint)` — garantem idempotência.
 
-### 4.3 Importação, recibos, WhatsApp, IA, auditoria
+### 4.3 Importação, recibos, IA, auditoria
 
 | Tabela | Finalidade |
 |---|---|
 | `import_batches` | arquivo (sha256 único por cartão/período), formato, status, parser usado |
 | `import_items` | linha bruta, normalizada, sugestão de categoria, `dup_status` (`none`/`exact`/`probable`/`receipt_match`), decisão do usuário |
 | `receipts` | documento, extração (JSON), confiança, `engine` (`ocr`/`llm`), status de revisão |
-| `whatsapp_identities` | member_id, phone_e164, verified_at, opt_in_at |
-| `whatsapp_messages` | wa_message_id **único** (idempotência do webhook), direção, tipo, estado do fluxo, vínculo com receipt/transaction |
 | `ai_usage` | household_id, user_id, feature, provider, model, tokens_in/out, cost_micros_brl, request_id |
 | `ai_budgets` | household_id, month, limit_micros_brl, hard_stop |
 | `audit_log` | actor_id, entity, entity_id, action, before, after, at, ip/origin |
@@ -254,7 +247,7 @@ Cada regra vira função pura + teste.
 | R9 | Consolidado familiar inclui pessoais `detail` e `totals_only`; **exclui `hidden`** | Verificação: *Eu + Parceiro(a) visíveis = Família* |
 | R10 | **Acerto de contas**: saldo = Σ(pago pelo membro nos gastos familiares) − Σ(parte do membro) − reembolsos recebidos | Exibido como "Fulano deve R$ X a Beltrano" |
 | R11 | Importação **idempotente** | Índice único por `fingerprint`/`external_id`; reimportar o mesmo arquivo não cria nada |
-| R12 | Despesa registrada por foto/WhatsApp **concilia** com a fatura | Match por valor + data (±3 dias) + similaridade do estabelecimento; vira `reconciled`, nunca soma duas vezes |
+| R12 | Despesa registrada por foto **concilia** com a fatura | Match por valor + data (±3 dias) + similaridade do estabelecimento; vira `reconciled`, nunca soma duas vezes |
 | R13 | Histórico preservado | Edição gera `audit_log`; exclusão é lógica; conciliações guardam quem/quando |
 | R14 | Estorno/chargeback reduz a despesa original, não vira receita | `kind=expense` com valor negativo vinculado ao original |
 
@@ -277,12 +270,7 @@ Pipeline: `upload → hash do arquivo → detectar formato → parser → normal
 Opcional futuro: ler o **QR Code da NFC-e** (chave de acesso) para dados exatos; a consulta pública varia por estado, então entra só depois de validar viabilidade por UF.
 
 ### 6.3 WhatsApp
-- **Somente WhatsApp Business Platform (Cloud API oficial)**. Sem bibliotecas não oficiais, sem automação de número pessoal.
-- Número exclusivo do assistente; cada membro conversa 1:1. Identificação por **telefone verificado** (código enviado pelo app → confirmação no WhatsApp); mensagens de números não vinculados recebem apenas orientação de cadastro.
-- Fluxo: webhook (assinatura validada, `wa_message_id` único) → fila → mídia baixada pela API → pipeline de 6.2/áudio→texto → resposta com **botões de confirmação** → só após "Sim" grava a transação.
-- Consultas (saldo, orçamento, gastos do mês) usam as tools do assistente, sem inventar valores.
-- Restrições a considerar: janela de atendimento de 24 h (fora dela só *templates* aprovados), verificação do negócio pela Meta, cobrança por tipo de conversa/mensagem.
-- **Grupos**: a Cloud API passou a ter suporte a grupos para empresas, mas com **requisitos de elegibilidade e limites que preciso validar na documentação oficial e na sua conta antes de prometer**. Plano: spike na v1.0; se inviável, mantém o 1:1 (decisão D6).
+- **Removido do escopo** (decisão do titular, 21/12/2026). Nenhuma integração, número ou webhook será construído. Se voltar a ser desejado, é um novo projeto com análise própria de custo, elegibilidade e privacidade.
 
 ### 6.4 Open Finance (fase futura)
 - Consumo via **provedor autorizado** (agregador regulado), com consentimento do usuário e revogação no app. O sistema **nunca** vê nem guarda senha ou credencial bancária; guarda apenas o identificador do consentimento e tokens do provedor, criptografados.
@@ -294,13 +282,13 @@ Opcional futuro: ler o **QR Code da NFC-e** (chave de acesso) para dados exatos;
 - Guardrails: sem ações de movimentação de dinheiro, sem recomendação de produto financeiro, dados filtrados pelas permissões do usuário que perguntou, limites de tamanho de contexto.
 
 ### 6.6 n8n
-Usar só para: lembretes de vencimento, resumo semanal por WhatsApp/e-mail, alertas de orçamento. Disparado por eventos do app; sem acesso direto ao banco com `service_role`.
+Usar só para: lembretes de vencimento, resumo semanal por e-mail, alertas de orçamento. Disparado por eventos do app; sem acesso direto ao banco com `service_role`.
 
 ---
 
 ## 7. Estimativa de custos operacionais
 
-Premissas (família típica): ~150 lançamentos/mês, 2 faturas importadas/mês, ~20 comprovantes, ~200 mensagens de WhatsApp, ~60 perguntas ao assistente. **Valores de referência em USD, a confirmar nos sites oficiais**; câmbio de planejamento R$ 5,50/US$.
+Premissas (família típica): ~150 lançamentos/mês, 2 faturas importadas/mês, ~20 comprovantes, ~60 perguntas ao assistente. **Valores de referência em USD, a confirmar nos sites oficiais**; câmbio de planejamento R$ 5,50/US$.
 
 | Item | Início (1 família) | ~100 famílias |
 |---|---|---|
@@ -309,7 +297,6 @@ Premissas (família típica): ~150 lançamentos/mês, 2 faturas importadas/mês,
 | Domínio, e-mail transacional, monitoramento | ~US$ 5–15/mês | ~US$ 30–60 |
 | IA (classificação, notas, assistente) | **~R$ 3–12/família/mês** com OCR convencional + roteamento | proporcional, controlado por orçamento |
 | OCR convencional | frações de centavo por página; muitas vezes gratuito/baixo | baixo |
-| WhatsApp Cloud API | mensagens de serviço (resposta dentro de 24 h) tendem a ser gratuitas; notificações ativas por *template* são cobradas por mensagem | depende do volume de templates |
 | Open Finance (provedor) | n/a no MVP | tipicamente cobrança por conexão ativa; cotar |
 | **Total inicial aproximado** | **≈ US$ 50–60 fixos + IA** (≈ R$ 300–350) | custo por família cai com escala |
 
@@ -331,8 +318,7 @@ Cada versão entrega: objetivo, funcionalidades, código executável, migração
 | **v0.6 Importação PDF** | Faturas em PDF | Parsers por emissor + fallback IA, parcelas detectadas | Conjunto de PDFs reais anonimizados |
 | **v0.7 Notas fiscais** | Foto → lançamento | Câmera, OCR, IA sob demanda, revisão, conciliação com fatura | R12, medição de custo por nota |
 | **v0.8 Metas e patrimônio** | Planejamento | Metas, aportes, simulações, investimentos, evolução patrimonial | Simulador de prazo, patrimônio individual×família |
-| **v0.9 Assistente IA** | Conversa sobre os dados | Tools determinísticas, chat, insights, controle de custo | "Sem valores inventados" (testes com respostas conferidas) |
-| **v1.0 WhatsApp** | Registro por mensagem | Verificação de telefone, foto/texto/áudio, confirmação, consultas | Idempotência do webhook, número desconhecido, janela de 24 h |
+| **v0.9 Assistente financeiro** | Diagnóstico e conversa sobre os dados | Diagnóstico determinístico (gastos por classe, supérfluos, recorrentes, reserva, margem para investir) + chat de IA que só explica números já calculados, controle de custo | "Sem valores inventados" (a IA só recebe agregados; testes de privacidade do resumo) |
 | **v1.1 Relatórios** | Fechar o ciclo | Relatórios mensais/anuais/por usuário, fluxo de caixa, exportações, backup/exclusão de conta | Totais batendo com o dashboard |
 | **v1.2 Qualidade** | Prontidão para uso diário | Offline-first de lançamentos, push, desempenho, acessibilidade, auditoria visual | Responsividade, Lighthouse |
 | **v2.x SaaS** | Outras famílias | Planos, cobrança, onboarding, Open Finance, suporte | Isolamento entre núcleos em escala |
@@ -344,14 +330,13 @@ Cada versão entrega: objetivo, funcionalidades, código executável, migração
 | # | Risco | Impacto | Mitigação |
 |---|---|---|---|
 | R1 | Parsing de PDFs muda por banco/layout | Alto | Parsers versionados + fallback IA + revisão obrigatória + corpus de PDFs de teste |
-| R2 | Grupos de WhatsApp podem não ser elegíveis | Médio | 1:1 com número exclusivo como padrão; spike antes de prometer |
 | R3 | Privacidade "só total" vaza por subtração com 2 membros | Médio | Aviso explícito ao usuário; opção `hidden`; agregação mínima |
 | R4 | RLS mal escrita vaza dados entre famílias | Crítico | Testes SQL automatizados, revisão dupla, `security definer` mínimos |
 | R5 | Custo de IA fora de controle | Médio | Orçamento com parada rígida, OCR primeiro, métricas por feature |
 | R6 | Alucinação de valores pela IA | Alto | Tools determinísticas, validação de números citados, prompts que proíbem cálculo |
 | R7 | Conciliação errada (duplicar/ocultar gasto) | Alto | Match só sugerido quando o score é alto, confirmação do usuário, desfazer |
 | R8 | Arredondamento na divisão | Médio | Centavos inteiros; sobra atribuída ao pagador; testes por propriedade |
-| R9 | Regras fiscais/regulatórias (LGPD, Open Finance, WhatsApp) | Alto | Consentimentos, política de retenção, exclusão/exportação, revisão jurídica antes do SaaS |
+| R9 | Regras fiscais/regulatórias (LGPD, Open Finance) | Alto | Consentimentos, política de retenção, exclusão/exportação, revisão jurídica antes do SaaS |
 | R10 | Next.js desta versão difere do que conheço | Médio | Ler `node_modules/next/dist/docs/` antes de codificar, conforme `AGENTS.md` |
 | R11 | Fuso horário/fechamento de fatura | Médio | Datas como `date`, testes de virada de mês e de dia de fechamento |
 | R12 | Reaproveitar o Meu Caixa gera acoplamento | Baixo | Decisão D1 |
@@ -383,7 +368,7 @@ Arquivo: `prototype/index.html` (também publicado como artefato). É **estátic
 
 O que nele é **real** (calculado em tempo de execução a partir dos dados de exemplo): consolidação Eu/Parceiro/Família, privacidade por gasto, divisão e acerto de contas, faturas e projeção de parcelas, orçamento, simulação de metas, **leitor de CSV com detecção de duplicidade, parcelas e conciliação**, relatório por membro e as respostas do assistente.
 
-O que é **ilustração, não integração**: leitura de nota fiscal por IA (a tela mostra valores de exemplo), fluxo do WhatsApp (conversa roteirizada), OFX/PDF (não lidos), IA conversacional (apenas perguntas pré-definidas respondidas por funções locais).
+O que é **ilustração, não integração**: leitura de nota fiscal por IA (a tela mostra valores de exemplo), OFX/PDF (não lidos), IA conversacional (apenas perguntas pré-definidas respondidas por funções locais).
 
 ---
 

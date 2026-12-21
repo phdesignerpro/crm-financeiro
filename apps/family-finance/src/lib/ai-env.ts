@@ -18,7 +18,10 @@ export const AI_MISSING_KEY_TEXT = "falta OPENAI_API_KEY (ou ANTHROPIC_API_KEY) 
 const defaultModel = AI_PROVIDER === "openai" ? DEFAULT_OPENAI_MODEL : DEFAULT_RECEIPT_MODEL;
 export const RECEIPT_MODEL = (process.env.RECEIPT_MODEL ?? "").trim() || defaultModel;
 export const INVOICE_MODEL = (process.env.INVOICE_MODEL ?? "").trim() || RECEIPT_MODEL;
+export const ASSISTANT_MODEL = (process.env.ASSISTANT_MODEL ?? "").trim() || RECEIPT_MODEL;
 const clamp = (v: unknown, def: number) => Math.min(1000, Math.max(1, Math.floor(Number(v) || def)));
 /** Tetos por pessoa por mês (controle de custo). Notas: padrão 60. Faturas em PDF: padrão 20. Limitados a 1–1000. */
 export const RECEIPT_MONTHLY_LIMIT = clamp(process.env.AI_RECEIPT_MONTHLY_LIMIT, 60);
 export const INVOICE_MONTHLY_LIMIT = clamp(process.env.AI_INVOICE_MONTHLY_LIMIT, 20);
+/** Perguntas ao assistente por pessoa por mês (padrão 60). */
+export const ASSISTANT_MONTHLY_LIMIT = clamp(process.env.AI_ASSISTANT_MONTHLY_LIMIT, 60);
