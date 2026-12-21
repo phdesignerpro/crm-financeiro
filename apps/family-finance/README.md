@@ -1,8 +1,67 @@
-# PH Family Finance — v0.6 Importação de fatura em PDF
+# PH Family Finance — v0.7 Notas fiscais por foto (IA)
 
-As versões anteriores seguem intactas; cada uma estende a anterior. A v0.6 vem primeiro, depois a v0.5 e as demais.
+As versões anteriores seguem intactas; cada uma estende a anterior. A v0.7 vem primeiro, depois a v0.6 e as demais.
 
 App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica em `apps/family-finance`, **isolado** do "Meu Caixa" da raiz do repositório (decisão D1 da arquitetura). Proposta completa: `docs/family-finance/ARQUITETURA.md`.
+
+---
+## v0.7 — Leitura de notas fiscais por foto, com conciliação
+
+### Objetivo
+Fotografar uma nota, conferir o que a IA leu e registrar a compra **sem contar duas vezes**: se o banco/cartão já trouxe o lançamento, a nota é vinculada a ele.
+
+### Funcionalidades
+- **`/notas`**: tire ou escolha uma foto (JPEG, PNG ou WebP). Ela é **reduzida no aparelho** (até 1600 px) antes de enviar, o que barateia e acelera a leitura.
+- **Leitura por IA** (SDK oficial da Anthropic, chamada no servidor, saída estruturada em JSON). A IA só **transcreve** o que está impresso; **toda conversão é feita por código**: valores viram centavos, a data vira ISO, a soma dos itens é recalculada. O modelo nunca faz conta.
+- **Revisão obrigatória**: nada é gravado sem você confirmar. Avisos para data ilegível/futura/antiga, total ilegível, itens sem valor e soma dos itens diferente do total.
+- **Conciliação**: se existe uma despesa sua, sem nota, com **o mesmo valor** e data a até 3 dias, a tela oferece **vincular** (recomendado) em vez de criar outra. Vincular não cria lançamento e só completa a categoria se faltava. Também avisa se já existe nota de mesmo valor/data.
+- **Criar lançamento** a partir da nota (conta ou cartão seu, pessoal ou família com divisão, privacidade), com origem `receipt`. Tudo é atômico no banco.
+- A **mesma foto não é lida duas vezes** (impressão digital SHA-256): nem gasta IA nem duplica.
+- **Controle de custo**: teto mensal de leituras por pessoa (padrão 60, configurável até 1000), reservado de forma atômica **antes** da chamada; se a chamada falha por erro de rede/API a vaga é devolvida. Uso (tokens) fica registrado em `ai_usage`, visível só ao próprio usuário.
+
+### Segurança e privacidade
+- A chave `ANTHROPIC_API_KEY` fica **só no servidor** (sem `NEXT_PUBLIC_`). Sem ela, o recurso fica desativado e a tela diz isso; nada é simulado.
+- A foto vai ao provedor de IA (Anthropic) apenas para leitura e **não é guardada por nós**: guardamos só os dados lidos (estabelecimento, data, total, itens), o modelo usado e o SHA-256 da foto. Consulte a política de privacidade do provedor.
+- As **notas são privadas do dono** (RLS): nem o titular do núcleo nem o parceiro veem os itens, mesmo em lançamento da família.
+- O texto da imagem é tratado como dado: o prompt manda ignorar instruções na imagem, a IA **não tem ferramentas**, e a saída é validada por esquema e por código; o pior efeito de uma nota maliciosa é um valor errado que você vê na revisão.
+- Mensagens de erro do provedor nunca são repassadas ao usuário.
+
+### Instalação (acréscimo)
+1. `npm install` (nova dependência `@anthropic-ai/sdk`).
+2. Aplique `supabase/migrations/0007_notas_ia.sql`.
+3. No servidor, defina `ANTHROPIC_API_KEY` (e, se quiser, `RECEIPT_MODEL` e `AI_RECEIPT_MONTHLY_LIMIT`; veja `.env.example`). **Opcional**: sem a chave o resto do app funciona normalmente.
+- O modelo padrão é **`claude-haiku-5-5`**, escolhido por custo (requisito de controle de custo de IA). Estimativa, **não medida**: uma foto de 1600 px usa em torno de 2 a 3 mil tokens de entrada; com o preço de tabela do Haiku 5.5 isso dá frações de centavo por nota. Troque via `RECEIPT_MODEL` se a leitura não for boa o bastante.
+
+### Testes executados
+```bash
+npx tsc --noEmit
+npx vitest run                    # 251 testes
+npx next build
+bash supabase/tests/run-rls.sh    # Postgres real: v0.1 a v0.7
+```
+- Domínio e módulo de IA: 31 testes novos (normalização, avisos, conciliação, pedido montado para a API, tratamento de recusa/truncamento/JSON inválido, mensagens de erro). **Os testes de IA usam um duplo no lugar do cliente: nenhuma chamada real à API foi feita.**
+- RLS v0.7: 36 verificações em Postgres real (teto atômico e devolução, privacidade das notas e do uso, vincular só a despesa própria e uma nota por lançamento, mesma foto bloqueada, atomicidade, apagar nota preserva o lançamento). Quatro mutações feitas e detectadas.
+- **Não verificado**: a leitura real por IA (sem chave e sem acesso à API neste ambiente, então a qualidade da leitura de notas brasileiras e a aceitação do pedido pela API não foram medidas), o redimensionamento no navegador e as telas contra um Supabase real.
+
+### Checklist de homologação
+1. Aplicar a migração, definir `ANTHROPIC_API_KEY` e reiniciar o servidor.
+2. Em `/notas`, fotografar uma nota de mercado nítida: conferir estabelecimento, data, total e itens lidos.
+3. Fotografar uma nota amassada/escura/cortada: devem aparecer avisos ou erro claro, nunca valores inventados.
+4. Lançar antes uma despesa de mesmo valor (ou importar o extrato) e fotografar a nota: a opção **Vincular** deve aparecer marcada.
+5. Enviar a mesma foto de novo: mensagem de que já foi registrada, sem gastar leitura.
+6. Enviar algo que não é nota (uma selfie): deve recusar.
+7. Baixar `AI_RECEIPT_MONTHLY_LIMIT` para 2 e testar o bloqueio na terceira leitura.
+8. Com duas pessoas: o parceiro não vê as notas. Celular (375 px) e temas claro/escuro.
+9. **Me diga a taxa de acerto** em notas reais: ajusto o prompt/modelo.
+
+### Limitações conhecidas
+- **A foto não é arquivada** (não há comprovante para rever depois). Armazenar a imagem (Supabase Storage com URL assinada) fica para uma versão futura.
+- Qualidade da leitura depende da foto e do modelo; notas longas (muitos itens) podem ser truncadas e pedem foto só dos totais. Máximo de 100 itens guardados.
+- Itens ficam só como detalhe da nota: **não** são divididos por categoria nem entram no orçamento.
+- Conciliação exige **mesmo valor** em até 3 dias: gorjeta, taxa de serviço ou arredondamento do cartão quebram o vínculo automático (dá para criar novo ou ajustar o total).
+- A nota só concilia com lançamento seu (conta/cartão seu); compras de outros membros não aparecem como candidatas.
+- HEIC puro não é lido; o aparelho costuma converter para JPEG ao escolher a foto, e o app avisa quando não consegue abrir.
+- O teto de leituras é por pessoa, não por núcleo; o custo real depende do preço vigente do modelo.
 
 ---
 ## v0.6 — Importação de fatura de cartão em PDF
