@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DonutChart, IncomeExpenseChart } from "@/components/charts";
-import { Tile, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
+import { CalendarClock, CreditCard, Hourglass, Landmark, LineChart, Percent, Scale, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { StatCard, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
 import { ViewControls } from "@/components/view-controls";
 import { formatDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
@@ -38,78 +39,64 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
         </section>
       ) : (
         <>
-          <section className="card grid gap-3" aria-label="Posição financeira">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Tile label="Saldo disponível hoje" value={formatBRL(o.balance)} sub={`${o.accountCount} conta(s)`} tone={o.balance >= 0 ? undefined : "bad"} />
-              <Tile label="Projetado até o fim do mês" value={formatBRL(o.projected.projected)} sub={`+${formatBRL(o.projected.plannedIncome)} a receber · −${formatBRL(o.projected.plannedExpense)} previstos`} tone={o.projected.projected >= 0 ? undefined : "bad"} />
-              <Tile label="Patrimônio líquido" value={formatBRL(o.worth)} sub={o.wealthCount > 0 ? "contas + investimentos − dívidas − cartão" : "contas − dívida de cartão"} tone={o.worth >= 0 ? undefined : "bad"} />
+          <section className="card grid gap-5 lg:grid-cols-[1.2fr_1fr]" aria-label="Disponível de verdade">
+            <div className="grid content-start gap-2">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted">Disponível de verdade</div>
+              <div className={`text-4xl font-semibold tracking-tight ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</div>
+              <p className="text-sm text-muted">
+                Quanto você pode gastar sem comprometer contas e faturas dos próximos {o.available.horizonDays} dias.
+                {o.available.balance > 0 && o.available.committed > 0 ? <> Seu saldo em conta é {formatBRL(o.available.balance)}, mas {formatBRL(Math.min(o.available.committed, o.available.balance))} já têm destino.</> : null}
+              </p>
+              <p className="text-xs text-muted">Receitas a receber não entram na conta (só depois de “Recebi”). Metas e reserva ainda ficam dentro do saldo.{o.key === "parceiro" ? " Cartões de outros membros não aparecem." : ""}</p>
             </div>
-            <p className="text-xs text-muted">
-              Considera só o que você enxerga{o.hiddenAccounts > 0 ? ` (${o.hiddenAccounts} conta(s) sem saldo compartilhado ficam de fora)` : ""}. O projetado desconta faturas de cartão que vencem este mês e ignora lançamentos de contas que você não vê.
-              Veja investimentos e dívidas em Patrimônio e seus objetivos em Metas.
-            </p>
-          </section>
-
-          <section className="card grid gap-2" aria-label="Disponível de verdade">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div><h2 className="text-sm font-semibold">Disponível de verdade</h2><p className="text-xs text-muted">Saldo menos o que já está comprometido nos próximos {o.available.horizonDays} dias</p></div>
-              <div className={`text-3xl font-semibold tracking-tight ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</div>
-            </div>
-            <dl className="grid gap-1 text-sm sm:grid-cols-3">
-              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">Saldo das contas</dt><dd className={`font-semibold ${o.available.balance < 0 ? "text-bad" : ""}`}>{formatBRL(o.available.balance)}</dd></div>
-              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">− Faturas de cartão</dt><dd className="font-semibold">{formatBRL(o.available.invoices)}</dd></div>
-              <div className="flex justify-between gap-2 sm:block"><dt className="text-muted">− Despesas previstas</dt><dd className="font-semibold">{formatBRL(o.available.plannedExpense)}</dd></div>
+            <dl className="grid content-start gap-1.5 text-sm">
+              <div className="flex justify-between gap-3"><dt className="font-medium">Saldo atual</dt><dd className={`font-semibold ${o.available.balance < 0 ? "text-bad" : ""}`}>{formatBRL(o.available.balance)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Despesas previstas</dt><dd className="text-bad">−{formatBRL(o.available.plannedExpense)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Faturas de cartão</dt><dd className="text-bad">−{formatBRL(o.available.invoices)}</dd></div>
+              <div className="mt-1 flex justify-between gap-3 border-t border-line pt-2"><dt className="font-medium">Disponível</dt><dd className={`font-semibold ${o.available.available >= 0 ? "text-good" : "text-bad"}`}>{formatBRL(o.available.available)}</dd></div>
             </dl>
-            <p className="text-xs text-muted">Receitas a receber não entram na conta (só depois de “Recebi”). Ainda não separa metas nem reserva: o que você guarda continua dentro do saldo.{o.key === "parceiro" ? " Cartões de outros membros não aparecem." : ""}</p>
           </section>
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="Receitas realizadas" value={formatBRL(o.summary.income)} tone="good" />
-            <Tile label="Despesas realizadas" value={formatBRL(o.summary.expense)} />
-            <Tile label="Despesas previstas" value={formatBRL(o.plannedExpense)} sub="data ainda não chegou" />
-            <Tile label="Taxa de economia" value={o.summary.income > 0 ? `${o.summary.savingRatePct}%` : "—"} sub={`sobra ${formatBRL(o.summary.saving)}`} tone={o.summary.saving >= 0 ? "good" : "bad"} />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <StatCard label="Patrimônio líquido" value={formatBRL(o.worth)} tone={o.worth >= 0 ? "invest" : "bad"} icon={<Landmark size={15} />} sub={o.wealthCount > 0 ? "contas + investimentos − dívidas" : "contas − cartão"} />
+            <StatCard label="Saldo disponível" value={formatBRL(o.balance)} tone={o.balance >= 0 ? "accent" : "bad"} icon={<Wallet size={15} />} sub={`${o.accountCount} conta(s)`} />
+            <StatCard label="Receitas do mês" value={formatBRL(o.summary.income)} tone="good" icon={<TrendingUp size={15} />} sub={o.plannedIncome > 0 ? `+${formatBRL(o.plannedIncome)} a receber` : undefined} />
+            <StatCard label="Despesas do mês" value={formatBRL(o.summary.expense)} tone="bad" icon={<TrendingDown size={15} />} delta={o.compare.pct} invert />
+            <StatCard label="Resultado do mês" value={formatBRL(o.summary.saving)} tone={o.summary.saving >= 0 ? "good" : "bad"} icon={<Scale size={15} />} sub={o.summary.income > 0 ? `taxa de economia ${o.summary.savingRatePct}%` : undefined} />
+            <StatCard label="Projetado no fim do mês" value={formatBRL(o.projected.projected)} tone={o.projected.projected >= 0 ? "neutral" : "bad"} icon={<CalendarClock size={15} />} sub={`+${formatBRL(o.projected.plannedIncome)} · −${formatBRL(o.projected.plannedExpense)}`} />
+            <StatCard label="Despesas previstas" value={formatBRL(o.plannedExpense)} tone="warn" icon={<Hourglass size={15} />} sub="data ainda não chegou" />
+            <StatCard label="Faturas a pagar" value={formatBRL(o.available.invoices)} tone={o.available.invoices > 0 ? "warn" : "neutral"} icon={<CreditCard size={15} />} sub={`${o.dues.length} fatura(s) · próximos ${o.available.horizonDays} dias`} />
+            <StatCard label="Investimentos e bens" value={formatBRL(o.wealthAssets)} tone="invest" icon={<LineChart size={15} />} sub={o.wealthCount > 0 ? `${o.wealthCount} item(ns)` : "cadastre em Patrimônio"} />
+            <StatCard label="Taxa de economia" value={o.summary.income > 0 ? `${o.summary.savingRatePct}%` : "—"} tone={o.summary.saving >= 0 ? "warn" : "bad"} icon={<Percent size={15} />} sub={o.summary.income > 0 ? `sobra ${formatBRL(o.summary.saving)}` : "sem receitas no mês"} />
           </div>
+          <p className="text-xs text-muted">Considera só o que você enxerga{o.hiddenAccounts > 0 ? ` (${o.hiddenAccounts} conta(s) sem saldo compartilhado ficam de fora)` : ""}. Investimentos e dívidas ficam em Patrimônio; objetivos em Metas.</p>
 
-          {o.insights.length > 0 && (
-            <section className="card grid gap-2" aria-label="Alertas e insights">
-              <h2 className="text-sm font-semibold">Alertas e insights</h2>
-              <ul className="grid gap-2">
-                {o.insights.map((i, k) => (
-                  <li key={k} className="flex gap-3 text-sm"><span className="chip shrink-0" style={{ color: INSIGHT_COLOR[i.level], borderColor: "currentColor" }}>{INSIGHT_ICON[i.level]}</span><span>{i.text}</span></li>
-                ))}
-              </ul>
-              <p className="text-xs text-muted">Calculados por regras sobre os seus números, sem IA. Para uma análise mais profunda, use o <Link className="text-accent underline" href="/assistente">Assistente</Link>.</p>
+          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <section className="card grid content-start gap-2">
+              <div><h2 className="text-sm font-semibold">Receitas × despesas</h2><p className="text-xs text-muted">Últimos 6 meses (o mês em andamento mostra só o realizado)</p></div>
+              <IncomeExpenseChart data={o.series.map((p) => ({ label: `${shortMonth(p.month)}${p.partial ? "*" : ""}`, income: p.income, expense: p.expense }))} height={260} />
+              {o.compare.previous > 0 && (
+                <p className="text-sm text-muted">No mesmo período do mês anterior você gastou {formatBRL(o.compare.previous)}; agora {formatBRL(o.compare.current)}{o.compare.pct !== null ? ` (${o.compare.pct > 0 ? "+" : ""}${o.compare.pct}%)` : ""}.</p>
+              )}
             </section>
-          )}
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="card grid gap-2">
-              <h2 className="text-sm font-semibold">Para onde foi o dinheiro</h2>
+            <section className="card grid content-start gap-2">
+              <div><h2 className="text-sm font-semibold">Gastos por categoria</h2><p className="text-xs text-muted">Despesas realizadas no mês</p></div>
               {o.distribution.length === 0 ? <p className="text-sm text-muted">Sem despesas realizadas neste mês.</p> : (
-                <DonutChart data={o.distribution.slice(0, 8).map((d) => ({ label: d.name, value: d.amount }))} total={totalDist} />
+                <DonutChart centerLabel="no mês" data={o.distribution.slice(0, 8).map((d) => ({ label: d.name, value: d.amount }))} total={totalDist} />
               )}
               {o.key === "familia" && <p className="text-xs text-muted">“Privado” reúne gastos pessoais que só aparecem como total. Itens ocultos ficam fora.</p>}
             </section>
-
-            <section className="card grid gap-2">
-              <h2 className="text-sm font-semibold">Receitas × despesas (6 meses)</h2>
-              <IncomeExpenseChart data={o.series.map((p) => ({ label: `${shortMonth(p.month)}${p.partial ? "*" : ""}`, income: p.income, expense: p.expense }))} />
-              <p className="text-xs text-muted">* mês em andamento, só o realizado.</p>
-              {o.compare.previous > 0 && (
-                <p className="text-sm">No mesmo período do mês anterior você gastou {formatBRL(o.compare.previous)}; agora {formatBRL(o.compare.current)}{o.compare.pct !== null ? ` (${o.compare.pct > 0 ? "+" : ""}${o.compare.pct}%)` : ""}.</p>
-              )}
-            </section>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="card grid gap-2">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <section className="card grid content-start gap-2">
               <h2 className="text-sm font-semibold">Próximos vencimentos</h2>
               {o.key === "parceiro" ? <p className="text-sm text-muted">Cartões de outros membros são privados.</p>
-                : o.dues.length === 0 ? <p className="text-sm text-muted">{o.cardCount === 0 ? "Nenhum cartão cadastrado." : "Nenhuma fatura a pagar nos próximos 30 dias."}</p>
+                : o.dues.length === 0 ? <p className="py-4 text-center text-sm text-muted">{o.cardCount === 0 ? "Nenhum cartão cadastrado." : "Nada a vencer nos próximos 30 dias."}</p>
                 : (
-                  <ul className="grid gap-2">
+                  <ul className="grid">
                     {o.dues.map((d) => (
-                      <li key={d.cardName + d.closing} className="flex justify-between gap-3 text-sm">
+                      <li key={d.cardName + d.closing} className="flex justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0">
                         <span>Fatura {d.cardName}<span className="block text-xs text-muted">{d.overdue ? `venceu em ${formatDate(d.due)}` : `vence em ${formatDate(d.due)} (${d.daysLeft === 0 ? "hoje" : `${d.daysLeft} dia(s)`})`}</span></span>
                         <b style={{ color: d.overdue ? "var(--bad)" : undefined }}>{formatBRL(d.remaining)}</b>
                       </li>
@@ -117,6 +104,17 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
                   </ul>
                 )}
             </section>
+            {o.insights.length > 0 && (
+              <section className="card grid content-start gap-2" aria-label="Alertas e insights">
+                <h2 className="text-sm font-semibold">Insights do momento</h2>
+                <ul className="grid gap-2">
+                  {o.insights.map((i, k) => (
+                    <li key={k} className="flex gap-2.5 text-sm"><span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: INSIGHT_COLOR[i.level] }} aria-hidden /><span><span className="sr-only">{INSIGHT_ICON[i.level]}: </span>{i.text}</span></li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted">Calculados por regras sobre os seus números, sem IA. Para uma análise mais profunda, use o <Link className="text-accent underline" href="/assistente">Assistente</Link>.</p>
+              </section>
+            )}
           </div>
         </>
       )}

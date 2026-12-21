@@ -57,28 +57,32 @@ export function IncomeExpenseChart({ data, height = 240 }: { data: { label: stri
   );
 }
 
-/** Rosca + legenda em texto (a cor nunca é a única forma de ler). */
-export function DonutChart({ data, total }: { data: { label: string; value: number }[]; total: number }) {
+/** Rosca com o total no centro e legenda em texto (valor e %) embaixo: a cor nunca é a única forma de ler. */
+export function DonutChart({ data, total, centerLabel }: { data: { label: string; value: number }[]; total: number; centerLabel?: string }) {
   if (total <= 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <div className="w-40 shrink-0">
-        <Frame height={160} label={`Gastos por categoria. Maior: ${data[0]?.label ?? ""}, ${data[0] ? Math.round((data[0].value / total) * 100) : 0}%`}>
+    <div className="grid gap-3">
+      <div className="relative mx-auto w-full max-w-[220px]">
+        <Frame height={200} label={`Gastos por categoria. Maior: ${data[0]?.label ?? ""}, ${data[0] ? Math.round((data[0].value / total) * 100) : 0}%`}>
           <PieChart>
-            <Pie isAnimationActive={false} data={data} dataKey="value" nameKey="label" innerRadius={46} outerRadius={74} paddingAngle={2} stroke="none">
+            <Pie isAnimationActive={false} data={data} dataKey="value" nameKey="label" innerRadius={62} outerRadius={92} paddingAngle={2} stroke="none">
               {data.map((_, i) => <Cell key={i} fill={PALETTE[i % PALETTE.length]} />)}
             </Pie>
             <Tooltip content={<Tip />} />
           </PieChart>
         </Frame>
+        <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
+          <div className="text-[15px] font-semibold tracking-tight">{formatBRL(total)}</div>
+          {centerLabel && <div className="text-[11px] text-muted">{centerLabel}</div>}
+        </div>
       </div>
-      <ul className="grid min-w-40 flex-1 gap-1.5 text-xs">
+      <ul className="grid gap-1.5 text-xs">
         {data.map((d, i) => (
           <li key={d.label + i} className="flex items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-sm" style={{ background: PALETTE[i % PALETTE.length] }} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{d.label}</span>
-            <span className="font-medium">{formatBRL(d.value)}</span>
-            <span className="w-9 text-right text-muted">{Math.round((d.value / total) * 100)}%</span>
+            <span className="text-muted">{formatBRL(d.value)}</span>
+            <span className="w-9 text-right font-semibold">{Math.round((d.value / total) * 100)}%</span>
           </li>
         ))}
       </ul>

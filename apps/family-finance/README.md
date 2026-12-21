@@ -7,6 +7,14 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.11.3 — Início no estilo do dashboard do Meu Caixa
+
+- **"Disponível de verdade" em destaque:** número grande à esquerda e, à direita, a conta (saldo atual − despesas previstas − faturas de cartão = disponível), com negativos em vermelho.
+- **Dez cartões de número com ícone:** patrimônio líquido, saldo, receitas, despesas (com variação % contra o mesmo período do mês anterior), resultado, projetado no fim do mês, despesas previstas, faturas a pagar, investimentos e bens, taxa de economia.
+- **Gráficos:** receitas × despesas (6 meses) e rosca de categorias com o total no centro e legenda com valor e %.
+- **Próximos vencimentos** e **Insights do momento** lado a lado.
+- Não tem migração. Não incluí (por falta de dados no app): gastos fixos × variáveis e evolução da reserva (a reserva vem na v0.12). Conferido em prévia temporária (desktop e celular); não testado com o seu Supabase.
+
 ## v0.11.2 — Cor do cartão
 
 > **Ajuste pós-homologação:** se a `0020` ainda não foi aplicada, os cartões agora continuam aparecendo (na cor azul padrão) em vez de sumir; a cor só passa a valer depois da migração. Valores negativos (saldos de contas, saldo disponível, despesas na lista de Lançamentos) agora aparecem em vermelho.

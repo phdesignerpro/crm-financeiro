@@ -87,7 +87,7 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
 
   return {
     today, curMonth, month, key, view, partner, elapsed, summary: s, plannedExpense, plannedIncome, distribution, series, compare,
-    balance, hiddenAccounts, wealthNet: wealth.net, wealthCount: wealthItems.length, accountCount: accs.length, projected: proj, available, worth, dues, cardCount: myCards.length, insights,
+    balance, hiddenAccounts, wealthNet: wealth.net, wealthAssets: wealth.assets, wealthCount: wealthItems.length, accountCount: accs.length, projected: proj, available, worth, dues, cardCount: myCards.length, insights,
     catName, cats, hasPartnerHidden: key === "parceiro",
   };
 }
