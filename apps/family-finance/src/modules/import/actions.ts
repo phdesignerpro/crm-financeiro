@@ -149,7 +149,7 @@ export async function analyzeCsv(fd: FormData): Promise<ImportState> {
 const itemSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), amount: z.number().int().min(1).max(10 ** 12), kind: z.enum(["expense", "income"]),
   raw: z.string().max(400), externalId: z.string().max(100).nullable(), description: z.string().max(400),
-  categoryId: z.string().uuid().nullable(), include: z.boolean(),
+  categoryId: z.string().uuid().nullable(), include: z.boolean(), purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(),
 });
 const payloadSchema = z.object({
   meta: z.object({ fileName: z.string().max(200), sha: z.string().regex(/^[0-9a-f]{64}$/), source: z.enum(["csv", "ofx", "pdf"]), target: z.string().regex(targetRe) }),
@@ -179,7 +179,7 @@ export async function confirmImport(payloadJson: string): Promise<ImportState> {
     p: {
       household_id: ctx.household.id, source: p.meta.source, file_name: p.meta.fileName, file_sha256: p.meta.sha,
       [target.kind === "account" ? "account_id" : "card_id"]: target.id, scope: p.scope, privacy: p.scope === "personal" ? p.privacy : "detail", split_bps: split,
-      items: chosen.map(({ it, key }) => ({ kind: it.kind, amount: it.amount, occurred_on: it.date, description: cleanDescription(it.description || it.raw), category_id: it.categoryId, key })),
+      items: chosen.map(({ it, key }) => ({ kind: it.kind, amount: it.amount, occurred_on: it.date, description: cleanDescription(it.description || it.raw), category_id: it.categoryId, key, purchase_date: it.purchaseDate ?? null })),
     },
   });
   if (error) return err("Não foi possível importar. Nada foi gravado. Confira a conta, as categorias e a divisão.");

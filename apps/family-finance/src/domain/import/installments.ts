@@ -48,11 +48,11 @@ export function expandInstallments(items: readonly ParsedItem[], closing: string
     if (!inst || inst.count < 2 || it.hintText) { out.push(it); continue; }
     const day = Number(it.date.slice(8, 10));
     const baseMonth = day <= closingDay ? cm : cm - 1;
-    out.push({ ...it, date: dayInMonth(cy, baseMonth, day), info: `Parcela ${inst.number}/${inst.count} desta fatura (compra original em ${formatDate(it.date)}).` });
+    out.push({ ...it, date: dayInMonth(cy, baseMonth, day), purchaseDate: it.date, info: `Parcela ${inst.number}/${inst.count} desta fatura (data da compra: ${formatDate(it.date)}).` });
     for (let k = inst.number + 1; k <= inst.count; k++) {
       const date = dayInMonth(cy, baseMonth + (k - inst.number), day);
-      out.push({ ...it, date, raw: withInstallmentNumber(it.raw, inst.number, inst.count, k), installment: { number: k, count: inst.count },
-        info: `Parcela ${k}/${inst.count} gerada para ${formatDate(date)} (próximas faturas).` });
+      out.push({ ...it, date, raw: withInstallmentNumber(it.raw, inst.number, inst.count, k), installment: { number: k, count: inst.count }, purchaseDate: it.date,
+        info: `Parcela ${k}/${inst.count} gerada para a fatura de ${formatDate(date).slice(3)}; a data da compra continua ${formatDate(it.date)}.` });
       generated++;
     }
   }

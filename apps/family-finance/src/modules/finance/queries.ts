@@ -37,7 +37,7 @@ type RawTx = {
   purchased_by: string | null; paid_by: string; beneficiary: string | null; scope: TxRow["scope"]; account_id: string | null;
   privacy: TxRow["privacy"]; masked: boolean; shares: Record<string, number> | null;
   card_id: string | null; installment_number: number | null; installment_count: number | null;
-  status: "confirmed" | "expected" | null; reopenable: boolean | null;
+  status: "confirmed" | "expected" | null; reopenable: boolean | null; purchase_date: string | null;
 };
 
 function mapRows(data: unknown): TxRow[] {
@@ -46,7 +46,7 @@ function mapRows(data: unknown): TxRow[] {
     categoryId: r.category_id, purchasedBy: r.purchased_by, paidBy: r.paid_by, beneficiary: r.beneficiary, scope: r.scope,
     accountId: r.account_id, privacy: r.privacy, masked: r.masked, shares: r.shares ?? {},
     cardId: r.card_id, installmentNumber: r.installment_number, installmentCount: r.installment_count,
-    status: r.status ?? "confirmed", reopenable: r.reopenable ?? false,
+    status: r.status ?? "confirmed", reopenable: r.reopenable ?? false, purchaseDate: r.purchase_date ?? null,
   }));
 }
 
@@ -117,7 +117,7 @@ export async function getMySharing(householdId: string, userId: string, granteeI
 }
 
 export type Card = { id: string; ownerId: string; name: string; limit: Cents; closingDay: number; dueDay: number; openingUsed: Cents };
-export type CardTx = { id: string; amount: Cents; occurredOn: string; description: string; installmentNumber: number | null; planId: string | null; scope: "personal" | "family"; categoryId: string | null };
+export type CardTx = { id: string; amount: Cents; occurredOn: string; description: string; installmentNumber: number | null; planId: string | null; scope: "personal" | "family"; categoryId: string | null; purchaseDate: string | null };
 export type Plan = { id: string; description: string; total: Cents; count: number; firstDate: string };
 
 export const getCards = cache(async (householdId: string): Promise<Card[]> => {
@@ -134,7 +134,7 @@ export const getCards = cache(async (householdId: string): Promise<Card[]> => {
 export async function loadCardData(cardId: string) {
   const supabase = await createClient();
   const [tx, pay, plans] = await Promise.all([
-    supabase.from("transactions").select("id, amount, occurred_on, description, installment_number, installment_plan_id, scope, category_id")
+    supabase.from("transactions").select("id, amount, occurred_on, description, installment_number, installment_plan_id, scope, category_id, purchase_date")
       .eq("card_id", cardId).is("deleted_at", null).order("occurred_on", { ascending: false }),
     supabase.from("transfers").select("amount, invoice_closing, occurred_on").eq("card_id", cardId).eq("kind", "card_payment"),
     supabase.from("installment_plans").select("id, description, total_amount, installment_count, first_date").eq("card_id", cardId),
@@ -143,7 +143,7 @@ export async function loadCardData(cardId: string) {
     rows: (tx.data ?? []).map((t): CardTx => ({
       id: t.id as string, amount: Number(t.amount), occurredOn: t.occurred_on as string, description: t.description as string,
       installmentNumber: (t.installment_number as number | null) ?? null, planId: (t.installment_plan_id as string | null) ?? null,
-      scope: t.scope as CardTx["scope"], categoryId: (t.category_id as string | null) ?? null,
+      scope: t.scope as CardTx["scope"], categoryId: (t.category_id as string | null) ?? null, purchaseDate: (t.purchase_date as string | null) ?? null,
     })),
     payments: (pay.data ?? []).map((p) => ({ amount: Number(p.amount), invoiceClosing: p.invoice_closing as string })),
     plans: (plans.data ?? []).map((p): Plan => ({

@@ -145,7 +145,7 @@ function Review({ state, members, pending, onRun, onCancel }: { state: Extract<I
             <li key={`${it.key}`} className="card grid gap-2 !p-3" style={{ opacity: it.include ? 1 : 0.8 }}>
               <div className="flex items-center gap-3">
                 <input type="checkbox" className="h-5 w-5" checked={it.include} disabled={it.status === "unsupported"} onChange={(e) => set(i, { include: e.target.checked })} aria-label={`Importar ${it.description}`} />
-                <div className="min-w-0 flex-1"><div className="text-xs text-muted">{formatDate(it.date)}</div>
+                <div className="min-w-0 flex-1"><div className="text-xs text-muted">{formatDate(it.purchaseDate ?? it.date)}{it.purchaseDate ? " · data da compra" : ""}</div>
                   <input className="field w-full" value={it.description} maxLength={120} onChange={(e) => set(i, { description: e.target.value })} aria-label="Descrição" /></div>
                 <div className={`shrink-0 text-right font-bold ${it.kind === "income" ? "text-good" : ""}`}>{it.kind === "income" ? "+" : "−"}{formatBRL(it.amount)}</div>
               </div>
@@ -155,7 +155,6 @@ function Review({ state, members, pending, onRun, onCancel }: { state: Extract<I
                   <option value="">Sem categoria</option>{cats(it.kind).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               </div>
-              {it.installment && <p className="text-xs text-muted">Parcela {it.installment.number}/{it.installment.count}: entra como uma compra só; as outras {it.installment.count - it.installment.number} parcela(s) não são lançadas automaticamente.</p>}
               {it.note && <p className="text-xs text-muted">{it.note}{it.match ? ` Existente: “${it.match.description}” em ${formatDate(it.match.date)}.` : ""}</p>}
             </li>
           );
@@ -164,7 +163,7 @@ function Review({ state, members, pending, onRun, onCancel }: { state: Extract<I
       <div className="card flex flex-wrap items-center gap-2 !p-3">
         <button className="btn" disabled={pending || sum.selected === 0} onClick={() => onRun(() => confirmImport(JSON.stringify({
           meta: { fileName: state.meta.fileName, sha: state.meta.sha, source: state.meta.source, target: state.meta.target }, scope, privacy, myShare: share,
-          items: items.map((x) => ({ date: x.date, amount: x.amount, kind: x.kind, raw: x.raw, externalId: x.externalId, description: x.description, categoryId: x.categoryId, include: x.include })),
+          items: items.map((x) => ({ date: x.date, amount: x.amount, kind: x.kind, raw: x.raw, externalId: x.externalId, description: x.description, categoryId: x.categoryId, include: x.include, purchaseDate: x.purchaseDate ?? null })),
         })))}>{pending ? "Importando…" : `Importar ${sum.selected} lançamento(s)`}</button>
         <button className="btn ghost" onClick={onCancel}>Cancelar</button>
         <span className="text-xs text-muted">Tudo ou nada: se algo falhar, nada é gravado.</span>

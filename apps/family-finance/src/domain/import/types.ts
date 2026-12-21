@@ -9,6 +9,7 @@ export type ParsedItem = {
   raw: string;                  // descrição original (usada na chave de duplicidade)
   externalId: string | null;    // FITID do OFX
   installment?: { number: number; count: number }; // detectado no texto da fatura (ex.: 03/10)
+  purchaseDate?: string;        // data original da compra (parcelas de fatura): só exibição; `date` define a fatura
   info?: string;                // observação neutra mostrada na revisão (ex.: parcela gerada)
   hintText?: string;            // motivo para vir desmarcada na revisão (ex.: financiamento, compra estornada)
 };

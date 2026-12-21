@@ -24,6 +24,8 @@ export type TxRow = {
   status?: "confirmed" | "expected";
   /** Receita que nasceu prevista e foi confirmada: pode ser reaberta. */
   reopenable?: boolean;
+  /** Data original da compra (parcelas importadas de fatura): é a exibida; `occurredOn` define o mês/fatura. */
+  purchaseDate?: string | null;
 };
 
 export type TransferRow = {

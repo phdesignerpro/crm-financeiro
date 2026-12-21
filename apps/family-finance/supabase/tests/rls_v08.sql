@@ -123,4 +123,19 @@ select public.create_transaction(jsonb_build_object('household_id',:'h','kind','
 select pg_temp.expect_fail(format('select public.update_transaction(%L, jsonb_build_object(''amount'',9999,''occurred_on'',''2026-03-15'',''description'',''TV''))', :'rp'), 'valor de parcela não muda');
 select public.update_transaction(:'rp', jsonb_build_object('amount',10000,'occurred_on','2026-03-15','description','TV nova'));
 select pg_temp.eq((select description from public.transactions where id = :'rp'), 'TV nova', 'descrição de parcela editável');
+
+-- ===== v0.7.4: data da compra em parcela importada =====
+select pg_temp.as_user(:'J');
+select public.import_transactions(jsonb_build_object('household_id',:'h','source','pdf','file_name','f.pdf','file_sha256',repeat('b',64),'card_id',:'cj','scope','personal',
+  'items', jsonb_build_array(
+    jsonb_build_object('kind','expense','amount',30637,'occurred_on','2026-12-04','description','MOBLY 09/10','key','h:t1','purchase_date','2026-04-04'),
+    jsonb_build_object('kind','expense','amount',30637,'occurred_on','2027-01-04','description','MOBLY 10/10','key','h:t2','purchase_date','2026-04-04'),
+    jsonb_build_object('kind','expense','amount',1000,'occurred_on','2026-12-05','description','Loja à vista','key','h:t3')))) as ri \gset
+select pg_temp.eq((select count(*) from public.transactions where card_id = :'cj' and purchase_date = date '2026-04-04')::int, 2, 'data da compra gravada nas parcelas');
+select pg_temp.eq((select count(*) from public.transactions where description = 'Loja à vista' and purchase_date is null)::int, 1, 'compra à vista sem data da compra');
+select pg_temp.eq((select purchase_date from public.visible_transactions(:'h','2027-01-01','2027-01-31') where description = 'MOBLY 10/10'), date '2026-04-04', 'visible_transactions devolve a data da compra');
+select pg_temp.eq((select occurred_on from public.transactions where description = 'MOBLY 10/10'), date '2027-01-04', 'data contábil continua definindo a fatura');
+select pg_temp.as_user(:'K');
+select pg_temp.eq((select count(*) from public.visible_transactions(:'h','2026-01-01','2027-12-31') where description = 'MOBLY 10/10' or purchase_date is not null)::int, 0, 'parceiro não vê compra de cartão pessoal detalhada');
+select pg_temp.as_user(:'J');
 \echo RLS v0.7.1: todos os cenários passaram

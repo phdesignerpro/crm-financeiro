@@ -229,6 +229,7 @@ describe("compras parceladas na fatura", () => {
     const r = expandInstallments([base("MOBLY COMERCIO 09/10", 9, 10)], "2026-12-19", T);
     expect(r.generated).toBe(1);
     expect(r.items.map((i) => [i.date, i.raw])).toEqual([["2026-12-04", "MOBLY COMERCIO 09/10"], ["2027-01-04", "MOBLY COMERCIO 10/10"]]);
+    expect(r.items.map((i) => i.purchaseDate)).toEqual(["2026-04-04", "2026-04-04"]); // a data da compra continua a mesma em todas
     const s = expandInstallments([base("Steam 01/04", 1, 4, "2026-12-03")], "2026-12-19", T);
     expect(s.items.map((i) => i.date)).toEqual(["2026-12-03", "2027-01-03", "2027-02-03", "2027-03-03"]);
     // compra depois do fechamento (dia 20 > 19): a parcela desta fatura é em novembro (20/11 já é da fatura que fecha 19/12)
