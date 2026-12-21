@@ -209,6 +209,25 @@ Limites de crédito Valor em R$`;
     const pizza = rv.find((r) => /PIZZARIA/.test(r.raw))!;
     expect([pizza.date, pizza.purchaseDate]).toEqual(["2026-11-20", "2026-11-19"]);
   });
+  it("seção de parcelas futuras que 'vaza' não engole compras sem parcela nem parcela 1 (Amazon Prime, Steam 01/04, Smart Fit)", () => {
+    // cabeçalho das compras NÃO reconhecido depois da lista de futuras: as 3 compras do bloco ainda precisam ser lidas
+    const vazado = P1 + "\nCompras parceladas - próximas faturas\n04/04 MOBLY COMERCIO 10/10 306,37\n"
+      + "BLOCO SEM CABECALHO RECONHECIDO\n30/11 Amazon Prime CanaisSAO 34,90\n03/12 SteamSAO PAULO 01/04 47,62\n10/12 SMART FITSAO PAULOBR 159,90";
+    const r = parseInvoiceText([vazado], "2026-12-21");
+    expect(r.items.filter((i) => /Amazon Prime|SteamSAO|SMART FIT/.test(i.raw)).map((i) => i.amount).sort((a, b) => a - b)).toEqual([3490, 4762, 15990]);
+    expect(r.info.skippedFuture).toBe(1);
+  });
+  it("avisa quando as parcelas futuras ignoradas não somam o 'Próxima fatura' impresso", () => {
+    const ok = parseInvoiceText(["Compras parceladas - próximas faturas\n04/04 MOBLY COMERCIO 10/10 306,37\nPróxima fatura 306,37"], "2026-12-21");
+    expect(ok.issues.some((i) => /Atenção/.test(i.message))).toBe(false);
+    const bad = parseInvoiceText(["Compras parceladas - próximas faturas\n04/04 MOBLY COMERCIO 10/10 306,37\nPróxima fatura 500,00"], "2026-12-21");
+    expect(bad.issues.some((i) => /Atenção/.test(i.message))).toBe(true);
+  });
+  it("cabeçalho de compras no meio de uma linha também encerra a seção de futuras", () => {
+    const r = parseInvoiceText(["Compras parceladas - próximas faturas\n04/04 MOBLY COMERCIO 10/10 306,37\nEncargos Lançamentos: compras e saques\n30/11 LOJA X 03/10 10,00"], "2026-12-21");
+    expect(r.info.skippedFuture).toBe(1);
+    expect(r.items.map((i) => i.raw)).toEqual(["LOJA X 03/10"]);
+  });
   it("parcelas geradas para o mês seguinte somam o 'Próxima fatura' impresso no PDF (R$ 1.454,63)", () => {
     const parsed = parseInvoiceText([P1, P3], "2026-12-21");
     const ex = expandInstallments(parsed.items, "2026-12-19", { closingDay: 19, dueDay: 25 });

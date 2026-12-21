@@ -24,7 +24,7 @@ const MONTHS: Record<string, number> = { JAN: 1, FEV: 2, MAR: 3, ABR: 4, MAI: 5,
 const AMOUNT = String.raw`-?\s*(?:R\$)?\s*-?\s*\d{1,3}(?:\.\d{3})*,\d{2}-?|-?\s*(?:R\$)?\s*-?\s*\d+,\d{2}-?`;
 const DATE = String.raw`\d{2}\/\d{2}(?:\/\d{2,4})?|\d{1,2}\s+(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\b`;
 const LINE = new RegExp(String.raw`^(${DATE})\s+(.+?)\s*(${AMOUNT})\s*$`, "i");
-const NOISE = /total|saldo|limite|minimo|vencimento|fechamento|\bcet\b|taxa efetiva|valor/i;
+const NOISE = /total|saldo|limite|minimo|vencimento|fechamento|\bcet\b|taxa efetiva|valor|proxima fatura|demais faturas|lancamentos (atuais|no cartao|produtos)|encargos|\biof\b|juros|multa|dolar de conversao|\b(brl|clp|usd|eur)\b/i;
 const stripAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /** Dia/mês sem ano -> a data mais recente que não passa de `ref` (compras vêm antes do vencimento/fechamento). */
@@ -74,7 +74,7 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
   const items: ParsedItem[] = [], issues: ParseResult["issues"] = [];
   let section: "payments" | "future" | null = null;
   let last: ParsedItem | null = null, lastWasItem = false;
-  let skippedFuture = 0, skippedPayments = 0, iof = 0;
+  let skippedFuture = 0, skippedPayments = 0, iof = 0, skippedFutureSum = 0;
   lines.forEach((line, idx) => {
     const n = stripAccents(line).toLowerCase();
     const wasItem = lastWasItem; lastWasItem = false;
@@ -82,7 +82,7 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
     if (!m) {
       if (/^pagamentos? efetuados?\b/.test(n)) { section = "payments"; return; }
       if (!new RegExp(AMOUNT).test(line) && (/proxim\w* faturas?|compras parceladas/.test(n))) { section = "future"; return; }
-      if (/^lancamentos?\b.*(compras|internacionais|produtos|servicos|no cartao)/.test(n)) section = null;
+      if (/lancamentos?:?\s*(compras|internacionais|produtos|servicos|no cartao)/.test(n)) section = null;
       else if (section === "payments" && /^total\b/.test(n)) section = null;
       else if (section === "future" && /^limites?\b/.test(n)) section = null;
       const rep = new RegExp(String.raw`^repasse de iof[^0-9]*(${AMOUNT})\s*$`, "i").exec(stripAccents(line));
@@ -92,19 +92,30 @@ export function parseInvoiceText(pages: readonly string[], today: string): Parse
       if (new RegExp(AMOUNT).test(line) && !NOISE.test(stripAccents(line)) && /[A-Za-z]{3}/.test(line)) issues.push({ line: idx + 1, message: `Linha com valor não reconhecida: “${line.slice(0, 80)}”.` });
       return;
     }
-    if (section === "future") { skippedFuture++; return; }
     const date = inferDate(m[1]!, ref);
     const v = parseSignedAmount(m[3]!);
     if (!date) { issues.push({ line: idx + 1, message: `Data inválida: “${m[1]}”.` }); return; }
     if (v === null) { issues.push({ line: idx + 1, message: `Valor inválido: “${m[3]}”.` }); return; }
     if (v === 0) return;
     const raw = m[2]!.replace(/\s*(?:R\$|-)\s*$/i, "").trim() || "Sem descrição";
+    // Seção de parcelas das próximas faturas: só são ignoradas linhas que realmente são parcela futura (n/c com n ≥ 2).
+    // Compra sem parcela, ou parcela 1, nunca é "futura": o cabeçalho da seção pode "vazar" para as linhas seguintes.
+    if (section === "future") {
+      const fi = findInstallment(raw);
+      if (fi && fi.number >= 2) { skippedFuture++; skippedFutureSum += Math.abs(v); return; }
+      section = null;
+    }
     const isPayment = section === "payments" || (v < 0 && /\b(pagamento|pgto)\b/.test(stripAccents(raw).toLowerCase()) && !/cancel|estorno|reducao|desconto/.test(stripAccents(raw).toLowerCase()));
     if (isPayment) { skippedPayments++; return; }
     const item: ParsedItem = { line: idx + 1, date, amount: Math.abs(v), kind: v < 0 ? "income" : "expense", raw, externalId: null, installment: findInstallment(raw) };
     items.push(item); last = item; lastWasItem = true;
   });
 
+  // Trava: a soma das parcelas futuras ignoradas deve bater com o "Próxima fatura" impresso (quando o PDF traz).
+  const nextInvoice = amountAfter(new RegExp(String.raw`proxima\s+fatura[^0-9\n-]{0,25}(${AMOUNT})`, "i"));
+  if (nextInvoice !== null && skippedFuture > 0 && skippedFutureSum !== nextInvoice) {
+    issues.push({ line: 0, message: `Atenção: as parcelas futuras ignoradas somam ${(skippedFutureSum / 100).toFixed(2).replace(".", ",")}, mas o PDF imprime “Próxima fatura” ${(nextInvoice / 100).toFixed(2).replace(".", ",")}. Pode haver compra ignorada por engano ou parcela futura não reconhecida.` });
+  }
   pairCancellations(items);
   const purchases = items.filter((i) => i.kind === "expense").reduce((s, i) => s + i.amount, 0);
   const credits = items.filter((i) => i.kind === "income").reduce((s, i) => s + i.amount, 0);
