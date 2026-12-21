@@ -147,4 +147,20 @@ select public.finish_ai_call(:'ui1', false, 0, 0);
 select public.reserve_ai_call(:'h','invoice_pdf','modelo-x',1) as ui2 \gset
 select pg_temp.eq((select count(*) from public.ai_usage where feature = 'invoice_pdf' and status <> 'failed')::int, 1, 'falha devolve a vaga da fatura');
 select pg_temp.expect_fail(format('select public.reserve_ai_call(%L,''outra'',''m'',5)', :'h'), 'recurso desconhecido continua recusado');
+
+-- ===== v0.7.6: remover pagamento de fatura =====
+select pg_temp.as_user(:'J');
+select pg_temp.eq((select count(*) from public.transfers where kind='card_payment' and deleted_at is null)::int, 0, 'sem pagamentos antes');
+select public.pay_invoice(:'cj', date '2026-12-19', :'aj', 5000, date '2026-12-20') as pid \gset
+select pg_temp.eq((select count(*) from public.transfers where kind='card_payment' and deleted_at is null)::int, 1, 'pagamento registrado');
+select pg_temp.bal(:'aj') as bal_pago \gset
+select pg_temp.as_user(:'K');
+select pg_temp.expect_fail(format('select public.delete_card_payment(%L)', :'pid'), 'outro membro não remove o pagamento');
+select pg_temp.as_none();
+select pg_temp.expect_fail(format('select public.delete_card_payment(%L)', :'pid'), 'anônimo não remove pagamento');
+select pg_temp.as_user(:'J');
+select public.delete_card_payment(:'pid');
+select pg_temp.eq((select count(*) from public.transfers where kind='card_payment' and deleted_at is null)::int, 0, 'pagamento removido');
+select pg_temp.eq(pg_temp.bal(:'aj'), :'bal_pago'::bigint + 5000, 'remover devolve o valor à conta');
+select pg_temp.expect_fail(format('select public.delete_card_payment(%L)', :'pid'), 'remover duas vezes falha');
 \echo RLS v0.7.1: todos os cenários passaram

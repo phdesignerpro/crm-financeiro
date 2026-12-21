@@ -500,3 +500,11 @@ npm run test:rls    # sobe um Postgres temporário e roda 148 verificações de 
 - Telefone/WhatsApp: a coluna e a verificação existem no esquema, mas só o servidor poderá gravá-las (v1.0).
 - Sem service worker/offline: apenas manifesto (offline na v1.2).
 - Fontes via `next/font/google` (baixadas no build).
+
+
+## v0.7.6 — Remover pagamento de fatura
+
+- Na tela do cartão, a fatura mostra **"Pagamentos registrados"** com o botão **Remover** em cada um. Remover devolve o valor à conta e reabre o saldo da fatura.
+- Só quem registrou o pagamento (dono do cartão) pode remover. É exclusão lógica.
+- **Migração nova:** `0013_remover_pagamento_fatura.sql` (rode no SQL Editor do Supabase).
+- Correção: pagamentos removidos deixam de contar na fatura e no limite do cartão.

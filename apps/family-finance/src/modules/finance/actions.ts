@@ -233,6 +233,13 @@ export async function payInvoice(cardId: string, closing: string, _: FormState, 
   return { ok: "Pagamento registrado. Ele não conta como despesa: as compras já foram contadas." };
 }
 
+/** Desfaz o registro de pagamento de uma fatura: a fatura volta a ter saldo e o valor volta para a conta. */
+export async function removeInvoicePayment(cardId: string, paymentId: string) {
+  const supabase = await createClient();
+  await supabase.rpc("delete_card_payment", { p_id: paymentId });
+  revalidatePath(`/cartoes/${cardId}`); revalidatePath("/contas"); revalidatePath("/lancamentos");
+}
+
 export async function anticipatePlan(planId: string, cardId: string, _: FormState, fd: FormData): Promise<FormState> {
   const discount = parseBRL(String(fd.get("discount") || "0"));
   if (discount === null || discount < 0) return { error: "Desconto inválido." };

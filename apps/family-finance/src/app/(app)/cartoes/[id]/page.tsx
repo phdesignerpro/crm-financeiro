@@ -6,6 +6,7 @@ import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { getAccounts, getCards, loadCardData } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
+import { removeInvoicePayment } from "@/modules/finance/actions";
 
 export const metadata = { title: "Cartão" };
 const ST: Record<InvoiceStatus, [string, string]> = { open: ["Aberta", "var(--accent)"], closed: ["Fechada", "var(--warn)"], overdue: ["Vencida", "var(--bad)"], paid: ["Paga", "var(--good)"] };
@@ -25,6 +26,7 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
   const currentClosing = invoiceFor(today, terms).closing;
   const selectedClosing = f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : currentClosing;
   const sel = invoices.find((i) => i.closing === selectedClosing) ?? { closing: selectedClosing, due: invoiceFor(selectedClosing, terms).due, total: 0, paid: 0, remaining: 0, status: "open" as InvoiceStatus, rows: [] };
+  const selPayments = d.payments.filter((p) => p.invoiceClosing === selectedClosing);
   const usage = limitUsage(card.limit, card.openingUsed, d.rows, d.payments);
   const proj = projectInvoices(d.rows, terms, today, 12);
   const max = Math.max(1, ...proj.map((p) => p.total));
@@ -72,6 +74,18 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
           ))}
         </ul>
         {sel.rows.length === 0 && <p className="text-sm text-muted">Sem compras nesta fatura.</p>}
+        {selPayments.length > 0 && (
+          <div className="grid gap-1 border-t border-line pt-3">
+            <h3 className="text-sm font-bold">Pagamentos registrados</h3>
+            {selPayments.map((p) => (
+              <form key={p.id} action={removeInvoicePayment.bind(null, id, p.id)} className="flex items-center gap-3 text-sm">
+                <span className="flex-1">{formatDate(p.paidOn)} · {formatBRL(p.amount)}</span>
+                <button className="chip min-h-9 px-3 text-bad" aria-label={`Remover pagamento de ${formatBRL(p.amount)} em ${formatDate(p.paidOn)}`}>Remover</button>
+              </form>
+            ))}
+            <p className="text-xs text-muted">Remover devolve o valor à conta e reabre o saldo da fatura.</p>
+          </div>
+        )}
         {sel.remaining > 0 && mine.length > 0 && (
           <div className="grid gap-2 border-t border-line pt-3">
             <h3 className="text-sm font-bold">Pagar esta fatura</h3>
