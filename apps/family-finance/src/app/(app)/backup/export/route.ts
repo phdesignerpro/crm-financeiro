@@ -4,6 +4,7 @@ import { todayInSP } from "@/domain/dates";
 import { getAccounts, getCards, getCategories, getRangeRows, loadCardData, shiftMonth } from "@/modules/finance/queries";
 import { createClient } from "@/lib/supabase/server";
 import { getContext } from "@/modules/household/context";
+import { getInvestments } from "@/modules/investments/queries";
 import { getAssets, getAssetValues, getGoals } from "@/modules/wealth/queries";
 import { getReserveFlags, getReserveSettings } from "@/modules/wealth/reserve";
 
@@ -15,9 +16,9 @@ export async function GET() {
   const ctx = await getContext();
   const hid = ctx.household.id;
   const today = todayInSP();
-  const [accounts, categories, rows, cards, goals, assets, values, reserve, flags] = await Promise.all([
+  const [accounts, categories, rows, cards, goals, assets, values, reserve, flags, investments] = await Promise.all([
     getAccounts(hid), getCategories(hid), getRangeRows(hid, "2000-01", shiftMonth(today.slice(0, 7), 36)), getCards(hid), getGoals(hid),
-    getAssets(hid), getAssetValues(hid), getReserveSettings(hid), getReserveFlags(hid),
+    getAssets(hid), getAssetValues(hid), getReserveSettings(hid), getReserveFlags(hid), getInvestments(hid),
   ]);
   const mine = cards.filter((c) => c.ownerId === ctx.userId);
   const cardData = await Promise.all(mine.map(async (c) => ({ ...c, ...(await loadCardData(c.id)) })));
@@ -43,6 +44,7 @@ export async function GET() {
       goals,
       assets: assets.map((a) => ({ ...a, reserve: flags.assets.has(a.id) })),
       assetValues: values,
+      investments: investments.map(({ moves, pos, ...i }) => ({ ...i, applied: pos.applied, current: pos.current, moves: moves.map((m) => ({ id: m.id, kind: m.kind, amount: m.amount, date: m.date, note: m.note })) })),
       reserve: { ...reserve, accounts: [...flags.accounts] },
     },
   });

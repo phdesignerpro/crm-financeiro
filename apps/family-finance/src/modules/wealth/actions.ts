@@ -177,10 +177,11 @@ export async function saveReserveSettings(_p: FormState, fd: FormData): Promise<
 }
 
 /** Marca ou desmarca uma conta (kind="account") ou um investimento (kind="asset") como reserva. Só o dono consegue. */
-export async function setReserveFlag(kind: "account" | "asset", id: string, flag: boolean) {
+export async function setReserveFlag(kind: "account" | "asset" | "investment", id: string, flag: boolean) {
   if (!uuid.safeParse(id).success) return;
   const supabase = await createClient();
   if (kind === "account") await supabase.rpc("set_account_reserve", { p_account: id, p_flag: flag });
+  else if (kind === "investment") await supabase.rpc("set_investment_reserve", { p_id: id, p_flag: flag });
   else await supabase.rpc("set_asset_reserve", { p_asset: id, p_flag: flag });
-  revalidatePath("/reserva"); revalidatePath("/inicio"); revalidatePath("/contas"); revalidatePath("/patrimonio");
+  revalidatePath("/reserva"); revalidatePath("/investimentos"); revalidatePath("/inicio"); revalidatePath("/contas"); revalidatePath("/patrimonio");
 }

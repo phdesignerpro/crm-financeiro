@@ -110,7 +110,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
             <li className="flex justify-between"><span className="text-muted">Falta para a reserva</span><b>{formatBRL(d.margin.reserveGap)}</b></li>
             <li className="flex justify-between"><span className="text-muted">Compromissos já lançados (próx. 3 meses)</span><b>{formatBRL(d.commitment.avgMonthly)}{d.commitment.pctOfIncome !== null ? ` · ${d.commitment.pctOfIncome}% da renda` : ""}</b></li>
           </ul>
-          <p className="text-xs text-muted">A reserva usa o saldo das contas visíveis + renda fixa cadastrada em Patrimônio. Esta conta é educativa, com base nos seus lançamentos: não é recomendação individual de investimento e não indica produtos.</p>
+          <p className="text-xs text-muted">A reserva usa o saldo das contas visíveis + investimentos marcados como reserva em Investimentos. Esta conta é educativa, com base nos seus lançamentos: não é recomendação individual de investimento e não indica produtos.</p>
         </section>
       )}
 

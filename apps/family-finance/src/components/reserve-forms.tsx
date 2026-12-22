@@ -26,7 +26,7 @@ export function ReserveSettingsForm({ months, essential, suggested, contribution
   );
 }
 
-export function ReserveToggle({ kind, id, on, name }: { kind: "account" | "asset"; id: string; on: boolean; name: string }) {
+export function ReserveToggle({ kind, id, on, name }: { kind: "account" | "asset" | "investment"; id: string; on: boolean; name: string }) {
   return (
     <form action={() => setReserveFlag(kind, id, !on)}>
       <button className={on ? "btn ghost sm" : "btn sm"} aria-label={`${on ? "Tirar da" : "Marcar como"} reserva: ${name}`}>{on ? "Tirar da reserva" : "Marcar como reserva"}</button>

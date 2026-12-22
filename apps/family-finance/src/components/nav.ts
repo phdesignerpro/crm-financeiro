@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, CreditCard, BarChart3, DatabaseBackup, Landmark, LayoutDashboard, Lightbulb, Receipt, ShieldCheck, Sparkles, Tags, Target, TrendingUp, Upload, Users, Wallet, type LucideIcon,
+  ArrowLeftRight, CreditCard, BarChart3, DatabaseBackup, LayoutDashboard, Lightbulb, LineChart, Receipt, ShieldCheck, Sparkles, Tags, Target, TrendingUp, Upload, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -18,7 +18,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: "Planejamento", items: [
     { href: "/metas", label: "Metas", icon: Target },
     { href: "/reserva", label: "Reserva", icon: ShieldCheck },
-    { href: "/patrimonio", label: "Patrimônio", icon: Landmark },
+    { href: "/investimentos", label: "Investimentos", icon: LineChart },
     { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
     { href: "/insights", label: "Insights", icon: Lightbulb },
     { href: "/assistente", label: "Assistente", icon: Sparkles },

@@ -39,6 +39,8 @@ export const getGoals = cache(async (householdId: string): Promise<Goal[]> => {
 export type AssetRow = {
   id: string; ownerId: string; name: string | null; class: AssetClass; kind: string; scope: "personal" | "family";
   privacy: "detail" | "totals_only" | "hidden"; masked: boolean; value: Cents | null; valueDate: string | null;
+  /** Investimentos (módulo novo) entram na Reserva como itens de valor; "asset" = item antigo do Patrimônio. */
+  source?: "asset" | "investment";
 };
 
 /** Itens do patrimônio visíveis a quem chama (já mascarados pelo banco). */

@@ -84,7 +84,7 @@ export default async function Reserva({ searchParams }: { searchParams: Promise<
             <li key={a.id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0"><span>{a.name} <span className="text-xs text-muted">conta</span></span><span className="flex items-center gap-3"><b>{formatBRL(a.balance ?? 0)}</b>{mine(a.ownerId) && <ReserveToggle kind="account" id={a.id} on name={a.name} />}</span></li>
           ))}
           {base.reserveAssets.map((i) => (
-            <li key={i.id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0"><span>{i.name} <span className="text-xs text-muted">investimento</span></span><span className="flex items-center gap-3"><b>{formatBRL(i.value ?? 0)}</b>{mine(i.ownerId) && <ReserveToggle kind="asset" id={i.id} on name={i.name ?? "item"} />}</span></li>
+            <li key={i.id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0"><span>{i.name} <span className="text-xs text-muted">investimento</span></span><span className="flex items-center gap-3"><b>{formatBRL(i.value ?? 0)}</b>{mine(i.ownerId) && <ReserveToggle kind={i.source === "investment" ? "investment" : "asset"} id={i.id} on name={i.name ?? "item"} />}</span></li>
           ))}
         </ul>
         {(base.candidateAccounts.some((a) => mine(a.ownerId)) || base.candidateAssets.some((i) => mine(i.ownerId))) && (
@@ -95,12 +95,12 @@ export default async function Reserva({ searchParams }: { searchParams: Promise<
                 <li key={a.id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0"><span>{a.name} <span className="text-xs text-muted">conta · {formatBRL(a.balance ?? 0)}</span></span><ReserveToggle kind="account" id={a.id} on={false} name={a.name} /></li>
               ))}
               {base.candidateAssets.filter((i) => mine(i.ownerId)).map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0"><span>{i.name} <span className="text-xs text-muted">investimento · {formatBRL(i.value ?? 0)}</span></span><ReserveToggle kind="asset" id={i.id} on={false} name={i.name ?? "item"} /></li>
+                <li key={i.id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0"><span>{i.name} <span className="text-xs text-muted">investimento · {formatBRL(i.value ?? 0)}</span></span><ReserveToggle kind={i.source === "investment" ? "investment" : "asset"} id={i.id} on={false} name={i.name ?? "item"} /></li>
               ))}
             </ul>
           </details>
         )}
-        <p className="text-xs text-muted">Cada pessoa marca só as próprias contas e itens. Investimentos ficam em <Link className="text-accent underline" href="/patrimonio">Patrimônio</Link>; contas em <Link className="text-accent underline" href="/contas">Contas</Link>.</p>
+        <p className="text-xs text-muted">Cada pessoa marca só as próprias contas e itens. Investimentos ficam em <Link className="text-accent underline" href="/investimentos">Investimentos</Link>; contas em <Link className="text-accent underline" href="/contas">Contas</Link>.</p>
       </section>
 
       <section className="card grid gap-2" aria-label="Configurar reserva">

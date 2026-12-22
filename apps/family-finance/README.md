@@ -31,6 +31,19 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.6 — Investimentos (substitui Patrimônio no menu)
+
+- Novo menu **Investimentos**, no estilo do Meu Caixa: caixas (total investido, valor atual, valorização, rentabilidade, aportes do mês), gráfico de **alocação** por categoria, **aportes mensais** (6 meses) e a lista da carteira com aplicado, atual, rentabilidade e liquidez.
+- Cada investimento tem nome, instituição, categoria (Reserva/liquidez, CDB, Tesouro, Renda fixa, Ações, FIIs, ETFs, Cripto, Previdência, Outros), objetivo, liquidez, vencimento e rentabilidade contratada (texto livre). Filtro por categoria.
+- **Movimentar:** aporte (soma no aplicado e no atual), resgate (tira do atual; o aplicado cai na mesma proporção, custo médio; resgate maior que o atual é recusado) e **atualizar valor atual** (rendimento). Cada movimentação aparece no histórico e pode ser apagada (tudo é recalculado).
+- Pessoal (só você vê) ou da família (todos veem e movimentam; só quem criou edita e exclui). **Excluir** tira da tela e mantém o histórico no banco.
+- **Não mexe em contas:** aportes e resgates são um controle da carteira (decisão tomada com você). O valor atual é informado por você; não há cotação nem consulta a bancos.
+- **Reserva de emergência:** investimentos marcados como reserva (em Reserva) entram na conta pelo valor atual.
+- **Patrimônio** saiu do menu e a rota antiga redireciona para Investimentos; bens e dívidas já cadastrados continuam guardados no banco (sem tela). O backup agora inclui os investimentos e as movimentações.
+- **Instalar:** `git pull`; aplicar no Supabase a migration `supabase/migrations/0025_investimentos.sql`; reimplantar. **Sem a migration a página Investimentos e a Reserva dão erro.**
+- **Testes:** `vitest` (10 novos, cálculo da posição e carteira), RLS v1.6 (`rls_v19.sql`, com 5 verificações por mutação), `tsc`, `build`; tela conferida em computador e celular, nos temas claro e escuro, com dados de exemplo. **Não conferido** com o seu Supabase real.
+- **Limitações:** dívidas/financiamentos não têm tela por ora; não há importação de extratos de corretora, cotações automáticas, IR nem simulador; resgates de datas antigas são recalculados na ordem das datas.
+
 ## v1.5.1 — Início sem as caixas de patrimônio
 
 - As caixas **Patrimônio líquido** e **Investimentos e bens** saíram do Início, que ficou com 8 caixas em duas linhas de 4. A página **Patrimônio** no menu, os dados nela cadastrados, o backup e o Assistente seguem como estavam; nada foi apagado.
