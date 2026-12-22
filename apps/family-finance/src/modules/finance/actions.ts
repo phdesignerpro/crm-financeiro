@@ -6,7 +6,7 @@ import { z } from "zod";
 import { DEFAULT_CARD_COLOR, HEX } from "@/domain/card-colors";
 import { groupInvoices } from "@/domain/cards";
 import { splitEqual } from "@/domain/consolidation";
-import { monthsUntilYearEnd } from "@/domain/income";
+import { recurrenceMonths } from "@/domain/income";
 import { parseBRL } from "@/domain/money";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/modules/household/actions";
@@ -36,7 +36,7 @@ const txSchema = z.object({
   privacy: z.enum(["detail", "totals_only", "hidden"]).default("detail"),
   myShare: z.coerce.number().int().min(0).max(100).default(50),
   expected: z.string().optional(),
-  recurrence: z.enum(["once", "monthly"]).default("once"),
+  recurrence: z.enum(["once", "monthly", "m12", "m24"]).default("once"),
 });
 
 export async function createTransaction(_: FormState, fd: FormData): Promise<FormState> {
@@ -57,9 +57,9 @@ export async function createTransaction(_: FormState, fd: FormData): Promise<For
   if (srcKind === "acc" && d.installments > 1) return { error: "Parcelamento só vale para cartão de crédito." };
   if (d.amount < d.installments) return { error: "O valor é menor que o número de parcelas." };
   const expected = d.kind === "income" && srcKind === "acc" && d.expected === "on";
-  const recurring = d.recurrence === "monthly";
-  if (recurring && !(d.kind === "income" && srcKind === "acc")) return { error: "Recorrência vale para receita em conta." };
-  const repeatMonths = recurring ? monthsUntilYearEnd(d.date) : 1;
+  const recurring = d.recurrence !== "once";
+  if (recurring && srcKind !== "acc") return { error: "Recorrência vale para lançamentos em conta. No cartão, use parcelas." };
+  const repeatMonths = recurrenceMonths(d.recurrence, d.date);
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_transaction", {
     p: {
@@ -72,7 +72,7 @@ export async function createTransaction(_: FormState, fd: FormData): Promise<For
   });
   if (error) return { error: "Não foi possível salvar o lançamento. Confira a conta ou o cartão e os dados." };
   revalidatePath("/lancamentos"); revalidatePath("/renda");
-  redirect(expected || recurring ? `/renda?m=${d.date.slice(0, 7)}&ok=1` : `/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
+  redirect(d.kind === "income" && (expected || recurring) ? `/renda?m=${d.date.slice(0, 7)}&ok=1` : `/lancamentos?m=${d.date.slice(0, 7)}&ok=1`);
 }
 
 const editSchema = z.object({

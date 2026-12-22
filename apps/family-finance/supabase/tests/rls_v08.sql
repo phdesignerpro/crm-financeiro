@@ -66,7 +66,7 @@ select pg_temp.eq(pg_temp.bal(:'aj'), 148000::bigint, 'previstas não mexem no s
 
 -- ===== Regras de validação =====
 select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''expense'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''status'',''expected''))', :'h', :'aj'), 'despesa não fica prevista');
-select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''expense'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''account_id'',%L,''scope'',''personal'',''repeat_months'',3))', :'h', :'aj'), 'repetir despesa');
+select pg_temp.expect_fail(format('select public.create_transaction(jsonb_build_object(''household_id'',%L,''kind'',''expense'',''amount'',100,''occurred_on'',''2026-01-10'',''description'',''x'',''card_id'',%L,''scope'',''personal'',''repeat_months'',3))', :'h', :'cj'), 'repetir despesa em cartão (em conta passou a valer na v1.7)');
 -- recorrente com a 1ª já recebida: 1ª confirmada, as demais previstas
 select public.create_transaction(jsonb_build_object('household_id',:'h','kind','income','amount',10000,'occurred_on','2026-01-05','description','Salário fixo',
   'account_id',:'aj','scope','personal','repeat_months',3)) as rc \gset

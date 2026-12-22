@@ -31,6 +31,15 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.7 — Despesa recorrente (aluguel, internet…)
+
+- No **Novo lançamento**, a **Frequência** agora vale também para **despesas pagas em conta**: avulso, "todo mês até dezembro", "por 12 meses" ou "por 24 meses" (a mesma escolha vale para receitas). Um lançamento por mês, no mesmo dia.
+- Os meses seguintes aparecem como **Previsto** (pela data) e entram no saldo quando a data chega; contam em "Despesas previstas" e no "Disponível de verdade" dos próximos 30 dias.
+- **No cartão** a frequência não aparece (use as parcelas). Em dezembro, "até dezembro" cria só o do mês; escolha 12 ou 24 meses.
+- **Limitação:** cada mês é um lançamento independente (não há "série"): para mudar o valor do aluguel ou encerrar, edite ou exclua um por um. Se quiser "alterar/excluir este e os próximos", é a próxima melhoria.
+- **Instalar:** `git pull`; aplicar no Supabase a migration `supabase/migrations/0026_despesa_recorrente.sql`; reimplantar. Sem a migration, a opção de repetir despesa dá erro ao salvar (receita recorrente continua funcionando).
+- **Testes:** `vitest` (recorrência), RLS v1.7 (`rls_v20.sql`; o teste v0.8 passou a recusar só repetição em cartão), com verificação por mutação; `tsc`, `build`; formulário conferido na tela. Não conferido com o seu Supabase real.
+
 ## v1.6 — Investimentos (substitui Patrimônio no menu)
 
 - Novo menu **Investimentos**, no estilo do Meu Caixa: caixas (total investido, valor atual, valorização, rentabilidade, aportes do mês), gráfico de **alocação** por categoria, **aportes mensais** (6 meses) e a lista da carteira com aplicado, atual, rentabilidade e liquidez.

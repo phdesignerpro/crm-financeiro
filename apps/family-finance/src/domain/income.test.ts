@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyView, type TxRow } from "./consolidation";
 import { isRealized, monthlySeries, projectedBalance } from "./dashboard";
-import { incomeBucket, incomeSummary, monthsUntilYearEnd } from "./income";
+import { incomeBucket, incomeSummary, monthsUntilYearEnd, recurrenceMonths } from "./income";
 
 const ME = "me", TODAY = "2026-12-21";
 let n = 0;
@@ -63,5 +63,15 @@ describe("recorrência até dezembro", () => {
     expect(monthsUntilYearEnd("2026-01-10")).toBe(12);
     expect(monthsUntilYearEnd("2026-12-21")).toBe(1);
     expect(monthsUntilYearEnd("2026-07-31")).toBe(6);
+  });
+});
+
+describe("recorrência", () => {
+  it("quantidade de lançamentos por opção", () => {
+    expect(recurrenceMonths("once", "2026-03-10")).toBe(1);
+    expect(recurrenceMonths("monthly", "2026-03-10")).toBe(10);
+    expect(recurrenceMonths("monthly", "2026-12-22")).toBe(1);
+    expect(recurrenceMonths("m12", "2026-12-22")).toBe(12);
+    expect(recurrenceMonths("m24", "2026-01-05")).toBe(24);
   });
 });

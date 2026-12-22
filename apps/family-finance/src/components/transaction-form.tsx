@@ -4,7 +4,7 @@ import { DateInput } from "@/components/date-input";
 import { useActionState, useState } from "react";
 import { createTransaction } from "@/modules/finance/actions";
 import { Msg } from "@/components/forms";
-import { monthsUntilYearEnd } from "@/domain/income";
+import { recurrenceMonths, type Recurrence } from "@/domain/income";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
@@ -21,18 +21,17 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
   const [s, run, pending] = useActionState(createTransaction, null);
   const [kind, setKind] = useState<"expense" | "income">(startExpected ? "income" : "expense");
   const [expected, setExpected] = useState(startExpected);
-  const [recurrence, setRecurrence] = useState<"once" | "monthly">("once");
+  const [recurrence, setRecurrence] = useState<Recurrence>("once");
   const [date, setDate] = useState(today);
-  const months = monthsUntilYearEnd(date);
+  const months = recurrenceMonths(recurrence, date);
   const monthName = MESES[Number(date.slice(5, 7)) - 1] ?? "";
   const [scope, setScope] = useState<"family" | "personal">("family");
   const [share, setShare] = useState(50);
   const [source, setSource] = useState(defaultSource);
-  const isCard = sources.find((x) => x.value === source)?.card ?? false;
   const usable = kind === "income" ? sources.filter((x) => !x.card) : sources;
   const effective = usable.some((x) => x.value === source) ? source : (usable[0]?.value ?? "");
+  const isCard = usable.find((x) => x.value === effective)?.card ?? false;
   const [n, setN] = useState(1);
-  void isCard;
   const cats = kind === "expense" ? expenseCats : incomeCats;
   return (
     <form action={run} className="card grid gap-4">
@@ -78,18 +77,24 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
               <input type="checkbox" name="expected" checked={expected} onChange={(e) => setExpected(e.target.checked)} className="size-5 accent-[var(--accent)]" />
               Ainda não recebi (previsto): só entra no saldo quando eu confirmar
             </label>
-            <label className="lbl" htmlFor="recurrence">Frequência
-              <select id="recurrence" name="recurrence" className="field" value={recurrence} onChange={(e) => setRecurrence(e.target.value as "once" | "monthly")}>
-                <option value="once">Avulso (só esta data)</option>
-                <option value="monthly">Recorrente (todo mês até dezembro)</option>
-              </select>
-              {recurrence === "monthly" && (
-                <span className="font-normal">{months > 1
-                  ? `Cria ${months} lançamentos, de ${monthName} a dezembro, no mesmo dia. ${expected ? "Todos ficam previstos" : "Este vale como recebido; os demais ficam previstos"} até você confirmar cada um com “Recebi”.`
-                  : "Como a data é em dezembro, cria só este lançamento. Em janeiro, cadastre de novo."}</span>
-              )}
-            </label>
           </div>
+        )}
+        {(kind === "income" || !isCard) && (
+          <label className="lbl sm:col-span-2" htmlFor="recurrence">Frequência
+            <select id="recurrence" name="recurrence" className="field" value={recurrence} onChange={(e) => setRecurrence(e.target.value as Recurrence)}>
+              <option value="once">Avulso (só esta data)</option>
+              <option value="monthly">Recorrente: todo mês até dezembro</option>
+              <option value="m12">Recorrente: todo mês, por 12 meses</option>
+              <option value="m24">Recorrente: todo mês, por 24 meses</option>
+            </select>
+            {recurrence !== "once" && (
+              <span className="font-normal">{months > 1
+                ? `Cria ${months} lançamentos, um por mês, a partir de ${monthName}, no mesmo dia. ${kind === "income"
+                  ? `${expected ? "Todos ficam previstos" : "Este vale como recebido; os demais ficam previstos"} até você confirmar cada um com “Recebi”.`
+                  : "Os próximos aparecem como Previsto e só saem da conta quando a data chegar. Para mudar ou apagar, é um por um."}`
+                : "Como a data é em dezembro, cria só este lançamento. Em janeiro, cadastre de novo (ou escolha 12 meses)."}</span>
+            )}
+          </label>
         )}
         {kind === "expense" && (
           <label className="lbl" htmlFor="purchasedBy">Quem comprou
@@ -121,7 +126,7 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
         </label>
       )}
       <Msg s={s} />
-      <button className="btn" disabled={pending}>{pending ? "Salvando…" : kind === "income" && recurrence === "monthly" ? "Salvar renda recorrente" : kind === "income" && expected ? "Salvar previsão" : "Salvar lançamento"}</button>
+      <button className="btn" disabled={pending}>{pending ? "Salvando…" : recurrence !== "once" && (kind === "income" || !isCard) ? (kind === "income" ? "Salvar renda recorrente" : "Salvar despesa recorrente") : kind === "income" && expected ? "Salvar previsão" : "Salvar lançamento"}</button>
     </form>
   );
 }

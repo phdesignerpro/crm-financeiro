@@ -27,3 +27,10 @@ export function monthsUntilYearEnd(isoDate: string): number {
   const m = Number(isoDate.slice(5, 7));
   return m >= 1 && m <= 12 ? 13 - m : 1;
 }
+
+export type Recurrence = "once" | "monthly" | "m12" | "m24";
+export const isRecurrence = (s: unknown): s is Recurrence => s === "once" || s === "monthly" || s === "m12" || s === "m24";
+/** Quantos lançamentos a recorrência cria: avulso 1; "monthly" até dezembro do ano da data; "m12"/"m24" = 12/24 meses a partir da data. */
+export function recurrenceMonths(rec: Recurrence, isoDate: string): number {
+  return rec === "once" ? 1 : rec === "monthly" ? monthsUntilYearEnd(isoDate) : rec === "m12" ? 12 : 24;
+}
