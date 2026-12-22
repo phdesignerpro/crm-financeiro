@@ -31,6 +31,10 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## Dependências e vulnerabilidades
+
+Os alertas do `npm audit` (`tinypool`, `@vitest/mocker`) vinham do `vitest`, ferramenta de testes que não roda no site publicado. Atualizado para o vitest 5 (`npm audit`: 0 vulnerabilidades; 412 testes passando). Rodar `npm install` após o `git pull`. A Hostinger refaz a verificação sozinha após o próximo deploy.
+
 ## Build em hospedagens sem Turbopack
 
 Algumas hospedagens (como a Hostinger compartilhada) têm uma biblioteca de sistema antiga e o Turbopack não roda lá. Por isso `npm run build` agora usa Webpack (`next build --webpack`), e o Tailwind entra pelo PostCSS (`@tailwindcss/postcss`, em `postcss.config.mjs`). O `npm run dev` continua com Turbopack. Rodar `npm install` após o `git pull`.
