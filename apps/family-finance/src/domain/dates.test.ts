@@ -36,3 +36,18 @@ describe("maskDate", () => {
     expect(parseDate(maskDate("29022027"))).toBeNull();
   });
 });
+
+describe("datas com ano plausível", () => {
+  it("parseDate recusa anos fora de 1990 a 2100 (erro de digitação como 0252)", async () => {
+    const { parseDate } = await import("./dates");
+    expect(parseDate("15/12/0252")).toBeNull();
+    expect(parseDate("15/12/2026")).toBe("2026-12-15");
+    expect(parseDate("01/01/1989")).toBeNull();
+    expect(parseDate("31/12/2101")).toBeNull();
+  });
+  it("isPlausibleIso", async () => {
+    const { isPlausibleIso } = await import("./dates");
+    expect(isPlausibleIso("0252-12-15")).toBe(false);
+    expect(isPlausibleIso("2026-12-15")).toBe(true);
+  });
+});

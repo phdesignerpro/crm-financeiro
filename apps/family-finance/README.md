@@ -31,6 +31,13 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.3.1 — Proteção contra datas com ano errado
+
+- **Causa do erro "Data inválida: 253-01-07" no Início:** um lançamento de cartão foi salvo com ano 0252 (digitação, ex.: 15/12/0252). O cálculo das faturas gerou uma data de ano com 3 dígitos e a página inteira caiu.
+- **Correção:** (1) o campo de data e o servidor só aceitam anos de **1990 a 2100** (lançamentos, metas, patrimônio, notas e importação); (2) as datas de fatura saem sempre com ano de 4 dígitos, então um dado ruim não derruba mais o Início.
+- **Atenção:** um lançamento que **já esteja salvo** com ano errado continua no banco. Para achar e corrigir: abra `/lancamentos?m=0252-12` (troque pelo ano e mês errados), toque em editar e ponha a data certa; ou exclua. Em SQL (Supabase): `select id, occurred_on, description, amount from public.transactions where occurred_on < '1990-01-01' or occurred_on > '2100-12-31';`
+- Sem migração. Testes: 422 passando.
+
 ## v1.3 — Contagem do cartão: pela compra ou pelo vencimento da fatura
 
 - **Objetivo:** a fatura de dezembro com vencimento em 07/01 aparecia toda em dezembro. Isso é o **gasto real** de dezembro (visão de competência, o padrão), mas quem planeja o **caixa** quer ver o que sai em janeiro. Agora são as duas visões, à escolha.

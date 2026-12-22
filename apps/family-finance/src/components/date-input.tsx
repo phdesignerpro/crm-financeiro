@@ -33,7 +33,7 @@ export function DateInput({ id, name, className = "field", value, defaultValue, 
   }, [value]);
 
   const iso = parseDate(text) ?? "";
-  const problem = text === "" ? "" : iso === "" ? "Use o formato DD/MM/AAAA, com uma data que exista."
+  const problem = text === "" ? "" : iso === "" ? "Use o formato DD/MM/AAAA, com uma data que exista (ano de 1990 a 2100)."
     : min && iso < min ? `A data não pode ser antes de ${formatDate(min)}.` : max && iso > max ? `A data não pode ser depois de ${formatDate(max)}.` : "";
   useEffect(() => { visible.current?.setCustomValidity(problem); }, [problem]);
 

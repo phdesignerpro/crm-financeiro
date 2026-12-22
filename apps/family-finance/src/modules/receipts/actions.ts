@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { splitEqual } from "@/domain/consolidation";
-import { todayInSP } from "@/domain/dates";
+import { isPlausibleIso, todayInSP } from "@/domain/dates";
 import { parseBRL } from "@/domain/money";
 import { findReceiptMatches, normalizeReceipt } from "@/domain/receipt";
 import { AI_API_KEY, AI_MISSING_KEY_TEXT, AI_PROVIDER, isAiConfigured, RECEIPT_MODEL, RECEIPT_MONTHLY_LIMIT } from "@/lib/ai-env";
@@ -79,7 +79,7 @@ export async function analyzeReceipt(fd: FormData): Promise<ReceiptState> {
 const payloadSchema = z.object({
   sha: z.string().regex(/^[0-9a-f]{64}$/), model: z.string().max(80),
   merchant: z.string().trim().min(1, "Informe o estabelecimento.").max(120),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data.").refine(isPlausibleIso, "Informe uma data com ano entre 1990 e 2100."),
   total: z.string(), categoryId: z.string().uuid().nullable(),
   items: z.array(z.object({ description: z.string().max(120), amount: z.number().int().nullable() })).max(100),
   mode: z.enum(["link", "create"]), transactionId: z.string().uuid().nullable(),

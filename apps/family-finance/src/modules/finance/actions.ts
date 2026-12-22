@@ -13,14 +13,14 @@ import type { FormState } from "@/modules/household/actions";
 import { getContext } from "@/modules/household/context";
 import { getCards, loadCardData } from "@/modules/finance/queries";
 import { isCardBasis } from "@/domain/card-basis";
-import { todayInSP } from "@/domain/dates";
+import { isPlausibleIso, todayInSP } from "@/domain/dates";
 
 const money = z.string().transform((s, ctx) => {
   const c = parseBRL(s);
   if (c === null || c <= 0) { ctx.addIssue({ code: "custom", message: "Informe um valor maior que zero." }); return z.NEVER; }
   return c;
 });
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data.");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data.").refine(isPlausibleIso, "Informe uma data com ano entre 1990 e 2100.");
 const uuid = z.string().uuid();
 
 const txSchema = z.object({

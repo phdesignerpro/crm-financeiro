@@ -11,7 +11,7 @@ export type Invoice<R extends CardRow = CardRow> = {
 const pad = (n: number) => String(n).padStart(2, "0");
 const parts = (iso: string) => iso.split("-").map(Number) as [number, number, number];
 export const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
-const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(Math.min(d, daysInMonth(y, m)))}`;
+const ymd = (y: number, m: number, d: number) => `${String(y).padStart(4, "0")}-${pad(m)}-${pad(Math.min(d, daysInMonth(y, m)))}`;
 
 /** Soma meses mantendo o dia de origem; se o mês de destino for mais curto, usa o último dia. Igual ao `date + interval` do Postgres. */
 export function addMonthsClamped(iso: string, k: number): string {

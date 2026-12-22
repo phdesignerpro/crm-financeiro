@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { todayInSP } from "@/domain/dates";
+import { isPlausibleIso, todayInSP } from "@/domain/dates";
 import { parseBRL } from "@/domain/money";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/modules/household/actions";
@@ -18,7 +18,7 @@ const moneyOrZero = z.string().transform((s, ctx) => {
   if (c === null || c < 0) { ctx.addIssue({ code: "custom", message: "Informe um valor válido (zero ou mais)." }); return z.NEVER; }
   return c;
 });
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data.");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data.").refine(isPlausibleIso, "Informe uma data com ano entre 1990 e 2100.");
 const optDate = z.string().optional().transform((s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null));
 const uuid = z.string().uuid();
 

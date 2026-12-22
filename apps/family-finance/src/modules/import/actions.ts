@@ -15,7 +15,7 @@ import { MAX_BYTES, MAX_PDF_BYTES, MAX_ROWS, type ParseResult } from "@/domain/i
 import { createClient } from "@/lib/supabase/server";
 import { getContext } from "@/modules/household/context";
 import { getAccounts, getCards, getCategories, getRangeRows, shiftMonth } from "@/modules/finance/queries";
-import { todayInSP } from "@/domain/dates";
+import { isPlausibleIso, todayInSP } from "@/domain/dates";
 import { AI_API_KEY, AI_MISSING_KEY_TEXT, AI_PROVIDER, INVOICE_MODEL, INVOICE_MONTHLY_LIMIT, isAiConfigured } from "@/lib/ai-env";
 import { describeAiError } from "@/modules/receipts/ai";
 import { extractPdfPages } from "./pdf";
@@ -186,9 +186,9 @@ export async function analyzeCsv(fd: FormData): Promise<ImportState> {
 }
 
 const itemSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), amount: z.number().int().min(1).max(10 ** 12), kind: z.enum(["expense", "income"]),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isPlausibleIso), amount: z.number().int().min(1).max(10 ** 12), kind: z.enum(["expense", "income"]),
   raw: z.string().max(400), externalId: z.string().max(100).nullable(), description: z.string().max(400),
-  categoryId: z.string().uuid().nullable(), include: z.boolean(), purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(),
+  categoryId: z.string().uuid().nullable(), include: z.boolean(), purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isPlausibleIso).nullish(),
 });
 const payloadSchema = z.object({
   meta: z.object({ fileName: z.string().max(200), sha: z.string().regex(/^[0-9a-f]{64}$/), source: z.enum(["csv", "ofx", "pdf"]), target: z.string().regex(targetRe) }),
