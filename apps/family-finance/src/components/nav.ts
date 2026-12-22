@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, CreditCard, Landmark, LayoutDashboard, Lightbulb, Receipt, ShieldCheck, Sparkles, Tags, Target, TrendingUp, Upload, Users, Wallet, type LucideIcon,
+  ArrowLeftRight, CreditCard, BarChart3, DatabaseBackup, Landmark, LayoutDashboard, Lightbulb, Receipt, ShieldCheck, Sparkles, Tags, Target, TrendingUp, Upload, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -19,11 +19,12 @@ export const NAV_GROUPS: NavGroup[] = [
     { href: "/metas", label: "Metas", icon: Target },
     { href: "/reserva", label: "Reserva", icon: ShieldCheck },
     { href: "/patrimonio", label: "Patrimônio", icon: Landmark },
+    { href: "/relatorios", label: "Relatórios", icon: BarChart3 },
     { href: "/insights", label: "Insights", icon: Lightbulb },
     { href: "/assistente", label: "Assistente", icon: Sparkles },
     { href: "/categorias", label: "Categorias", icon: Tags },
   ] },
-  { title: "Núcleo", items: [{ href: "/familia", label: "Família", icon: Users }] },
+  { title: "Núcleo", items: [{ href: "/familia", label: "Família", icon: Users }, { href: "/backup", label: "Backup", icon: DatabaseBackup }] },
 ];
 export const ALL_NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 export const MOBILE_TABS: NavItem[] = ["/inicio", "/lancamentos", "/cartoes"].map((h) => ALL_NAV.find((n) => n.href === h)!);

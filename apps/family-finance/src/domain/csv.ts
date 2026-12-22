@@ -24,3 +24,8 @@ export function toCsv(rows: readonly CsvRow[]): string {
   ].join(";"));
   return `\uFEFF${[head, ...lines].join("\r\n")}\r\n`;
 }
+
+/** CSV genérico (tabelas de relatório): cabeçalho + linhas já formatadas; texto passa pelo mesmo escape e proteção de fórmula. */
+export function toTableCsv(head: readonly string[], rows: readonly (readonly string[])[]): string {
+  return `\uFEFF${[head.map(cell).join(";"), ...rows.map((r) => r.map(cell).join(";"))].join("\r\n")}\r\n`;
+}

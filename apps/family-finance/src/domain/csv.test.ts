@@ -27,3 +27,13 @@ describe("csv", () => {
     expect(out).toContain(";'@a;");
   });
 });
+
+describe("toTableCsv", () => {
+  it("cabeçalho, BOM, separador ; e escape", async () => {
+    const { toTableCsv } = await import("./csv");
+    const out = toTableCsv(["A", "B"], [["x;y", "=1+1"], ["a", "b"]]);
+    expect(out.startsWith("\uFEFFA;B\r\n")).toBe(true);
+    expect(out).toContain('"x;y";\'=1+1');
+    expect(out.endsWith("a;b\r\n")).toBe(true);
+  });
+});

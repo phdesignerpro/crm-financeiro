@@ -7,6 +7,37 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v1.0 — Relatórios, exportação e backup
+
+**Objetivo:** fechar o ciclo do app: olhar o que aconteceu num período, levar os dados para planilha ou PDF e guardar uma cópia fora do app.
+
+**Funcionalidades**
+- **/relatorios:** período por **mês**, **ano** ou **intervalo livre** (datas em DD/MM/AAAA, até 36 meses), nas visões Eu / outra pessoa / Família. Mostra receitas, despesas, resultado e taxa de economia com variação contra o período anterior de mesma duração; receitas × despesas por mês (gráfico e tabela); despesas por categoria (subcategorias somadas na principal, com % e variação); as 10 maiores despesas. Só entra o realizado (previstos e receitas ainda não recebidas ficam de fora).
+- **Privacidade:** igual ao resto do app. Gasto pessoal privado aparece só como "Privado (só total)", fora das 10 maiores e dos CSV (sai como "Gasto pessoal (privado)").
+- **Imprimir / salvar PDF:** botão que abre a impressão do navegador, com layout limpo (sem menu); escolha "Salvar como PDF". Não é um gerador de PDF do servidor.
+- **CSV:** lançamentos do período, categorias e mensal, em DD/MM/AAAA, vírgula decimal, BOM para o Excel e proteção contra fórmulas.
+- **/backup:** baixa um JSON com tudo que a conta enxerga (contas, categorias, lançamentos, transferências, cartões e compras, metas, patrimônio, reserva). O arquivo é de máquina: datas aaaa-mm-dd e valores em centavos. Atalhos para CSV de lançamentos do ano.
+- Menu: **Relatórios** (Planejamento) e **Backup** (Núcleo).
+
+**Migração:** nenhuma. Só leituras, nada novo no banco.
+
+**Testes rodados:** `tsc` ok; `vitest` ok (novos: `report` com período/comparação/categorias/privado, `backup`, `toTableCsv`); `next build` ok. Visual do relatório conferido em prévia (desktop, celular e intervalo livre, navegador em inglês). **Não testado com o seu Supabase:** as telas e os downloads precisam de login, então a homologação deles é sua.
+
+**Checklist de homologação**
+1. Relatórios, aba Mês: conferir receitas e despesas contra Início/Lançamentos do mesmo mês.
+2. Aba Ano: gráfico com os 12 meses; subcategorias somadas na categoria principal.
+3. Aba Período: digitar `01/01/2026` e `22/12/2026`; testar uma data inexistente e um intervalo invertido.
+4. Trocar a visão (Eu / outra pessoa / Família) e conferir que o privado da outra pessoa só aparece como total.
+5. Baixar os três CSV e abrir no Excel (acentos, vírgula, despesas negativas).
+6. Imprimir / salvar PDF: sem menu lateral, cartões sem cortar.
+7. Backup: baixar o JSON, abrir e conferir as contagens em `counts`; confirmar que não há dados de cartões da outra pessoa.
+
+**Limitações conhecidas**
+- **Não há restauração pelo app:** o backup serve para guardar, conferir e migrar manualmente.
+- Backup não é automático nem criptografado; o backup do banco é do Supabase (depende do plano).
+- Relatório usa só o realizado e não faz projeção; não há relatório por conta/cartão nem por pessoa dentro da Família.
+- Intervalos livres têm limite de 36 meses.
+
 ## v0.12.2 — Datas sempre em DD/MM/AAAA
 
 - **Problema:** o campo de data nativo do navegador segue o idioma do sistema e pode aparecer como mm/dd/aaaa.
