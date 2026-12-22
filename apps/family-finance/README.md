@@ -31,6 +31,13 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.4.4 — Renda e Início com a mesma regra para entrada com data futura
+
+- Problema: uma entrada lançada como recebida, porém com **data futura** (ex.: hoje 22/12 e data 23/12), aparecia como "Recebido" na Renda, mas no Início ficava em "a receber" (a regra do app é que nada conta antes da data).
+- Agora a **Renda** segue a mesma regra: entrada confirmada com data futura aparece em **A receber**, com a etiqueta "Cai em dd/mm/aaaa", e passa a **Recebida** sozinha quando a data chega. Os totais de Renda e Início passam a bater.
+- Se o dinheiro já caiu, corrija a data para hoje em **Editar**.
+- Sem migration. Testes: `vitest` (422; caso novo em `income.test.ts`), `tsc`, `build`.
+
 ## v1.4.3 — Escolher o mês direto
 
 - Em **Início, Lançamentos, Renda e Insights**, tocar no nome do mês abre uma grade com os 12 meses (Jan a Dez), com troca de ano (‹ 2026 ›) e o atalho "Ir para o mês atual". As setas ‹ › de mês a mês continuam. O mês escolhido fica em destaque e o mês atual ganha contorno.

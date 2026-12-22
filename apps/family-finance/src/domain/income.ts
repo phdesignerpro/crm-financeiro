@@ -3,9 +3,13 @@ import type { Cents } from "./money";
 
 export type IncomeBucket = "received" | "expected" | "overdue";
 
-/** Recebida; prevista (data de hoje em diante); ou atrasada (prevista com data já vencida e sem confirmação). */
+/**
+ * Recebida; prevista (data de hoje em diante); ou atrasada (prevista com data já vencida e sem confirmação).
+ * Entrada lançada como recebida mas com data FUTURA ainda não caiu: é "a receber" até a data chegar,
+ * a mesma regra do Início e do saldo (nada conta antes da data).
+ */
 export function incomeBucket(r: { occurredOn: string; status?: "confirmed" | "expected" }, today: string): IncomeBucket {
-  if (r.status !== "expected") return "received";
+  if (r.status !== "expected") return r.occurredOn > today ? "expected" : "received";
   return r.occurredOn < today ? "overdue" : "expected";
 }
 

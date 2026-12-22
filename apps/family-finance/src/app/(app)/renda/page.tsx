@@ -86,6 +86,7 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
                       {!masked && r.accountId ? ` · ${accName.get(r.accountId) ?? "conta de outro membro"}` : ""}
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1.5">
+                      {bucket === "expected" && r.status !== "expected" && <span className="chip">Cai em {formatDate(r.occurredOn)}</span>}
                       <span className="chip" style={bucket === "overdue" ? { color: "var(--bad)", borderColor: "var(--bad)" } : bucket === "received" ? { color: "var(--good)" } : undefined}>{BADGE[bucket]}</span>
                       {r.scope === "family" && <span className="chip">Família</span>}
                     </div>

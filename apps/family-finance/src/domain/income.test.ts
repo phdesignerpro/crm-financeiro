@@ -16,6 +16,9 @@ describe("renda prevista × recebida", () => {
     expect(incomeBucket({ occurredOn: "2026-12-10" }, TODAY)).toBe("received");
     expect(incomeBucket({ occurredOn: "2026-12-10", status: "confirmed" }, TODAY)).toBe("received");
     expect(incomeBucket({ occurredOn: "2026-12-21", status: "expected" }, TODAY)).toBe("expected");
+    // lançada como recebida, mas com data futura: ainda não caiu
+    expect(incomeBucket({ occurredOn: "2026-12-22", status: "confirmed" }, TODAY)).toBe("expected");
+    expect(incomeBucket({ occurredOn: "2026-12-21", status: "confirmed" }, TODAY)).toBe("received");
     expect(incomeBucket({ occurredOn: "2026-12-30", status: "expected" }, TODAY)).toBe("expected");
     expect(incomeBucket({ occurredOn: "2026-12-20", status: "expected" }, TODAY)).toBe("overdue");
   });
