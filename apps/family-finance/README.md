@@ -31,6 +31,11 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.5.1 — Início sem as caixas de patrimônio
+
+- As caixas **Patrimônio líquido** e **Investimentos e bens** saíram do Início, que ficou com 8 caixas em duas linhas de 4. A página **Patrimônio** no menu, os dados nela cadastrados, o backup e o Assistente seguem como estavam; nada foi apagado.
+- Sem migration. Testes: `tsc`, `vitest` (422), `build`.
+
 ## v1.5 — Consolidado do ano no Início
 
 - No **Início** há o alternador **Mês | Ano**, ao lado de Eu/Família. **Mês** continua como sempre. **Ano** mostra o consolidado do ano (setas ‹ 2026 › trocam de ano):

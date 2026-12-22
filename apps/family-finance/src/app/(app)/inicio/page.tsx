@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DonutChart, IncomeExpenseChart } from "@/components/charts";
-import { CalendarClock, CreditCard, Hourglass, Landmark, LineChart, Percent, Scale, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { CalendarClock, CreditCard, Hourglass, Percent, Scale, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { StatCard, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
 import { ViewControls } from "@/components/view-controls";
 import { formatDate, MAX_YEAR, MIN_YEAR } from "@/domain/dates";
@@ -79,8 +79,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
             </dl>
           </section>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <StatCard label="Patrimônio líquido" value={formatBRL(o.worth)} tone={o.worth >= 0 ? "invest" : "bad"} icon={<Landmark size={15} />} sub={o.wealthCount > 0 ? "contas + investimentos − dívidas" : "contas − cartão"} />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Saldo disponível" value={formatBRL(o.balance)} tone={o.balance >= 0 ? "accent" : "bad"} icon={<Wallet size={15} />} sub={`${o.accountCount} conta(s)`} />
             <StatCard label="Receitas do mês" value={formatBRL(o.summary.income)} tone="good" icon={<TrendingUp size={15} />} sub={o.plannedIncome > 0 ? `+${formatBRL(o.plannedIncome)} a receber` : undefined} />
             <StatCard label="Despesas do mês" value={formatBRL(o.summary.expense)} tone="bad" icon={<TrendingDown size={15} />} delta={o.compare.pct} invert />
@@ -88,10 +87,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
             <StatCard label="Projetado no fim do mês" value={formatBRL(o.projected.projected)} tone={o.projected.projected >= 0 ? "neutral" : "bad"} icon={<CalendarClock size={15} />} sub={`+${formatBRL(o.projected.plannedIncome)} · −${formatBRL(o.projected.plannedExpense)}`} />
             <StatCard label="Despesas previstas" value={formatBRL(o.plannedExpense)} tone="warn" icon={<Hourglass size={15} />} sub="data ainda não chegou" />
             <StatCard label="Faturas a pagar" value={formatBRL(o.available.invoices)} tone={o.available.invoices > 0 ? "warn" : "neutral"} icon={<CreditCard size={15} />} sub={`${o.dues.length} fatura(s) · próximos ${o.available.horizonDays} dias`} />
-            <StatCard label="Investimentos e bens" value={formatBRL(o.wealthAssets)} tone="invest" icon={<LineChart size={15} />} sub={o.wealthCount > 0 ? `${o.wealthCount} item(ns)` : "cadastre em Patrimônio"} />
             <StatCard label="Taxa de economia" value={o.summary.income > 0 ? `${o.summary.savingRatePct}%` : "—"} tone={o.summary.saving >= 0 ? "warn" : "bad"} icon={<Percent size={15} />} sub={o.summary.income > 0 ? `sobra ${formatBRL(o.summary.saving)}` : "sem receitas no mês"} />
           </div>
-          <p className="text-xs text-muted">Considera só o que você enxerga{o.hiddenAccounts > 0 ? ` (${o.hiddenAccounts} conta(s) sem saldo compartilhado ficam de fora)` : ""}. Investimentos e dívidas ficam em Patrimônio; objetivos em Metas.</p>
+          <p className="text-xs text-muted">Considera só o que você enxerga{o.hiddenAccounts > 0 ? ` (${o.hiddenAccounts} conta(s) sem saldo compartilhado ficam de fora)` : ""}. Objetivos ficam em Metas.</p>
 
           <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
             <section className="card grid content-start gap-2">
