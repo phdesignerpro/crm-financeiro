@@ -18,7 +18,7 @@ const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julh
 const invLabel = (closing: string) => `${MESES[Number(closing.slice(5, 7)) - 1]} de ${closing.slice(0, 4)}`;
 const STATUS = { open: { t: "aberta", c: "var(--info)" }, closed: { t: "fechada", c: "var(--warn)" }, overdue: { t: "vencida", c: "var(--bad)" }, paid: { t: "paga", c: "var(--good)" } } as const;
 
-export default async function Cartoes({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+export default async function Cartoes({ searchParams }: { searchParams: Promise<{ c?: string; removido?: string }> }) {
   const sp = await searchParams;
   const ctx = await getContext();
   const today = todayInSP();
@@ -47,6 +47,11 @@ export default async function Cartoes({ searchParams }: { searchParams: Promise<
         <div><h1 className="page-title">Cartões de crédito</h1><p className="text-muted">Faturas, limite, compras parceladas e próximas cobranças.</p></div>
         <a className="btn sm" href="#novo"><Plus size={15} aria-hidden /> Novo cartão</a>
       </div>
+      {sp.removido && (
+        <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">
+          {sp.removido === "arquivado" ? "Cartão arquivado: como tinha lançamentos, o histórico foi preservado e ele saiu das listas." : "Cartão excluído."}
+        </p>
+      )}
       {data.length === 0 && <p className="card text-muted">Nenhum cartão ainda. Cadastre o primeiro abaixo; compras no cartão só saem da conta quando você paga a fatura.</p>}
       {data.length > 0 && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

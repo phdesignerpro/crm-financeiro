@@ -3,7 +3,7 @@
 import { DateInput } from "@/components/date-input";
 import { useActionState, useState } from "react";
 import { Msg } from "@/components/forms";
-import { createAccount, createTransfer } from "@/modules/finance/actions";
+import { createAccount, createTransfer, updateAccount } from "@/modules/finance/actions";
 
 export function AccountForm({ today }: { today: string }) {
   const [s, run, pending] = useActionState(createAccount, null);
@@ -52,6 +52,25 @@ export function TransferForm({ today, mine, visibleOthers, partner }: { today: s
       <label className="lbl" htmlFor="tr-note">Observação (opcional)<input id="tr-note" name="note" maxLength={120} className="field" /></label>
       <Msg s={s} />
       <button className="btn w-fit" disabled={pending}>{pending ? "Salvando…" : "Registrar"}</button>
+    </form>
+  );
+}
+
+export function AccountEditForm({ accountId, name, kind, opening, date }: { accountId: string; name: string; kind: string; opening: string; date: string }) {
+  const [s, run, pending] = useActionState(updateAccount.bind(null, accountId), null);
+  return (
+    <form action={run} className="grid gap-3">
+      <label className="lbl" htmlFor={`ae-name-${accountId}`}>Nome<input id={`ae-name-${accountId}`} name="name" required maxLength={60} defaultValue={name} className="field" /></label>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="lbl" htmlFor={`ae-kind-${accountId}`}>Tipo
+          <select id={`ae-kind-${accountId}`} name="kind" className="field" defaultValue={kind}>
+            <option value="checking">Conta-corrente</option><option value="digital">Conta digital</option><option value="wallet">Carteira</option>
+          </select></label>
+        <label className="lbl" htmlFor={`ae-open-${accountId}`}>Saldo inicial (R$)<input id={`ae-open-${accountId}`} name="opening" inputMode="decimal" defaultValue={opening} className="field" /></label>
+        <label className="lbl" htmlFor={`ae-date-${accountId}`}>Em<DateInput id={`ae-date-${accountId}`} name="date" defaultValue={date} required /></label>
+      </div>
+      <Msg s={s} />
+      <button className="btn w-fit" disabled={pending}>{pending ? "Salvando…" : "Salvar alterações"}</button>
     </form>
   );
 }

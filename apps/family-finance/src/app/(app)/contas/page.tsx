@@ -1,9 +1,11 @@
 import { Banknote, Landmark, Plus, Wallet } from "lucide-react";
 import { StatCard } from "@/components/dash-bits";
-import { AccountForm, TransferForm } from "@/components/account-forms";
+import { AccountEditForm, AccountForm, TransferForm } from "@/components/account-forms";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
-import { getAccounts, partnerOf } from "@/modules/finance/queries";
+import { getAccounts, getMyAccountOpenings, partnerOf } from "@/modules/finance/queries";
+import { deleteAccount } from "@/modules/finance/actions";
 import { getContext } from "@/modules/household/context";
 import { getReserveFlags } from "@/modules/wealth/reserve";
 
@@ -14,7 +16,10 @@ const KIND = {
   wallet: { label: "Carteira", icon: Banknote, color: "#16A34A" },
 } as const;
 
-export default async function Contas() {
+const centsToInput = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+
+export default async function Contas({ searchParams }: { searchParams: Promise<{ removido?: string; erro?: string }> }) {
+  const sp = await searchParams;
   const ctx = await getContext();
   const accounts = await getAccounts(ctx.household.id);
   const partner = partnerOf(ctx);
@@ -24,6 +29,7 @@ export default async function Contas() {
   const total = accounts.reduce((s, a) => s + (a.balance ?? 0), 0);
   const today = todayInSP();
   const reserve = await getReserveFlags(ctx.household.id);
+  const openings = await getMyAccountOpenings(ctx.household.id, ctx.userId);
   const myTotal = mine.reduce((s, a) => s + (a.balance ?? 0), 0);
   return (
     <div className="grid gap-4">
@@ -31,6 +37,12 @@ export default async function Contas() {
         <div><h1 className="page-title">Contas</h1><p className="text-muted">Saldo individual e consolidado das contas e carteiras.</p></div>
         <a className="btn sm" href="#nova"><Plus size={15} aria-hidden /> Nova conta</a>
       </div>
+      {sp.removido && (
+        <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">
+          {sp.removido === "arquivada" ? "Conta arquivada: como tinha lançamentos, o histórico foi preservado e ela saiu das listas e dos saldos." : "Conta excluída."}
+        </p>
+      )}
+      {sp.erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível concluir. Tente de novo.</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <StatCard label="Saldo consolidado" value={formatBRL(total)} tone={total < 0 ? "bad" : "neutral"} sub="contas que você enxerga" />
         <StatCard label="Suas contas" value={formatBRL(myTotal)} tone={myTotal < 0 ? "bad" : "accent"} sub={`${mine.length} conta(s)`} />
@@ -54,6 +66,18 @@ export default async function Contas() {
                 <div><div className="font-semibold">{a.name}</div><div className="text-xs text-muted">{k.label}</div></div>
                 <div className={`text-2xl font-semibold tracking-tight ${a.balance !== null && a.balance < 0 ? "text-bad" : ""}`}>{a.balance === null ? "—" : formatBRL(a.balance)}</div>
                 {a.balance === null && <p className="text-xs text-muted">Saldo não compartilhado.</p>}
+                {me && openings.has(a.id) && (
+                  <details className="border-t border-line pt-2">
+                    <summary className="cursor-pointer text-xs font-semibold text-muted">Editar ou excluir</summary>
+                    <div className="mt-3 grid gap-4">
+                      <AccountEditForm accountId={a.id} name={a.name} kind={a.kind} opening={centsToInput(openings.get(a.id)!.opening)} date={openings.get(a.id)!.date} />
+                      <div className="grid gap-2 border-t border-line pt-3">
+                        <p className="text-xs text-muted">Com lançamentos a conta é arquivada (o histórico é preservado e o saldo sai dos totais). Sem lançamentos, é apagada de vez.</p>
+                        <ConfirmDelete action={deleteAccount.bind(null, a.id)} label="Excluir conta" message={`Excluir a conta ${a.name}? Se houver lançamentos, ela será arquivada e o histórico será mantido.`} />
+                      </div>
+                    </div>
+                  </details>
+                )}
               </article>
             );
           })}

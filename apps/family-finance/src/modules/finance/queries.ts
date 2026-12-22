@@ -94,6 +94,13 @@ export const getAccounts = cache(async (householdId: string): Promise<Account[]>
   }));
 });
 
+/** Saldo inicial e data de abertura das contas do próprio usuário (usado só na edição; o saldo de contas de outros não sai do servidor). */
+export const getMyAccountOpenings = cache(async (householdId: string, userId: string) => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("accounts").select("id, opening_balance, opening_date").eq("household_id", householdId).eq("owner_id", userId).is("archived_at", null);
+  return new Map((data ?? []).map((a) => [a.id as string, { opening: Number(a.opening_balance), date: a.opening_date as string }]));
+});
+
 export const getCategories = cache(async (householdId: string): Promise<Category[]> => {
   const supabase = await createClient();
   const { data } = await supabase.from("categories").select("id, parent_id, name, kind").eq("household_id", householdId).order("name");

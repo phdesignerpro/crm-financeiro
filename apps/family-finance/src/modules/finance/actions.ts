@@ -250,6 +250,62 @@ export async function createCard(_: FormState, fd: FormData): Promise<FormState>
   return { ok: "Cartão criado." };
 }
 
+const cents0 = (v: string) => parseBRL(v || "0");
+
+export async function updateCard(cardId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({
+    name: z.string().trim().min(1, "Dê um nome ao cartão.").max(60),
+    limit: z.string(), openingUsed: z.string().default("0"),
+    closing: z.coerce.number().int().min(1).max(31), due: z.coerce.number().int().min(1).max(31),
+  }).safeParse(Object.fromEntries(fd));
+  if (!p.success || !uuid.safeParse(cardId).success) return { error: "Confira o nome e os dias de fechamento e vencimento (1 a 31)." };
+  const limit = cents0(p.data.limit), used = cents0(p.data.openingUsed);
+  if (limit === null || limit < 0) return { error: "Limite inválido." };
+  if (used === null || used < 0) return { error: "Valor em aberto inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_card", { p_card: cardId, p_name: p.data.name, p_limit: limit, p_closing: p.data.closing, p_due: p.data.due, p_opening_used: used });
+  if (error) {
+    if (error.code === "23514") return { error: "O dia de fechamento não pode mudar porque já há pagamento de fatura registrado. Os demais campos podem ser alterados." };
+    return { error: "Não foi possível salvar o cartão." };
+  }
+  revalidatePath("/cartoes"); revalidatePath(`/cartoes/${cardId}`); revalidatePath("/inicio");
+  return { ok: "Cartão atualizado." };
+}
+
+/** Sem movimento o cartão é apagado; com movimento é arquivado (o histórico é preservado). */
+export async function deleteCard(cardId: string) {
+  if (!uuid.safeParse(cardId).success) redirect("/cartoes");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("delete_card", { p_card: cardId });
+  if (error) redirect(`/cartoes/${cardId}?erro=excluir`);
+  revalidatePath("/cartoes"); revalidatePath("/inicio"); revalidatePath("/lancamentos");
+  redirect(`/cartoes?removido=${data === "archived" ? "arquivado" : "apagado"}`);
+}
+
+export async function updateAccount(accountId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const p = z.object({
+    name: z.string().trim().min(1, "Dê um nome à conta.").max(60),
+    kind: z.enum(["checking", "digital", "wallet"]), opening: z.string().default("0"), date: isoDate,
+  }).safeParse(Object.fromEntries(fd));
+  if (!p.success || !uuid.safeParse(accountId).success) return { error: p.success ? "Conta inválida." : p.error.issues[0]?.message };
+  const opening = cents0(p.data.opening);
+  if (opening === null) return { error: "Saldo inicial inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_account", { p_account: accountId, p_name: p.data.name, p_kind: p.data.kind, p_opening: opening, p_opening_date: p.data.date });
+  if (error) return { error: "Não foi possível salvar a conta." };
+  revalidatePath("/contas"); revalidatePath("/inicio"); revalidatePath("/lancamentos");
+  return { ok: "Conta atualizada." };
+}
+
+export async function deleteAccount(accountId: string) {
+  if (!uuid.safeParse(accountId).success) redirect("/contas");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("delete_account", { p_account: accountId });
+  if (error) redirect("/contas?erro=excluir");
+  revalidatePath("/contas"); revalidatePath("/inicio"); revalidatePath("/lancamentos"); revalidatePath("/reserva");
+  redirect(`/contas?removido=${data === "archived" ? "arquivada" : "apagada"}`);
+}
+
 export async function setCardColor(cardId: string, _: FormState, fd: FormData): Promise<FormState> {
   const color = String(fd.get("color") ?? "");
   if (!HEX.test(color) || !/^[0-9a-f-]{36}$/.test(cardId)) return { error: "Cor inválida." };

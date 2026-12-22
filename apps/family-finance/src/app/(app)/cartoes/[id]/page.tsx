@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AnticipateForm, CardColorForm, PayForm } from "@/components/card-forms";
+import { AnticipateForm, CardColorForm, CardEditForm, PayForm } from "@/components/card-forms";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { CardFace } from "@/components/card-face";
 import { groupInvoices, invoiceFor, limitAlert, limitUsage, projectInvoices, type InvoiceStatus } from "@/domain/cards";
 import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { getAccounts, getCards, loadCardData } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
-import { cancelFutureInstallments, removeInvoicePayment, undoCancelInstallments } from "@/modules/finance/actions";
+import { cancelFutureInstallments, deleteCard, removeInvoicePayment, undoCancelInstallments } from "@/modules/finance/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Meter } from "@/components/dash-bits";
 
+const centsToInput = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 export const metadata = { title: "Cartão" };
 const ST: Record<InvoiceStatus, [string, string]> = { open: ["Aberta", "var(--info)"], closed: ["Fechada", "var(--warn)"], overdue: ["Vencida", "var(--bad)"], paid: ["Paga", "var(--good)"] };
 const brlInput = (c: number) => (c / 100).toFixed(2).replace(".", ",");
@@ -51,6 +53,16 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
         <div className="text-xs font-medium opacity-80">Limite {formatBRL(card.limit)}</div>
         <div className="text-2xl font-semibold tracking-tight">{formatBRL(usage.available)} <span className="text-sm font-medium opacity-80">disponível</span></div>
       </CardFace>
+      <details className="card">
+        <summary className="cursor-pointer text-sm font-semibold">Editar cartão (nome, limite, datas)</summary>
+        <div className="mt-3 grid gap-4">
+          <CardEditForm cardId={id} name={card.name} limit={centsToInput(card.limit)} openingUsed={centsToInput(card.openingUsed)} closing={card.closingDay} due={card.dueDay} />
+          <div className="grid gap-2 border-t border-line pt-3">
+            <p className="text-xs text-muted">Excluir: se o cartão tiver compras ou pagamentos, ele é arquivado (sai das telas, mas o histórico e os totais do passado são preservados). Sem nenhum lançamento, é apagado de vez.</p>
+            <ConfirmDelete action={deleteCard.bind(null, id)} label="Excluir cartão" message={`Excluir o cartão ${card.name}? Se houver lançamentos, ele será arquivado e o histórico será mantido.`} />
+          </div>
+        </div>
+      </details>
       <details className="card">
         <summary className="cursor-pointer text-sm font-semibold">Cor do cartão</summary>
         <div className="mt-3"><CardColorForm cardId={id} color={card.color} /></div>

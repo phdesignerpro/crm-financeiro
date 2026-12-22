@@ -4,7 +4,7 @@ import { DateInput } from "@/components/date-input";
 import { useActionState } from "react";
 import { ColorPicker } from "@/components/color-picker";
 import { Msg } from "@/components/forms";
-import { anticipatePlan, createCard, payInvoice, setCardColor } from "@/modules/finance/actions";
+import { anticipatePlan, createCard, payInvoice, setCardColor, updateCard } from "@/modules/finance/actions";
 
 export function CardForm() {
   const [s, run, pending] = useActionState(createCard, null);
@@ -61,6 +61,24 @@ export function CardColorForm({ cardId, color }: { cardId: string; color: string
       <ColorPicker defaultValue={color} />
       <Msg s={s} />
       <button className="btn ghost sm w-fit" disabled={pending}>{pending ? "Salvando…" : "Salvar cor"}</button>
+    </form>
+  );
+}
+
+export function CardEditForm({ cardId, name, limit, openingUsed, closing, due }: { cardId: string; name: string; limit: string; openingUsed: string; closing: number; due: number }) {
+  const [s, run, pending] = useActionState(updateCard.bind(null, cardId), null);
+  return (
+    <form action={run} className="grid gap-3">
+      <label className="lbl" htmlFor="ce-name">Nome<input id="ce-name" name="name" required maxLength={60} defaultValue={name} className="field" /></label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="lbl" htmlFor="ce-limit">Limite (R$)<input id="ce-limit" name="limit" inputMode="decimal" required defaultValue={limit} className="field" /></label>
+        <label className="lbl" htmlFor="ce-used">Já em aberto ao cadastrar (R$)<input id="ce-used" name="openingUsed" inputMode="decimal" defaultValue={openingUsed} className="field" /></label>
+        <label className="lbl" htmlFor="ce-closing">Dia de fechamento<input id="ce-closing" name="closing" type="number" min={1} max={31} required defaultValue={closing} className="field" /></label>
+        <label className="lbl" htmlFor="ce-due">Dia de vencimento<input id="ce-due" name="due" type="number" min={1} max={31} required defaultValue={due} className="field" /></label>
+      </div>
+      <p className="note">Mudar o dia de fechamento reagrupa as compras nas faturas. Ele só pode mudar enquanto não houver pagamento de fatura registrado; limite, vencimento e nome podem mudar sempre.</p>
+      <Msg s={s} />
+      <button className="btn w-fit" disabled={pending}>{pending ? "Salvando…" : "Salvar alterações"}</button>
     </form>
   );
 }

@@ -31,6 +31,18 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.2 — Editar e excluir cartões e contas
+
+- **Objetivo:** preencher uma lacuna: depois de criado, o cartão só aceitava mudar a cor, e a conta não aceitava nada.
+- **Cartão** (tela do cartão, "Editar cartão"): nome, limite, valor já em aberto, dia de fechamento e dia de vencimento. O dia de fechamento define a fatura de cada compra e os pagamentos são gravados por fatura, então ele só muda enquanto não houver pagamento de fatura registrado (o app explica; os demais campos mudam sempre).
+- **Conta** (Contas, "Editar ou excluir" no cartão da conta): nome, tipo, saldo inicial e data do saldo inicial. Mudar o saldo inicial altera o saldo calculado da conta.
+- **Excluir:** sem nenhum lançamento, o cartão ou a conta é apagado de vez. Com lançamentos, é **arquivado**: sai das telas e dos saldos, mas o histórico é preservado. O app confirma antes e avisa o que aconteceu. Um item arquivado não volta pela interface (limitação desta versão).
+- **Segurança:** só o dono edita ou exclui (funções `update_card`, `delete_card`, `update_account`, `delete_account`, com a mesma RLS do resto). Parceiro e pessoas de fora são negados (teste `rls_v16.sql`, com verificação por mutação).
+- **Instalar:** `git pull`; aplicar no Supabase (SQL Editor) a migration `supabase/migrations/0022_editar_cartao.sql`; reimplantar o site.
+- **Testes:** `tsc`, `vitest` (412), RLS v1.2 ok e `build` ok. Telas conferidas com dados de exemplo. **Não conferido:** o fluxo completo contra o seu Supabase real.
+- **Checklist de homologação:** editar limite e nome do cartão; mudar o vencimento; tentar mudar o fechamento de um cartão com fatura paga (deve recusar com mensagem); editar uma conta; excluir um cartão de teste sem lançamentos (some) e um com lançamentos (arquiva); cancelar a confirmação (nada acontece).
+- **Limitações:** itens arquivados não são restauráveis pela tela; lançamentos antigos de uma conta ou cartão arquivado aparecem sem o nome da origem.
+
 ## Dependências e vulnerabilidades
 
 Os alertas do `npm audit` (`tinypool`, `@vitest/mocker`) vinham do `vitest`, ferramenta de testes que não roda no site publicado. Atualizado para o vitest 5 (`npm audit`: 0 vulnerabilidades; 412 testes passando). Rodar `npm install` após o `git pull`. A Hostinger refaz a verificação sozinha após o próximo deploy.
