@@ -12,7 +12,7 @@ import { categoryFamily } from "@/modules/finance/ledger";
 import { SelectAll } from "@/components/select-all";
 import { bulkSetCategory } from "@/modules/finance/category-actions";
 import { deleteInstallments, deleteTransaction, restoreInstallments, setPrivacy } from "@/modules/finance/actions";
-import { getAccounts, getCards, getCategories, getMonthRows, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
+import { getAccounts, getCards, getCategories, getCardBasis, getCompetenceMonth, getTransfers, isMonth, partnerOf, resolveView } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
 
 export const metadata = { title: "Lançamentos" };
@@ -27,8 +27,9 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
   const month = isMonth(sp.m) ? sp.m : today.slice(0, 7);
   const { key, view } = resolveView(ctx, sp.v);
   const partner = partnerOf(ctx);
+  const basis = await getCardBasis(ctx.household.id);
   const [rows, transfers, cats, accounts, cards] = await Promise.all([
-    getMonthRows(ctx.household.id, month), getTransfers(ctx.household.id, month), getCategories(ctx.household.id), getAccounts(ctx.household.id), getCards(ctx.household.id),
+    getCompetenceMonth(ctx.household.id, month), getTransfers(ctx.household.id, month), getCategories(ctx.household.id), getAccounts(ctx.household.id), getCards(ctx.household.id),
   ]);
   const catName = new Map(cats.map((c) => [c.id, c.label]));
   const accName = new Map([...accounts.map((a) => [a.id, a.name] as const), ...cards.map((c) => [c.id, c.name] as const)]);
@@ -71,6 +72,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
         <Link href="/lancamentos/novo" className="btn">+ Novo lançamento</Link>
       </div>
       <ViewControls base={base} month={month} view={key} partnerName={partner?.display_name ?? null} extra={`${filter === "all" ? "" : `&f=${filter}`}${fqs}`} />
+      {basis === "due" && <p className="note">Compras no cartão contadas pelo <b>vencimento da fatura</b>: cada uma aparece no mês em que a fatura vence, com a data real da compra. <Link href="/cartoes#contagem" className="text-accent underline">Mudar</Link></p>}
       {sp.ok && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Lançamento salvo.</p>}
       {sp.removido && /^[0-9a-f-]{36}$/.test(sp.removido) && (
         <form action={restoreInstallments.bind(null, sp.removido, month)} role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warn px-3 py-2 text-sm">

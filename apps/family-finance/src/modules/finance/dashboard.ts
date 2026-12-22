@@ -8,7 +8,7 @@ import { inWealthView, wealthTotals } from "@/domain/wealth";
 import { getAssets } from "@/modules/wealth/queries";
 import { getReserveFlags } from "@/modules/wealth/reserve";
 import type { AppContext } from "@/modules/household/context";
-import { getAccounts, getCards, getCategories, getRangeRows, getTransfers, loadCardData, monthRange, partnerOf, resolveView, shiftMonth } from "./queries";
+import { getAccounts, getCards, getCategories, getCompetenceRows, getTransfers, loadCardData, monthRange, partnerOf, resolveView, shiftMonth } from "./queries";
 
 /**
  * Monta tudo o que o dashboard e o orçamento mostram, com a mesma regra de visibilidade (RLS + visible_transactions).
@@ -24,7 +24,7 @@ export async function loadOverview(ctx: AppContext, month: string, viewParam: st
   const nextMonth = shiftMonth(curMonth, 1);
   const toMonth = month > nextMonth ? month : nextMonth; // o mês seguinte entra para o horizonte de 30 dias do "disponível"
   const [rows, transfers, cats, accounts, cards] = await Promise.all([
-    getRangeRows(hid, months[0]!, toMonth), getTransfers(hid, month), getCategories(hid), getAccounts(hid), getCards(hid),
+    getCompetenceRows(hid, months[0]!, toMonth), getTransfers(hid, month), getCategories(hid), getAccounts(hid), getCards(hid),
   ]);
   const parentOf = new Map(cats.map((c) => [c.id, c.parentId]));
   const catLabel = new Map(cats.map((c) => [c.id, c.label]));

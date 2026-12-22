@@ -4,7 +4,7 @@ import { toCsv, type CsvRow } from "@/domain/csv";
 import { todayInSP } from "@/domain/dates";
 import { filterLens, parseFilter } from "@/domain/tx-filter";
 import { categoryFamily } from "@/modules/finance/ledger";
-import { getAccounts, getCards, getCategories, getMonthRows, isMonth, resolveView } from "@/modules/finance/queries";
+import { getAccounts, getCards, getCategories, getCompetenceMonth, isMonth, resolveView } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
 
 /** CSV do mês na visão e filtros da tela. Usa as mesmas leituras (RLS + visible_transactions): o que é privado continua mascarado. */
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const { view } = resolveView(ctx, sp.get("v") ?? undefined);
   const f = sp.get("f");
   const flt = parseFilter({ q: sp.get("q") ?? undefined, cat: sp.get("cat") ?? undefined, src: sp.get("src") ?? undefined, min: sp.get("min") ?? undefined, max: sp.get("max") ?? undefined });
-  const [rows, cats, accounts, cards] = await Promise.all([getMonthRows(ctx.household.id, month), getCategories(ctx.household.id), getAccounts(ctx.household.id), getCards(ctx.household.id)]);
+  const [rows, cats, accounts, cards] = await Promise.all([getCompetenceMonth(ctx.household.id, month), getCategories(ctx.household.id), getAccounts(ctx.household.id), getCards(ctx.household.id)]);
   const catName = new Map(cats.map((c) => [c.id, c.label]));
   const origin = new Map([...accounts.map((a) => [a.id, a.name] as const), ...cards.map((c) => [c.id, c.name] as const)]);
   const today = todayInSP();

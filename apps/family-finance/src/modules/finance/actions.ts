@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/modules/household/actions";
 import { getContext } from "@/modules/household/context";
 import { getCards, loadCardData } from "@/modules/finance/queries";
+import { isCardBasis } from "@/domain/card-basis";
 import { todayInSP } from "@/domain/dates";
 
 const money = z.string().transform((s, ctx) => {
@@ -304,6 +305,14 @@ export async function deleteAccount(accountId: string) {
   if (error) redirect("/contas?erro=excluir");
   revalidatePath("/contas"); revalidatePath("/inicio"); revalidatePath("/lancamentos"); revalidatePath("/reserva");
   redirect(`/contas?removido=${data === "archived" ? "arquivada" : "apagada"}`);
+}
+
+export async function setCardBasis(basis: string) {
+  if (!isCardBasis(basis)) return;
+  const ctx = await getContext();
+  const supabase = await createClient();
+  await supabase.rpc("set_card_month_basis", { p_household: ctx.household.id, p_basis: basis });
+  revalidatePath("/", "layout");
 }
 
 export async function setCardColor(cardId: string, _: FormState, fd: FormData): Promise<FormState> {

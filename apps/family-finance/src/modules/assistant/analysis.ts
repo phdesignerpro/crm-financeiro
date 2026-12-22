@@ -5,7 +5,7 @@ import { resolveClass, type SpendingClass } from "@/domain/spending";
 import { inWealthView, wealthTotals } from "@/domain/wealth";
 import { createClient } from "@/lib/supabase/server";
 import { loadOverview } from "@/modules/finance/dashboard";
-import { getAccounts, getCategories, getRangeRows, partnerOf, resolveView, shiftMonth } from "@/modules/finance/queries";
+import { getAccounts, getCategories, getCompetenceRows, partnerOf, resolveView, shiftMonth } from "@/modules/finance/queries";
 import type { AppContext } from "@/modules/household/context";
 import { getAssets } from "@/modules/wealth/queries";
 import { getReserveFlags } from "@/modules/wealth/reserve";
@@ -29,7 +29,7 @@ export async function loadDiagnosis(ctx: AppContext, viewParam: string | undefin
   const { key, view } = resolveView(ctx, viewParam);
   const partner = partnerOf(ctx);
   const [rows, cats, overrides, accounts, assets, flags] = await Promise.all([
-    getRangeRows(hid, months[0]!, shiftMonth(cur, 3)), getCategories(hid), getClassOverrides(hid), getAccounts(hid), getAssets(hid), getReserveFlags(hid),
+    getCompetenceRows(hid, months[0]!, shiftMonth(cur, 3)), getCategories(hid), getClassOverrides(hid), getAccounts(hid), getAssets(hid), getReserveFlags(hid),
   ]);
   const owner = key === "eu" ? ctx.userId : key === "parceiro" ? (partner?.user_id ?? null) : null;
   const cash = accounts.filter((a) => a.balance !== null && (owner === null || a.ownerId === owner)).reduce((s, a) => s + (a.balance ?? 0), 0);

@@ -31,6 +31,17 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.3 — Contagem do cartão: pela compra ou pelo vencimento da fatura
+
+- **Objetivo:** a fatura de dezembro com vencimento em 07/01 aparecia toda em dezembro. Isso é o **gasto real** de dezembro (visão de competência, o padrão), mas quem planeja o **caixa** quer ver o que sai em janeiro. Agora são as duas visões, à escolha.
+- **Onde escolher:** tela **Cartões**, seção "Como contar o cartão nos totais do mês": *Pela data da compra* (padrão, como sempre foi) ou *Pelo vencimento da fatura*. A escolha é por pessoa e fica salva no banco (vale no celular e no computador).
+- **Efeito:** na opção "vencimento", cada compra de cartão conta no mês em que a fatura dela vence (fechamento dia 1 e vencimento dia 7: compras de 02/12 a 01/01 contam em janeiro). Vale em Início, Lançamentos (e a exportação), Relatórios e Assistente. A lista continua mostrando a **data real da compra**. Um aviso em Lançamentos lembra qual base está ligada.
+- **O que não muda:** nenhum lançamento é alterado; o limite, as faturas, o saldo das contas, o backup e a importação seguem com as datas reais.
+- **Limites:** só vale para os **seus** cartões (o cartão de outra pessoa só o dono lê; as compras dele seguem pela data da compra na visão Família). Na opção "vencimento", o mês atual pode parecer mais leve até a fatura fechar. Parcelas futuras ainda não lançadas não entram.
+- **Instalar:** `git pull`; aplicar no Supabase a migration `supabase/migrations/0023_contagem_cartao.sql`; reimplantar. Sem a migration o app continua funcionando pela data da compra, mas a escolha não é salva.
+- **Testes:** `tsc`, `vitest` (419, 7 novos de `card-basis`), RLS v1.3 ok (com verificação por mutação), `build` ok. **Não conferido:** o fluxo contra o seu Supabase real.
+- **Checklist:** Cartões, escolher "Pelo vencimento da fatura", abrir Lançamentos em dezembro e janeiro e ver a fatura da Inter mudar de mês; conferir o Início e Relatórios; voltar para "Pela data da compra" e ver tudo como antes.
+
 ## v1.2 — Editar e excluir cartões e contas
 
 - **Objetivo:** preencher uma lacuna: depois de criado, o cartão só aceitava mudar a cor, e a conta não aceitava nada.

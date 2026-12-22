@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Cents } from "@/domain/money";
 import type { TransferRow, TxRow, View } from "@/domain/consolidation";
 import { safeColor } from "@/domain/card-colors";
+import { applyCardBasis, CARD_BASIS_LOOKBACK_MONTHS, isCardBasis, type CardBasis } from "@/domain/card-basis";
 import { createClient } from "@/lib/supabase/server";
 import type { AppContext } from "@/modules/household/context";
 
@@ -59,6 +60,32 @@ export const getRangeRows = cache(async (householdId: string, fromMonth: string,
 });
 
 export const getMonthRows = (householdId: string, month: string) => getRangeRows(householdId, month, month);
+
+/** Preferência da pessoa: contar o cartão pela data da compra (padrão) ou pelo vencimento da fatura. */
+export const getCardBasis = cache(async (householdId: string): Promise<CardBasis> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("user_prefs").select("card_month_basis").eq("household_id", householdId).maybeSingle();
+  const v = data?.card_month_basis;
+  return isCardBasis(v) ? v : "purchase";
+});
+
+/**
+ * Lançamentos para os TOTAIS por mês: igual a getRangeRows, mas respeitando a preferência de contagem do cartão.
+ * Na base "vencimento", a compra entra no mês em que a fatura vence (occurredOn vira o vencimento; purchaseDate guarda a compra).
+ * Importação e backup continuam usando getRangeRows (datas reais).
+ */
+export const getCompetenceRows = cache(async (householdId: string, fromMonth: string, toMonth: string): Promise<TxRow[]> => {
+  const basis = await getCardBasis(householdId);
+  if (basis === "purchase") return getRangeRows(householdId, fromMonth, toMonth);
+  const supabase = await createClient();
+  const [rows, { data: cards }] = await Promise.all([
+    getRangeRows(householdId, shiftMonth(fromMonth, -CARD_BASIS_LOOKBACK_MONTHS), toMonth),
+    supabase.from("credit_cards").select("id, closing_day, due_day").eq("household_id", householdId),
+  ]);
+  const terms = new Map((cards ?? []).map((c) => [c.id as string, { closingDay: Number(c.closing_day), dueDay: Number(c.due_day) }]));
+  return applyCardBasis(rows, terms, fromMonth, toMonth, basis);
+});
+export const getCompetenceMonth = (householdId: string, month: string) => getCompetenceRows(householdId, month, month);
 
 export type BudgetRow = { scope: "household" | "member"; memberId: string | null; categoryId: string; month: string; limit: Cents | null };
 /** Orçamentos que a RLS deixa ver: os da casa e os individuais do próprio usuário. */

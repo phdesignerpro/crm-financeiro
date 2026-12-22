@@ -1,7 +1,7 @@
 import { applyView } from "@/domain/consolidation";
 import { todayInSP } from "@/domain/dates";
 import { buildReport, MAX_REPORT_MONTHS, previousPeriod, resolvePeriod, type Period } from "@/domain/report";
-import { getAccounts, getCards, getCategories, getRangeRows, partnerOf, resolveView } from "@/modules/finance/queries";
+import { getAccounts, getCards, getCategories, getCompetenceRows, partnerOf, resolveView } from "@/modules/finance/queries";
 import type { AppContext } from "@/modules/household/context";
 
 export type ReportQuery = { p?: string; m?: string; y?: string; de?: string; ate?: string; v?: string };
@@ -14,7 +14,7 @@ export async function loadReport(ctx: AppContext, q: ReportQuery) {
   const { key, view } = resolveView(ctx, q.v);
   const [cats, rows] = await Promise.all([
     getCategories(ctx.household.id),
-    getRangeRows(ctx.household.id, (prev.from < period.from ? prev.from : period.from).slice(0, 7), period.to.slice(0, 7)),
+    getCompetenceRows(ctx.household.id, (prev.from < period.from ? prev.from : period.from).slice(0, 7), period.to.slice(0, 7)),
   ]);
   const parentOf = new Map(cats.map((c) => [c.id, c.parentId]));
   const names = new Map(cats.map((c) => [c.id, c.name]));

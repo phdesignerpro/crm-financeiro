@@ -6,7 +6,8 @@ import { Tile } from "@/components/dash-bits";
 import { groupInvoices, invoiceFor, limitAlert, limitUsage, projectInvoices } from "@/domain/cards";
 import { formatDate, todayInSP } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
-import { getCards, loadCardData } from "@/modules/finance/queries";
+import { getCardBasis, getCards, loadCardData } from "@/modules/finance/queries";
+import { setCardBasis } from "@/modules/finance/actions";
 import { getContext } from "@/modules/household/context";
 
 export const metadata = { title: "Cartões" };
@@ -22,6 +23,7 @@ export default async function Cartoes({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const ctx = await getContext();
   const today = todayInSP();
+  const basis = await getCardBasis(ctx.household.id);
   const cards = (await getCards(ctx.household.id)).filter((c) => c.ownerId === ctx.userId);
   const data = await Promise.all(cards.map(async (c) => {
     const d = await loadCardData(c.id);
@@ -47,6 +49,22 @@ export default async function Cartoes({ searchParams }: { searchParams: Promise<
         <div><h1 className="page-title">Cartões de crédito</h1><p className="text-muted">Faturas, limite, compras parceladas e próximas cobranças.</p></div>
         <a className="btn sm" href="#novo"><Plus size={15} aria-hidden /> Novo cartão</a>
       </div>
+      <section id="contagem" className="card grid gap-2 scroll-mt-20" aria-label="Como contar o cartão nos totais do mês">
+        <h2 className="text-sm font-semibold">Como contar o cartão nos totais do mês</h2>
+        <div role="group" className="inline-flex w-fit gap-0.5 rounded-full border border-line bg-surface p-0.5">
+          {([["purchase", "Pela data da compra"], ["due", "Pelo vencimento da fatura"]] as const).map(([v, t]) => (
+            <form key={v} action={setCardBasis.bind(null, v)}>
+              <button aria-pressed={basis === v} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${basis === v ? "bg-accent text-accent-ink" : "text-muted"}`}>{t}</button>
+            </form>
+          ))}
+        </div>
+        <p className="note">
+          {basis === "purchase"
+            ? "Cada compra conta no mês em que foi feita (o gasto real de cada mês). Use \"pelo vencimento\" para ver quanto vai sair de dinheiro por mês, como a fatura do banco."
+            : "Cada compra conta no mês em que a fatura dela vence (o caixa do mês, como o banco mostra). A lista mostra a data real da compra. Vale para Início, Lançamentos, Relatórios e Assistente."}
+          {" "}Só vale para os seus cartões; o que é de outra pessoa segue pela data da compra. Não altera nenhum lançamento.
+        </p>
+      </section>
       {sp.removido && (
         <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">
           {sp.removido === "arquivado" ? "Cartão arquivado: como tinha lançamentos, o histórico foi preservado e ele saiu das listas." : "Cartão excluído."}
