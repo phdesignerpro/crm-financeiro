@@ -31,6 +31,10 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## Build em hospedagens sem Turbopack
+
+Algumas hospedagens (como a Hostinger compartilhada) têm uma biblioteca de sistema antiga e o Turbopack não roda lá. Por isso `npm run build` agora usa Webpack (`next build --webpack`), e o Tailwind entra pelo PostCSS (`@tailwindcss/postcss`, em `postcss.config.mjs`). O `npm run dev` continua com Turbopack. Rodar `npm install` após o `git pull`.
+
 ## v1.1.3 — Logotipo oficial e nome "PH Finance"
 
 - **Logotipo oficial** (arquivos SVG da marca) na barra lateral e no menu do celular, no cabeçalho do celular, na tela de login e na tela "Sem conexão". O "P" e o nome seguem a cor do tema (preto no claro, branco no escuro e na barra lateral); o "H" com as barras é sempre vermelho `#E32636`.
