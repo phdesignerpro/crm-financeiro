@@ -3,7 +3,10 @@ import { DonutChart, IncomeExpenseChart } from "@/components/charts";
 import { CalendarClock, CreditCard, Hourglass, Landmark, LineChart, Percent, Scale, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { StatCard, INSIGHT_COLOR, INSIGHT_ICON, shortMonth } from "@/components/dash-bits";
 import { ViewControls } from "@/components/view-controls";
-import { formatDate } from "@/domain/dates";
+import { formatDate, MAX_YEAR, MIN_YEAR } from "@/domain/dates";
+import { loadReport } from "@/modules/reports/load";
+import { partnerOf } from "@/modules/finance/queries";
+import { YearView } from "./year-view";
 import { formatBRL } from "@/domain/money";
 import { loadOverview } from "@/modules/finance/dashboard";
 import { isMonth } from "@/modules/finance/queries";
@@ -11,12 +14,30 @@ import { getContext } from "@/modules/household/context";
 import { todayInSP } from "@/domain/dates";
 
 export const metadata = { title: "Início" };
-type SP = { m?: string; v?: string };
+type SP = { m?: string; v?: string; a?: string };
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const ctx = await getContext();
-  const month = isMonth(sp.m) ? sp.m : todayInSP().slice(0, 7);
+  const today = todayInSP();
+  const year = /^\d{4}$/.test(sp.a ?? "") && Number(sp.a) >= MIN_YEAR && Number(sp.a) <= MAX_YEAR ? Number(sp.a) : null;
+  if (year !== null) {
+    // Consolidado do ano (mesmas leituras e regras de privacidade dos Relatórios).
+    const data = await loadReport(ctx, { p: "ano", y: String(year), v: sp.v });
+    const toMonth = year === Number(today.slice(0, 4)) ? today.slice(0, 7) : `${year}-${year < Number(today.slice(0, 4)) ? "12" : "01"}`;
+    return (
+      <div className="grid gap-4">
+        <div>
+          <h1 className="page-title">Olá, {ctx.displayName}</h1>
+          <p className="text-muted">Núcleo <b className="text-ink">{ctx.household.name}</b></p>
+        </div>
+        <ViewControls base="/inicio" month={toMonth} view={data.key} partnerName={partnerOf(ctx)?.display_name ?? null} modeToggle yearMode />
+        {data.key === "parceiro" && <p className="note">Você vê de {partnerOf(ctx)?.display_name} apenas o que ela ou ele compartilha. Cartões e itens ocultos não aparecem.</p>}
+        <YearView data={data} year={year} keyView={data.key} />
+      </div>
+    );
+  }
+  const month = isMonth(sp.m) ? sp.m : today.slice(0, 7);
   const o = await loadOverview(ctx, month, sp.v);
   const totalDist = o.distribution.reduce((s, d) => s + d.amount, 0);
   const empty = o.accountCount === 0 && o.series.every((p) => p.income === 0 && p.expense === 0);
@@ -27,7 +48,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<S
         <h1 className="page-title">Olá, {ctx.displayName}</h1>
         <p className="text-muted">Núcleo <b className="text-ink">{ctx.household.name}</b></p>
       </div>
-      <ViewControls base="/inicio" month={o.month} view={o.key} partnerName={o.partner?.display_name ?? null} />
+      <ViewControls base="/inicio" month={o.month} view={o.key} partnerName={o.partner?.display_name ?? null} modeToggle />
       {o.key === "parceiro" && <p className="note">Você vê de {o.partner?.display_name} apenas o que ela ou ele compartilha. Cartões, orçamento individual e itens ocultos não aparecem.</p>}
 
       {empty ? (

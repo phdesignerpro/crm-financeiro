@@ -31,6 +31,17 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.5 — Consolidado do ano no Início
+
+- No **Início** há o alternador **Mês | Ano**, ao lado de Eu/Família. **Mês** continua como sempre. **Ano** mostra o consolidado do ano (setas ‹ 2026 › trocam de ano):
+  - Receitas, despesas, resultado e taxa de economia do ano, com a variação contra o ano anterior; média mensal de receita e de despesa.
+  - Gráfico e tabela mês a mês (tocar no mês abre o Início daquele mês), com total do ano e uma coluna **Previsto** (entradas e despesas com data futura, que ainda não contam).
+  - Gastos do ano por categoria e a variação contra o ano anterior. As 10 maiores despesas e o CSV continuam em Relatórios do ano.
+- Usa as mesmas leituras dos Relatórios: respeita as visões Eu/parceiro/Família, a privacidade (privado só como total) e a regra de contagem do cartão. Só o realizado até hoje entra nos totais.
+- **Correção:** o menu do seletor de mês não fechava ao tocar no mês que já estava aberto. Agora fecha ao tocar em qualquer opção, fora do menu ou com Esc.
+- Sem migration. Testes: `tsc`, `vitest` (422), `build`; tela anual e fechamento do menu conferidos no navegador com dados de exemplo. **Não conferido** com os dados reais. Os cálculos do ano reaproveitam `buildReport` (já testado); a soma do "Previsto" é nova e não tem teste automatizado.
+- **Limitação:** não há evolução do patrimônio mês a mês (o app não guarda o histórico de saldos).
+
 ## v1.4.4 — Renda e Início com a mesma regra para entrada com data futura
 
 - Problema: uma entrada lançada como recebida, porém com **data futura** (ex.: hoje 22/12 e data 23/12), aparecia como "Recebido" na Renda, mas no Início ficava em "a receber" (a regra do app é que nada conta antes da data).
