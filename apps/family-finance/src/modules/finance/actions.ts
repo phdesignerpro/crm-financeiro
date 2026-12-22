@@ -327,7 +327,8 @@ export async function setCardColor(cardId: string, _: FormState, fd: FormData): 
 
 /** R2: o pagamento é uma transferência; o app confere o saldo da fatura antes de registrar. */
 export async function payInvoice(cardId: string, closing: string, _: FormState, fd: FormData): Promise<FormState> {
-  const p = z.object({ amount: money, date: isoDate, account: z.string().uuid("Escolha a conta.") }).safeParse(Object.fromEntries(fd));
+  // "none" = a fatura foi paga por outra pessoa (cartão emprestado): baixa a fatura sem debitar nenhuma conta.
+  const p = z.object({ amount: money, date: isoDate, account: z.union([z.literal("none"), z.string().uuid("Escolha a conta ou \"Paga por outra pessoa\".")]) }).safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Dados inválidos." };
   const ctx = await getContext();
   const card = (await getCards(ctx.household.id)).find((c) => c.id === cardId);
@@ -337,10 +338,10 @@ export async function payInvoice(cardId: string, closing: string, _: FormState, 
   if (!inv) return { error: "Fatura não encontrada." };
   if (p.data.amount > inv.remaining) return { error: `O valor é maior que o saldo da fatura (${formatBRLShort(inv.remaining)}).` };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("pay_invoice", { p_card: cardId, p_closing: closing, p_account: p.data.account, p_amount: p.data.amount, p_date: p.data.date });
+  const { error } = await supabase.rpc("pay_invoice", { p_card: cardId, p_closing: closing, p_account: p.data.account === "none" ? null : p.data.account, p_amount: p.data.amount, p_date: p.data.date });
   if (error) return { error: "Não foi possível registrar o pagamento. Confira a conta escolhida." };
   revalidatePath(`/cartoes/${cardId}`); revalidatePath("/contas"); revalidatePath("/lancamentos");
-  return { ok: "Pagamento registrado. Ele não conta como despesa: as compras já foram contadas." };
+  return { ok: p.data.account === "none" ? "Fatura baixada como paga por outra pessoa. Nenhuma conta sua foi debitada." : "Pagamento registrado. Ele não conta como despesa: as compras já foram contadas." };
 }
 
 /** Desfaz o registro de pagamento de uma fatura: a fatura volta a ter saldo e o valor volta para a conta. */

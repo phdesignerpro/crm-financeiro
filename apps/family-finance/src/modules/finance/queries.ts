@@ -174,7 +174,7 @@ export async function loadCardData(cardId: string) {
   const [tx, pay, plans] = await Promise.all([
     supabase.from("transactions").select("id, amount, occurred_on, description, installment_number, installment_plan_id, scope, category_id, purchase_date")
       .eq("card_id", cardId).is("deleted_at", null).order("occurred_on", { ascending: false }),
-    supabase.from("transfers").select("id, amount, invoice_closing, occurred_on").eq("card_id", cardId).eq("kind", "card_payment").is("deleted_at", null).order("occurred_on", { ascending: false }),
+    supabase.from("transfers").select("id, amount, invoice_closing, occurred_on, from_account_id").eq("card_id", cardId).eq("kind", "card_payment").is("deleted_at", null).order("occurred_on", { ascending: false }),
     supabase.from("installment_plans").select("id, description, total_amount, installment_count, first_date").eq("card_id", cardId),
   ]);
   return {
@@ -183,7 +183,7 @@ export async function loadCardData(cardId: string) {
       installmentNumber: (t.installment_number as number | null) ?? null, planId: (t.installment_plan_id as string | null) ?? null,
       scope: t.scope as CardTx["scope"], categoryId: (t.category_id as string | null) ?? null, purchaseDate: (t.purchase_date as string | null) ?? null,
     })),
-    payments: (pay.data ?? []).map((p) => ({ id: p.id as string, amount: Number(p.amount), invoiceClosing: p.invoice_closing as string, paidOn: p.occurred_on as string })),
+    payments: (pay.data ?? []).map((p) => ({ id: p.id as string, amount: Number(p.amount), invoiceClosing: p.invoice_closing as string, paidOn: p.occurred_on as string, external: p.from_account_id === null })),
     plans: (plans.data ?? []).map((p): Plan => ({
       id: p.id as string, description: p.description as string, total: Number(p.total_amount), count: Number(p.installment_count), firstDate: p.first_date as string,
     })),

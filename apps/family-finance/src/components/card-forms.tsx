@@ -1,7 +1,7 @@
 "use client";
 
 import { DateInput } from "@/components/date-input";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { ColorPicker } from "@/components/color-picker";
 import { Msg } from "@/components/forms";
 import { anticipatePlan, createCard, payInvoice, setCardColor, updateCard } from "@/modules/finance/actions";
@@ -25,16 +25,21 @@ export function CardForm() {
   );
 }
 
-export function PayForm({ cardId, closing, accounts, today, suggested }: { cardId: string; closing: string; accounts: { id: string; label: string }[]; today: string; suggested: string }) {
+export function PayForm({ cardId, closing, accounts, defaultDate, suggested }: { cardId: string; closing: string; accounts: { id: string; label: string }[]; defaultDate: string; suggested: string }) {
   const [s, run, pending] = useActionState(payInvoice.bind(null, cardId, closing), null);
+  const [acc, setAcc] = useState(accounts[0]?.id ?? "none");
   return (
     <form action={run} className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="lbl" htmlFor="pay-acc">Pagar com
-          <select id="pay-acc" name="account" required className="field">{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+          <select id="pay-acc" name="account" required className="field" value={acc} onChange={(e) => setAcc(e.target.value)}>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+            <option value="none">Paga por outra pessoa</option>
+          </select></label>
         <label className="lbl" htmlFor="pay-amount">Valor (R$)<input id="pay-amount" name="amount" inputMode="decimal" defaultValue={suggested} required className="field" /></label>
-        <label className="lbl" htmlFor="pay-date">Data<DateInput id="pay-date" name="date" defaultValue={today} required /></label>
+        <label className="lbl" htmlFor="pay-date">Data<DateInput id="pay-date" name="date" defaultValue={defaultDate} required /></label>
       </div>
+      {acc === "none" && <p className="note">A fatura é baixada e nenhuma conta sua é debitada, como quando alguém usa o seu cartão e paga a fatura. O pagamento fica marcado como “Pago por outra pessoa”.</p>}
       <Msg s={s} />
       <button className="btn w-fit" disabled={pending}>{pending ? "Registrando…" : "Registrar pagamento"}</button>
     </form>

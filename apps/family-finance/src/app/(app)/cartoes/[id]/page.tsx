@@ -115,18 +115,18 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
             <h3 className="text-sm font-bold">Pagamentos registrados</h3>
             {selPayments.map((p) => (
               <form key={p.id} action={removeInvoicePayment.bind(null, id, p.id)} className="flex items-center gap-3 text-sm">
-                <span className="flex-1">{formatDate(p.paidOn)} · {formatBRL(p.amount)}</span>
+                <span className="flex-1">{formatDate(p.paidOn)} · {formatBRL(p.amount)}{p.external && <span className="chip ml-2">Pago por outra pessoa</span>}</span>
                 <button className="chip min-h-9 px-3 text-bad" aria-label={`Remover pagamento de ${formatBRL(p.amount)} em ${formatDate(p.paidOn)}`}>Remover</button>
               </form>
             ))}
-            <p className="text-xs text-muted">Remover devolve o valor à conta e reabre o saldo da fatura.</p>
+            <p className="text-xs text-muted">Remover devolve o valor à conta (se saiu de uma) e reabre o saldo da fatura.</p>
           </div>
         )}
-        {sel.remaining > 0 && mine.length > 0 && (
+        {sel.remaining > 0 && (
           <div className="grid gap-2 border-t border-line pt-3">
             <h3 className="text-sm font-bold">Pagar esta fatura</h3>
-            <PayForm cardId={id} closing={sel.closing} accounts={mine} today={today} suggested={brlInput(sel.remaining)} />
-            <p className="text-xs text-muted">O pagamento sai da conta e baixa a fatura. Não vira despesa, porque cada compra já foi contada quando aconteceu.</p>
+            <PayForm key={sel.closing} cardId={id} closing={sel.closing} accounts={mine} defaultDate={sel.due} suggested={brlInput(sel.remaining)} />
+            <p className="text-xs text-muted">O pagamento sai da conta escolhida (ou de nenhuma, se outra pessoa pagou) e baixa a fatura. Não vira despesa, porque cada compra já foi contada quando aconteceu.</p>
           </div>
         )}
         {sel.remaining > 0 && mine.length === 0 && <p className="note">Cadastre uma conta em Contas para registrar o pagamento.</p>}

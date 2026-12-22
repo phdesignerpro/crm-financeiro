@@ -31,6 +31,15 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.4 — Pagar fatura: data do vencimento e "paga por outra pessoa"
+
+- **Data padrão:** ao registrar o pagamento, a data já vem com o **vencimento da fatura** escolhida (e muda quando você troca de fatura). Dá para editar.
+- **Sem conta:** no campo "Pagar com" há a opção **Paga por outra pessoa**. Ela baixa a fatura e libera o limite, mas **não debita nenhuma conta sua** (caso do cartão emprestado). O pagamento fica marcado "Pago por outra pessoa" e pode ser removido como os demais. O formulário aparece mesmo que você não tenha conta cadastrada.
+- **Banco:** `transfers.from_account_id` passa a aceitar nulo **somente** para pagamento de fatura (regra `transfers_origin_account`); `pay_invoice` aceita conta nula. Saldo das contas, "Disponível de verdade" e os totais não mudam por esse pagamento. Só o dono do cartão registra pagamento (teste `rls_v18.sql`, com verificação por mutação).
+- **Instalar:** `git pull`; aplicar no Supabase a migration `supabase/migrations/0024_pagamento_sem_conta.sql`; reimplantar. Sem a migration, a opção "Paga por outra pessoa" dá erro ao registrar (as demais formas seguem funcionando).
+- **Testes:** `tsc`, `vitest` (422), RLS v1.4 ok, `build` ok; formulário conferido na tela. **Não conferido:** contra o seu Supabase real.
+- **Limitação:** o app não controla o que a outra pessoa te deve; para isso use Transferir ou reembolsar em Contas.
+
 ## v1.3.2 — Origem do lançamento com a cor do cartão
 
 - Em **Lançamentos**, o nome do cartão aparece numa etiqueta **na cor escolhida para ele** (texto preto ou branco, conforme o contraste; borda fina para cores muito escuras). Contas seguem em texto simples.
