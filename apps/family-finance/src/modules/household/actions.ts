@@ -19,7 +19,13 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
   if (!p.success) return { error: p.error.issues[0]?.message };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(p.data);
-  if (error) return { error: "E-mail ou senha incorretos." };
+  if (error) {
+    if (error.code === "email_not_confirmed") return { error: "Confirme seu e-mail pelo link que enviamos antes de entrar." };
+    if (error.code === "invalid_credentials" || error.status === 400) return { error: "E-mail ou senha incorretos." };
+    // Chave/URL do Supabase errada, projeto pausado ou fora do ar: não é erro de senha.
+    console.error("signIn falhou", error.status, error.code, error.message);
+    return { error: "Não foi possível conectar ao servidor de login. Verifique a configuração do servidor (variáveis do Supabase) e tente de novo." };
+  }
   redirect(safeNext(fd.get("next")));
 }
 
