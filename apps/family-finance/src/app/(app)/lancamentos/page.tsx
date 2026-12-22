@@ -1,3 +1,4 @@
+import { textOn } from "@/domain/card-colors";
 import { ArrowLeftRight, Eye, EyeOff, Pencil, Sigma, User, Users } from "lucide-react";
 import Link from "next/link";
 import { ViewControls } from "@/components/view-controls";
@@ -33,6 +34,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
   ]);
   const catName = new Map(cats.map((c) => [c.id, c.label]));
   const accName = new Map([...accounts.map((a) => [a.id, a.name] as const), ...cards.map((c) => [c.id, c.name] as const)]);
+  const cardColor = new Map(cards.map((c) => [c.id, c.color] as const));
   const who = new Map(ctx.members.map((m) => [m.user_id, m.display_name]));
   const nm = (id: string | null) => (id ? (id === ctx.userId ? "Você" : (who.get(id) ?? "Membro")) : "—");
 
@@ -144,7 +146,7 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
       <section className="card">
         <ul className="grid">
           {filter !== "out" && lens.filter((l) => filter === "all" || (filter === "exp" ? l.row.kind === "expense" : l.row.kind === "income")).map((l) => (
-            <Row key={l.row.id + (l.amount !== l.row.amount ? "s" : "")} l={l} me={ctx.userId} nm={nm} catName={catName} accName={accName} />
+            <Row key={l.row.id + (l.amount !== l.row.amount ? "s" : "")} l={l} me={ctx.userId} nm={nm} catName={catName} accName={accName} cardColor={cardColor} />
           ))}
           {(filter === "all" || filter === "out") && !filtered && outside.map((t) => (
             <li key={t.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
@@ -183,9 +185,15 @@ function Tile({ label, value, sub, tone }: { label: string; value: string; sub?:
   );
 }
 
-function Row({ l, me, nm, catName, accName }: {
+/** Origem do lançamento: cartão aparece numa etiqueta na cor que você escolheu para ele; conta, em texto simples. */
+function Source({ name, color }: { name: string; color?: string }) {
+  if (!color) return <>{name}</>;
+  return <span className="inline-block max-w-40 truncate rounded-full px-2 py-px align-middle text-[11px] font-semibold" style={{ background: color, color: textOn(color), boxShadow: "inset 0 0 0 1px rgba(127,127,127,.4)" }}>{name}</span>;
+}
+
+function Row({ l, me, nm, catName, accName, cardColor }: {
   l: ReturnType<typeof applyView>[number]; me: string; nm: (id: string | null) => string;
-  catName: Map<string, string>; accName: Map<string, string>;
+  catName: Map<string, string>; accName: Map<string, string>; cardColor: Map<string, string>;
 }) {
   const r: TxRow = l.row, income = r.kind === "income", fam = r.scope === "family";
   const mine = r.beneficiary === me, canDelete = mine || (fam && r.paidBy === me);
@@ -201,7 +209,11 @@ function Row({ l, me, nm, catName, accName }: {
         style={{ background: fam ? "var(--bar)" : mine ? "var(--ma)" : "var(--mb)", color: fam ? "var(--bg)" : "#fff" }}>{fam ? <Users size={16} aria-hidden /> : <User size={16} aria-hidden />}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{title}</div>
-        <div className="truncate text-xs text-muted">{formatDate(r.purchaseDate ?? r.occurredOn)} · {cat}{!l.masked && (r.accountId || r.cardId) ? ` · ${accName.get((r.accountId ?? r.cardId)!) ?? (r.cardId ? "cartão de outro membro" : "conta de outro membro")}` : ""}{!l.masked && !income && r.purchasedBy ? ` · ${nm(r.purchasedBy)} comprou` : ""}</div>
+        <div className="truncate text-xs text-muted">{formatDate(r.purchaseDate ?? r.occurredOn)} · {cat}
+          {!l.masked && (r.accountId || r.cardId) && <> · <Source name={accName.get((r.accountId ?? r.cardId)!) ?? (r.cardId ? "cartão de outro membro" : "conta de outro membro")} color={r.cardId ? cardColor.get(r.cardId) : undefined} /></>}
+          {!l.masked && !income && r.purchasedBy && <> · <span className="font-semibold text-bad">{nm(r.purchasedBy)} comprou</span></>}
+          {!l.masked && income && r.beneficiary && <> · <span className="font-semibold text-good">{nm(r.beneficiary)} recebeu</span></>}
+        </div>
         <div className="mt-0.5 flex flex-wrap gap-1">
           <span className="chip">{fam ? "Família" : "Pessoal"}</span>
           {future && <span className="chip">Previsto</span>}

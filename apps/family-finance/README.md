@@ -31,6 +31,12 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.3.2 — Origem do lançamento com a cor do cartão
+
+- Em **Lançamentos**, o nome do cartão aparece numa etiqueta **na cor escolhida para ele** (texto preto ou branco, conforme o contraste; borda fina para cores muito escuras). Contas seguem em texto simples.
+- "**Você comprou**" (e o nome da outra pessoa, quando é dela) em **vermelho** nas despesas; nas entradas aparece "**Você recebeu**" em **verde**.
+- Só aparência; sem migração. Testes: `tsc`, `vitest` (422) e `build` ok; conferido nos temas claro e escuro.
+
 ## v1.3.1 — Proteção contra datas com ano errado
 
 - **Causa do erro "Data inválida: 253-01-07" no Início:** um lançamento de cartão foi salvo com ano 0252 (digitação, ex.: 15/12/0252). O cálculo das faturas gerou uma data de ano com 3 dígitos e a página inteira caiu.
