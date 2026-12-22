@@ -1,4 +1,4 @@
-import { BrandMark } from "@/components/brand-mark";
+import { BrandLogo } from "@/components/brand-mark";
 import { AuthForm } from "@/components/forms";
 import { SetupNeeded } from "@/components/setup-needed";
 import { isConfigured } from "@/lib/env";
@@ -15,8 +15,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   return (
     <main className="mx-auto grid min-h-dvh max-w-md content-center gap-4 p-4">
       <div className="flex items-center gap-3">
-        <BrandMark size={36} />
-        <div className="font-bold">PH Family Finance</div>
+        <BrandLogo height={34} className="text-ink" />
       </div>
       <section className="card grid gap-4">
         <h1 className="font-display text-2xl font-semibold">{cadastro ? "Criar conta" : "Entrar"}</h1>

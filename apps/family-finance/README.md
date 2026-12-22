@@ -7,6 +7,15 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v1.1.3 — Logotipo oficial e nome "PH Finance"
+
+- **Logotipo oficial** (arquivos SVG da marca) na barra lateral e no menu do celular, no cabeçalho do celular, na tela de login e na tela "Sem conexão". O "P" e o nome seguem a cor do tema (preto no claro, branco no escuro e na barra lateral); o "H" com as barras é sempre vermelho `#E32636`.
+- **Ícone do app** (instalado no celular, aba do navegador, tela inicial do iPhone): monograma oficial sobre preto, em 192, 512, *maskable* e `apple-touch-icon`.
+- **Nome exibido:** "PH Finance" (antes "PH Family Finance") no título das abas, no manifesto do app instalado, na tela offline, no arquivo de backup e no assistente.
+- **Arquivos da marca** em `public/brand/`: `logo-horizontal.svg`, `logo-horizontal-branco.svg`, `monograma.svg`, `monograma-branco.svg`. O código usa os mesmos vetores em `src/components/brand-mark.tsx` (`BrandLogo` e `BrandMark`); para trocar a marca, troque esse arquivo, `src/app/icon.svg` e os PNG de `public/`.
+- Sem migração. Testes: `tsc`, `vitest` e `build` ok; visual conferido (barra lateral, tela offline e ícones). **Não conferido:** a tela de login com o logotipo, porque ela exige o Supabase configurado.
+- Para o app já instalado mudar de ícone e de nome, desinstale e instale de novo.
+
 ## v1.1.2 — Identidade visual PH Finance (preto, grafite, vermelho, branco)
 
 - **Paleta da marca:** preto `#0B0B0D`, grafite `#18181B`, vermelho `#E32636`, branco. Barra lateral grafite; tema escuro em preto/grafite; tema claro com cinzas neutros.

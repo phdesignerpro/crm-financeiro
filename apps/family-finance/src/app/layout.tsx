@@ -6,11 +6,11 @@ import { PwaRegister } from "@/components/pwa";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: { default: "PH Family Finance", template: "%s · PH Family Finance" },
+  title: { default: "PH Finance", template: "%s · PH Finance" },
   description: "Gestão financeira pessoal e familiar.",
-  applicationName: "PH Family Finance",
+  applicationName: "PH Finance",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Family Finance", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "PH Finance", statusBarStyle: "default" },
   formatDetection: { telephone: false },
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
 };

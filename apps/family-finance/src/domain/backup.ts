@@ -9,7 +9,7 @@ export type BackupInput = {
 export function buildBackup(i: BackupInput) {
   const counts = Object.fromEntries(Object.entries(i.data).map(([k, v]) => [k, Array.isArray(v) ? v.length : v == null ? 0 : 1]));
   return {
-    app: "PH Family Finance",
+    app: "PH Finance",
     schema: BACKUP_SCHEMA,
     generatedAt: i.generatedAt,
     timezone: "America/Sao_Paulo",

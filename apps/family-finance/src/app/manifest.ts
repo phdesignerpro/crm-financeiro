@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/inicio",
-    name: "PH Family Finance",
-    short_name: "Family Finance",
+    name: "PH Finance",
+    short_name: "PH Finance",
     description: "Gestão financeira pessoal e familiar.",
     lang: "pt-BR",
     dir: "ltr",

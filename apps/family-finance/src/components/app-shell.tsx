@@ -1,5 +1,5 @@
 "use client";
-import { BrandMark } from "@/components/brand-mark";
+import { BrandLogo } from "@/components/brand-mark";
 import { InstallApp } from "@/components/pwa";
 import { LogOut, Menu, MoreHorizontal, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -31,9 +31,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
 function Logo({ household }: { household: string }) {
   return (
-    <Link href="/inicio" className="flex items-center gap-2.5 px-3">
-      <BrandMark size={34} />
-      <span className="leading-tight"><span className="block text-[15px] font-semibold tracking-tight">Family Finance</span><span className="block max-w-36 truncate text-xs text-muted">{household}</span></span>
+    <Link href="/inicio" className="grid gap-1.5 px-4" aria-label="PH Finance, início">
+      <BrandLogo height={34} className="text-ink" />
+      <span className="block max-w-48 truncate text-xs text-muted">{household}</span>
     </Link>
   );
 }
@@ -71,7 +71,7 @@ export function AppShell({ household, displayName, signOut, children }: { househ
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-line bg-surface/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur lg:px-8">
           <div className="flex items-center gap-2">
             <button className="iconbtn lg:hidden" aria-label="Abrir menu" onClick={() => setDrawer(true)}><Menu size={20} aria-hidden /></button>
-            <span className="text-sm font-semibold lg:hidden">Family Finance</span>
+            <BrandLogo height={20} className="text-ink lg:hidden" />
           </div>
           <div className="flex items-center gap-1">
             <Link href="/lancamentos/novo" className="btn sm mr-1 hidden lg:inline-flex"><Plus size={15} aria-hidden />Novo lançamento</Link>
