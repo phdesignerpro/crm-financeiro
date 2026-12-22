@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-input";
 import { useActionState } from "react";
 import { Msg } from "@/components/forms";
 import { confirmIncome } from "@/modules/finance/actions";
@@ -12,7 +13,7 @@ export function IncomeConfirm({ id, amountCents, today }: { id: string; amountCe
       <summary className="btn sm cursor-pointer list-none text-center">Recebi</summary>
       <form action={run} className="mt-2 grid gap-2 rounded-xl border border-line bg-surface2 p-3 sm:min-w-64">
         <label className="lbl" htmlFor={`d-${id}`}>Data em que caiu
-          <input id={`d-${id}`} name="date" type="date" defaultValue={today} max={today} required className="field" />
+          <DateInput id={`d-${id}`} name="date" defaultValue={today} max={today} required />
         </label>
         <label className="lbl" htmlFor={`a-${id}`}>Valor recebido (R$)
           <input id={`a-${id}`} name="amount" inputMode="decimal" defaultValue={(amountCents / 100).toFixed(2).replace(".", ",")} className="field" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-input";
 import { useActionState } from "react";
 import { ColorPicker } from "@/components/color-picker";
 import { Msg } from "@/components/forms";
@@ -32,7 +33,7 @@ export function PayForm({ cardId, closing, accounts, today, suggested }: { cardI
         <label className="lbl" htmlFor="pay-acc">Pagar com
           <select id="pay-acc" name="account" required className="field">{accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
         <label className="lbl" htmlFor="pay-amount">Valor (R$)<input id="pay-amount" name="amount" inputMode="decimal" defaultValue={suggested} required className="field" /></label>
-        <label className="lbl" htmlFor="pay-date">Data<input id="pay-date" name="date" type="date" defaultValue={today} required className="field" /></label>
+        <label className="lbl" htmlFor="pay-date">Data<DateInput id="pay-date" name="date" defaultValue={today} required /></label>
       </div>
       <Msg s={s} />
       <button className="btn w-fit" disabled={pending}>{pending ? "Registrando…" : "Registrar pagamento"}</button>

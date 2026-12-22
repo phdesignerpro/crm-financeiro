@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-input";
 import { useActionState, useState } from "react";
 import { Msg } from "@/components/forms";
 import { updateTransaction } from "@/modules/finance/actions";
@@ -31,7 +32,7 @@ export function EditTransactionForm(p: Props) {
           </select>
         </label>
         <label className="lbl" htmlFor="date">Data
-          <input id="date" name="date" type="date" required defaultValue={p.date} readOnly={p.installment} className="field" />
+          <DateInput id="date" name="date" required defaultValue={p.date} readOnly={p.installment} />
         </label>
       </div>
       {p.family && p.myShare !== null && p.partnerName && (

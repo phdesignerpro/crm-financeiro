@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-input";
 import { useActionState, useState } from "react";
 import { Msg } from "@/components/forms";
 import { GOAL_CATEGORY_LABEL, GOAL_PRIORITY_LABEL, type GoalCategory, type GoalPriority } from "@/domain/goals";
@@ -13,7 +14,7 @@ export function GoalForm({ partner }: { partner: boolean }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="lbl" htmlFor="g-name">Nome da meta<input id="g-name" name="name" required maxLength={80} placeholder="Ex.: Viagem, reserva de emergência" className="field" /></label>
         <label className="lbl" htmlFor="g-target">Valor da meta (R$)<input id="g-target" name="target" inputMode="decimal" required placeholder="0,00" className="field" /></label>
-        <label className="lbl" htmlFor="g-date">Prazo (opcional)<input id="g-date" name="date" type="date" className="field" /></label>
+        <label className="lbl" htmlFor="g-date">Prazo (opcional)<DateInput id="g-date" name="date" /></label>
         <label className="lbl" htmlFor="g-scope">De quem é
           <select id="g-scope" name="scope" className="field" defaultValue={partner ? "family" : "personal"}>
             <option value="personal">Só minha (privada)</option><option value="family">Da família (todos veem e aportam)</option>
@@ -35,7 +36,7 @@ export function GoalEditForm({ id, name, target, date, priority, category, plann
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="lbl" htmlFor={`ge-n-${id}`}>Nome<input id={`ge-n-${id}`} name="name" defaultValue={name} required maxLength={80} className="field" /></label>
         <label className="lbl" htmlFor={`ge-t-${id}`}>Valor (R$)<input id={`ge-t-${id}`} name="target" defaultValue={target} inputMode="decimal" required className="field" /></label>
-        <label className="lbl" htmlFor={`ge-d-${id}`}>Prazo<input id={`ge-d-${id}`} name="date" type="date" defaultValue={date ?? ""} className="field" /></label>
+        <label className="lbl" htmlFor={`ge-d-${id}`}>Prazo<DateInput id={`ge-d-${id}`} name="date" defaultValue={date ?? ""} /></label>
 
         <label className="lbl" htmlFor={`ge-pr-${id}`}>Prioridade<select id={`ge-pr-${id}`} name="priority" className="field" defaultValue={priority}>{Object.entries(GOAL_PRIORITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="lbl" htmlFor={`ge-ct-${id}`}>Categoria<select id={`ge-ct-${id}`} name="category" className="field" defaultValue={category}>{Object.entries(GOAL_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -54,7 +55,7 @@ export function ContributionForm({ goalId, today }: { goalId: string; today: str
         <label className="lbl" htmlFor={`c-k-${goalId}`}>Tipo
           <select id={`c-k-${goalId}`} name="kind" className="field" defaultValue="deposit"><option value="deposit">Aporte (guardei)</option><option value="withdraw">Retirada (usei)</option></select></label>
         <label className="lbl" htmlFor={`c-a-${goalId}`}>Valor (R$)<input id={`c-a-${goalId}`} name="amount" inputMode="decimal" required placeholder="0,00" className="field" /></label>
-        <label className="lbl" htmlFor={`c-d-${goalId}`}>Data<input id={`c-d-${goalId}`} name="date" type="date" defaultValue={today} max={today} required className="field" /></label>
+        <label className="lbl" htmlFor={`c-d-${goalId}`}>Data<DateInput id={`c-d-${goalId}`} name="date" defaultValue={today} max={today} required /></label>
         <label className="lbl" htmlFor={`c-n-${goalId}`}>Observação<input id={`c-n-${goalId}`} name="note" maxLength={120} className="field" /></label>
       </div>
       <Msg s={s} />
@@ -79,7 +80,7 @@ export function AssetForm({ today, partner }: { today: string; partner: boolean 
           <select id="as-kind" name="kind" className="field" key={cls}>{Object.entries(kinds).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="lbl" htmlFor="as-name">Nome<input id="as-name" name="name" required maxLength={80} placeholder="Ex.: Tesouro Selic 2029, Apartamento, Financiamento do carro" className="field" /></label>
         <label className="lbl" htmlFor="as-value">Valor hoje (R$)<input id="as-value" name="value" inputMode="decimal" defaultValue="0,00" required className="field" /></label>
-        <label className="lbl" htmlFor="as-date">Valor em<input id="as-date" name="date" type="date" defaultValue={today} max={today} required className="field" /></label>
+        <label className="lbl" htmlFor="as-date">Valor em<DateInput id="as-date" name="date" defaultValue={today} max={today} required /></label>
         <label className="lbl" htmlFor="as-scope">De quem é
           <select id="as-scope" name="scope" className="field" value={scope} onChange={(e) => setScope(e.target.value as typeof scope)}>
             <option value="personal">Meu</option>{partner && <option value="family">Da família</option>}
@@ -104,7 +105,7 @@ export function AssetValueForm({ assetId, today, current }: { assetId: string; t
     <form action={run} className="grid gap-2">
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="lbl" htmlFor={`av-v-${assetId}`}>Novo valor (R$)<input id={`av-v-${assetId}`} name="value" inputMode="decimal" defaultValue={current} required className="field" /></label>
-        <label className="lbl" htmlFor={`av-d-${assetId}`}>Em<input id={`av-d-${assetId}`} name="date" type="date" defaultValue={today} max={today} required className="field" /></label>
+        <label className="lbl" htmlFor={`av-d-${assetId}`}>Em<DateInput id={`av-d-${assetId}`} name="date" defaultValue={today} max={today} required /></label>
         <label className="lbl" htmlFor={`av-n-${assetId}`}>Observação<input id={`av-n-${assetId}`} name="note" maxLength={120} className="field" /></label>
       </div>
       <Msg s={s} />

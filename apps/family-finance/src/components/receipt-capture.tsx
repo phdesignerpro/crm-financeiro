@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-input";
 import { useState, useTransition } from "react";
 import { formatDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
@@ -95,7 +96,7 @@ function Review({ state, sources, cats, partnerName, pending, onCancel, onSubmit
       {state.warnings.map((w) => <p key={w} className="note">{w}</p>)}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="lbl">Estabelecimento<input className="field" value={merchant} maxLength={120} onChange={(e) => setMerchant(e.target.value)} /></label>
-        <label className="lbl">Data<input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="lbl">Data<DateInput value={date} onChange={setDate} /></label>
         <label className="lbl">Valor total (R$)<input className="field" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} /></label>
         <label className="lbl">Categoria<select className="field" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">Sem categoria</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
       </div>

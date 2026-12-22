@@ -33,3 +33,11 @@ export function todayInSP(now: Date = new Date()): string {
   const p = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   return p;
 }
+
+/** Máscara de digitação: só dígitos, até 8, no formato "dd/mm/aaaa" (ex.: "2112" -> "21/12"). */
+export function maskDate(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+}

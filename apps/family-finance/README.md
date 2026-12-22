@@ -7,6 +7,14 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v0.12.2 — Datas sempre em DD/MM/AAAA
+
+- **Problema:** o campo de data nativo do navegador segue o idioma do sistema e pode aparecer como mm/dd/aaaa.
+- **Solução:** novo componente `DateInput` (`src/components/date-input.tsx`): digita-se só os números e a barra entra sozinha (`22122026` vira `22/12/2026`); o ícone abre o calendário para escolher. Valida data inexistente (31/02), mínimo e máximo, e bloqueia o envio com mensagem em português. O servidor continua recebendo `aaaa-mm-dd`, então nada muda no banco.
+- Aplicado em todos os formulários com data: lançamento (novo e edição), renda recebida, contas (saldo inicial e transferência), pagamento de fatura, metas (prazo e aporte), patrimônio (valor em) e leitura de notas.
+- Telas, exportação CSV e mensagens já usavam dd/mm/aaaa. **Regra daqui para a frente:** toda data mostrada ou digitada usa `formatDate`/`DateInput`; fuso America/Sao_Paulo e hora em 24 h.
+- Sem migração. Testes: `maskDate` (3 novos); `tsc`, `vitest` e `build` ok. Conferido no navegador em inglês: digitação, máscara, calendário, data inexistente, limites e envio.
+
 ## v0.12.1 — Cartões, Contas e Insights no estilo do Meu Caixa
 
 - **Cartões:** os cartões viram blocos selecionáveis (nome, fatura atual, disponível, barra de limite, alertas e faixa na cor do banco). Abaixo, as faturas do cartão escolhido (mês, fecha/vence, nº de compras, status e total) e o gráfico "Próximas faturas". "Abrir cartão" leva ao detalhe com compras, pagamento e cor.

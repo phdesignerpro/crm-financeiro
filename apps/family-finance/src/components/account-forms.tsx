@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-input";
 import { useActionState, useState } from "react";
 import { Msg } from "@/components/forms";
 import { createAccount, createTransfer } from "@/modules/finance/actions";
@@ -15,7 +16,7 @@ export function AccountForm({ today }: { today: string }) {
             <option value="checking">Conta-corrente</option><option value="digital">Conta digital</option><option value="wallet">Carteira</option>
           </select></label>
         <label className="lbl" htmlFor="acc-opening">Saldo inicial (R$)<input id="acc-opening" name="opening" inputMode="decimal" defaultValue="0,00" className="field" /></label>
-        <label className="lbl" htmlFor="acc-date">Em<input id="acc-date" name="date" type="date" defaultValue={today} required className="field" /></label>
+        <label className="lbl" htmlFor="acc-date">Em<DateInput id="acc-date" name="date" defaultValue={today} required /></label>
       </div>
       <Msg s={s} />
       <button className="btn w-fit" disabled={pending}>{pending ? "Salvando…" : "Criar conta"}</button>
@@ -45,7 +46,7 @@ export function TransferForm({ today, mine, visibleOthers, partner }: { today: s
             {destinations.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select></label>
         <label className="lbl" htmlFor="tr-amount">Valor (R$)<input id="tr-amount" name="amount" inputMode="decimal" required placeholder="0,00" className="field" /></label>
-        <label className="lbl" htmlFor="tr-date">Data<input id="tr-date" name="date" type="date" defaultValue={today} required className="field" /></label>
+        <label className="lbl" htmlFor="tr-date">Data<DateInput id="tr-date" name="date" defaultValue={today} required /></label>
       </div>
       {kind !== "own" && partner && <input type="hidden" name="toMember" value={partner.id} />}
       <label className="lbl" htmlFor="tr-note">Observação (opcional)<input id="tr-note" name="note" maxLength={120} className="field" /></label>

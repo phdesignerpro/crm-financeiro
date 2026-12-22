@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@/components/date-input";
 import { useActionState, useState } from "react";
 import { createTransaction } from "@/modules/finance/actions";
 import { Msg } from "@/components/forms";
@@ -69,7 +70,7 @@ export function TransactionForm({ today, sources, expenseCats, incomeCats, membe
           </label>
         )}
         <label className="lbl" htmlFor="date">{kind === "income" && expected ? "Data prevista" : "Data"}
-          <input id="date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required className="field" />
+          <DateInput id="date" name="date" value={date} onChange={setDate} required />
         </label>
         {kind === "income" && (
           <div className="grid gap-2 sm:col-span-2">
