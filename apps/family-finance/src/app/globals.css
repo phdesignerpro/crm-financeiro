@@ -1,40 +1,40 @@
 @import "tailwindcss";
 
-/* Visual "Meu Caixa": cinzas neutros, azul de marca só nas ações, verde/vermelho para entrada/saída. Claro por padrão; escuro (grafite, sem tom azulado) por preferência do SO ou data-theme.
+/* Marca PH Finance: preto #0B0B0D, grafite #18181B, vermelho #E32636 e branco. Vermelho de marca nas ações; verde/vermelho semânticos para entrada/saída. Claro por padrão; escuro (grafite, sem tom azulado) por preferência do SO ou data-theme.
    A barra lateral é sempre grafite escura, nos dois temas (classe .sidebar redefine as variáveis só dentro dela). */
 :root {
-  --bg:#F5F6F7; --surface:#FFFFFF; --surface2:#F1F2F4; --ink:#16181D; --muted:#646A74; --line:#E3E5E9;
-  --accent:#375AD6; --accent-ink:#FFFFFF; --brass:#6D3DDC; --ma:#375AD6; --mb:#B4437A;
+  --bg:#F5F5F6; --surface:#FFFFFF; --surface2:#F1F1F3; --ink:#0B0B0D; --muted:#62626B; --line:#E4E4E7;
+  --accent:#E32636; --accent-ink:#FFFFFF; --brass:#6D3DDC; --ma:#E32636; --mb:#0E7490; --bar:#3F3F46;
   --good:#15803D; --warn:#B45F06; --bad:#CD2837; --info:#2563EB;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg:#101113; --surface:#1A1C20; --surface2:#222529; --ink:#ECEEF1; --muted:#9BA1AB; --line:#2E3238;
-    --accent:#6C8CFA; --accent-ink:#101113; --brass:#A78BFA; --ma:#6C8CFA; --mb:#E58BB5;
+    --bg:#0B0B0D; --surface:#151518; --surface2:#1E1E22; --ink:#ECECEE; --muted:#A1A1AA; --line:#2A2A2F;
+    --accent:#F0525F; --accent-ink:#0B0B0D; --brass:#A78BFA; --ma:#F0525F; --mb:#22B8CF; --bar:#D4D4D8;
     --good:#34D399; --warn:#FBBF24; --bad:#F87171; --info:#60A5FA; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg:#101113; --surface:#1A1C20; --surface2:#222529; --ink:#ECEEF1; --muted:#9BA1AB; --line:#2E3238;
-  --accent:#6C8CFA; --accent-ink:#101113; --brass:#A78BFA; --ma:#6C8CFA; --mb:#E58BB5;
+  --bg:#0B0B0D; --surface:#151518; --surface2:#1E1E22; --ink:#ECECEE; --muted:#A1A1AA; --line:#2A2A2F;
+  --accent:#F0525F; --accent-ink:#0B0B0D; --brass:#A78BFA; --ma:#F0525F; --mb:#22B8CF; --bar:#D4D4D8;
   --good:#34D399; --warn:#FBBF24; --bad:#F87171; --info:#60A5FA; color-scheme: dark;
 }
 
 .sidebar {
-  --surface:#17191D; --surface2:#23262C; --ink:#ECEEF1; --muted:#9AA0AB; --line:#2B2E35;
-  --accent:#ECEEF1; --accent-ink:#17191D;
+  --surface:#18181B; --surface2:#242428; --ink:#ECECEE; --muted:#A1A1AA; --line:#2C2C31;
+  --accent:#F0525F; --accent-ink:#0B0B0D;
   color-scheme: dark; background: var(--surface); color: var(--ink);
 }
-.sidebar .navlink:hover { background: #22252B; color: #fff; }
-.sidebar .navlink[aria-current="page"] { background: #2D3138; color: #fff; box-shadow: inset 2px 0 0 #ECEEF1; }
-.sidebar .btn.ghost { background: #22252B; border-color: #30343B; color: #ECEEF1; }
-.sidebar .btn.ghost:hover { background: #2B2F36; }
+.sidebar .navlink:hover { background: #222226; color: #fff; }
+.sidebar .navlink[aria-current="page"] { background: #2A2A2F; color: #fff; box-shadow: inset 3px 0 0 #E32636; }
+.sidebar .btn.ghost { background: #222226; border-color: #303036; color: #ECECEE; }
+.sidebar .btn.ghost:hover { background: #2B2B30; }
 
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-surface2: var(--surface2);
   --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line);
-  --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-brass: var(--brass);
+  --color-accent: var(--accent); --color-bar: var(--bar); --color-accent-ink: var(--accent-ink); --color-brass: var(--brass);
   --color-good: var(--good); --color-warn: var(--warn); --color-bad: var(--bad);
   --font-display: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;

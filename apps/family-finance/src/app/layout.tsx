@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#375AD6" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#18181B" };
 
 // Aplica o tema salvo antes da primeira pintura (evita piscar).
 const themeScript = `try{var t=localStorage.getItem("phff-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;

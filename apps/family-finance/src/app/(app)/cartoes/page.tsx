@@ -16,7 +16,7 @@ const label = (k: string) => `${MES[Number(k.slice(5)) - 1]}/${k.slice(2, 4)}`;
 
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const invLabel = (closing: string) => `${MESES[Number(closing.slice(5, 7)) - 1]} de ${closing.slice(0, 4)}`;
-const STATUS = { open: { t: "aberta", c: "var(--accent)" }, closed: { t: "fechada", c: "var(--warn)" }, overdue: { t: "vencida", c: "var(--bad)" }, paid: { t: "paga", c: "var(--good)" } } as const;
+const STATUS = { open: { t: "aberta", c: "var(--info)" }, closed: { t: "fechada", c: "var(--warn)" }, overdue: { t: "vencida", c: "var(--bad)" }, paid: { t: "paga", c: "var(--good)" } } as const;
 
 export default async function Cartoes({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const sp = await searchParams;

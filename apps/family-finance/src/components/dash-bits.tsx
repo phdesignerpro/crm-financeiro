@@ -12,9 +12,9 @@ export function Tile({ label, value, sub, tone }: { label: string; value: string
 }
 
 type StatTone = "neutral" | "good" | "bad" | "warn" | "accent" | "invest";
-const STAT_TEXT: Record<StatTone, string> = { neutral: "", good: "text-good", bad: "text-bad", warn: "text-warn", accent: "text-accent", invest: "text-brass" };
+const STAT_TEXT: Record<StatTone, string> = { neutral: "", good: "text-good", bad: "text-bad", warn: "text-warn", accent: "text-ink", invest: "text-brass" };
 const STAT_SOFT: Record<StatTone, string> = {
-  neutral: "bg-surface2 text-muted", good: "bg-good/10 text-good", bad: "bg-bad/10 text-bad", warn: "bg-warn/10 text-warn", accent: "bg-accent/10 text-accent", invest: "bg-brass/10 text-brass",
+  neutral: "bg-surface2 text-muted", good: "bg-good/10 text-good", bad: "bg-bad/10 text-bad", warn: "bg-warn/10 text-warn", accent: "bg-surface2 text-ink", invest: "bg-brass/10 text-brass",
 };
 /** Cartão de número com ícone, como no Meu Caixa. `delta` em %: `invert` quando subir é ruim (despesas). */
 export function StatCard({ label, value, tone = "neutral", icon, sub, delta, invert, deltaLabel = "vs. mesmo período do mês anterior" }: {
@@ -47,7 +47,7 @@ export function Meter({ pct, level, label }: { pct: number; level: BudgetLevel; 
 }
 
 export const INSIGHT_ICON = { bad: "Atenção", warn: "Cuidado", info: "Informação", good: "Bom sinal" } as const;
-export const INSIGHT_COLOR = { bad: "var(--bad)", warn: "var(--warn)", info: "var(--accent)", good: "var(--good)" } as const;
+export const INSIGHT_COLOR = { bad: "var(--bad)", warn: "var(--warn)", info: "var(--info)", good: "var(--good)" } as const;
 
 export const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const shortMonth = (m: string) => `${MES[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`;

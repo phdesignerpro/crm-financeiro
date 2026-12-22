@@ -42,7 +42,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
 
   const ORDER = ["bad", "warn", "info", "good"] as const;
   const ICON = { bad: AlertOctagon, warn: AlertTriangle, info: Info, good: CheckCircle2 } as const;
-  const SOFT = { bad: "bg-bad/10 text-bad", warn: "bg-warn/10 text-warn", info: "bg-accent/10 text-accent", good: "bg-good/10 text-good" } as const;
+  const SOFT = { bad: "bg-bad/10 text-bad", warn: "bg-warn/10 text-warn", info: "bg-info/10 text-info", good: "bg-good/10 text-good" } as const;
   const row = (level: keyof typeof LABEL, text: string, key: string, href?: string, title?: string) => {
     const Icon = ICON[level];
     return (

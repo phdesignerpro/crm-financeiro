@@ -7,6 +7,16 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v1.1.2 — Identidade visual PH Finance (preto, grafite, vermelho, branco)
+
+- **Paleta da marca:** preto `#0B0B0D`, grafite `#18181B`, vermelho `#E32636`, branco. Barra lateral grafite; tema escuro em preto/grafite; tema claro com cinzas neutros.
+- **Vermelho de marca** nos botões principais, links, foco, aba ativa e marcador do menu. No tema escuro usa `#F0525F` (mais claro, para contraste).
+- **Para o vermelho de marca não parecer alerta:** valores negativos e despesas continuam em vermelho semântico, mas barras de progresso, gráficos de uma série e a variação por "Disponível" ficaram em grafite neutro; informações (status "aberta", alertas "para saber") usam azul informativo discreto.
+- **Avatares das listas:** Família em grafite, você em vermelho, outra pessoa em azul-petróleo.
+- **Símbolo "PH" provisório** (P branco, H vermelho, sobre preto) na barra lateral, no login, nos ícones do app instalado e na página offline; cor da barra do navegador e fundo de abertura em grafite/preto.
+- **Pendente:** substituir o símbolo provisório pelo arquivo oficial do logotipo (SVG ou PNG grande). Basta trocar `src/components/brand-mark.tsx`, `src/app/icon.svg` e os PNG de `public/` mantendo os nomes. Também falta decidir o nome exibido ("PH Finance" no logotipo × "PH Family Finance" no app).
+- Sem migração. Testes: `tsc`, `vitest` e `build` ok; visual conferido (claro e escuro).
+
 ## v1.1.1 — Barra lateral grafite e tema escuro neutro
 
 - **Barra lateral sempre grafite escura**, nos temas claro e escuro, no computador e no menu "Mais" do celular. No tema claro só o conteúdo à direita fica claro. Item ativo com fundo grafite mais claro e marcador à esquerda.

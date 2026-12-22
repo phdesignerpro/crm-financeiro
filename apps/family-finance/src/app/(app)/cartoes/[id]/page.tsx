@@ -12,7 +12,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Meter } from "@/components/dash-bits";
 
 export const metadata = { title: "Cartão" };
-const ST: Record<InvoiceStatus, [string, string]> = { open: ["Aberta", "var(--accent)"], closed: ["Fechada", "var(--warn)"], overdue: ["Vencida", "var(--bad)"], paid: ["Paga", "var(--good)"] };
+const ST: Record<InvoiceStatus, [string, string]> = { open: ["Aberta", "var(--info)"], closed: ["Fechada", "var(--warn)"], overdue: ["Vencida", "var(--bad)"], paid: ["Paga", "var(--good)"] };
 const brlInput = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
 export default async function CartaoDetalhe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ f?: string; cancelada?: string; restaurada?: string; erro?: string }> }) {
@@ -127,7 +127,7 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
           {proj.map((p) => (
             <li key={p.closing} className="flex items-center gap-3 text-sm">
               <span className="w-20 text-muted">vence {formatDate(p.due).slice(0, 5)}</span>
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface2"><div className="h-full rounded-full bg-accent" style={{ width: `${(p.total / max) * 100}%` }} /></div>
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface2"><div className="h-full rounded-full bg-bar" style={{ width: `${(p.total / max) * 100}%` }} /></div>
               <span className="w-28 text-right font-bold">{formatBRL(p.total)}</span>
             </li>
           ))}

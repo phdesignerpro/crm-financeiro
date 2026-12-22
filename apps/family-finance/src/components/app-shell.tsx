@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "@/components/brand-mark";
 import { InstallApp } from "@/components/pwa";
 import { LogOut, Menu, MoreHorizontal, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -31,7 +32,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function Logo({ household }: { household: string }) {
   return (
     <Link href="/inicio" className="flex items-center gap-2.5 px-3">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-sm font-bold text-accent-ink">PH</span>
+      <BrandMark size={34} />
       <span className="leading-tight"><span className="block text-[15px] font-semibold tracking-tight">Family Finance</span><span className="block max-w-36 truncate text-xs text-muted">{household}</span></span>
     </Link>
   );

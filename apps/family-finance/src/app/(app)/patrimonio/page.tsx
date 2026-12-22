@@ -135,7 +135,7 @@ export default async function Patrimonio({ searchParams }: { searchParams: Promi
             {comp.map((c) => (
               <li key={c.kind} className="grid gap-1 text-sm">
                 <div className="flex justify-between"><span>{c.label}</span><span><b>{formatBRL(c.value)}</b> · {c.pct.toLocaleString("pt-BR")}%</span></div>
-                <div className="h-2 overflow-hidden rounded-full border border-line bg-surface2" role="img" aria-label={`${c.label}: ${c.pct}%`}><div className="h-full rounded-full bg-accent" style={{ width: `${c.pct}%` }} /></div>
+                <div className="h-2 overflow-hidden rounded-full border border-line bg-surface2" role="img" aria-label={`${c.label}: ${c.pct}%`}><div className="h-full rounded-full bg-bar" style={{ width: `${c.pct}%` }} /></div>
               </li>
             ))}
           </ul>

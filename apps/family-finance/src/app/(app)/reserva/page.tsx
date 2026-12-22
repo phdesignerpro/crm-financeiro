@@ -43,7 +43,7 @@ export default async function Reserva({ searchParams }: { searchParams: Promise<
         {st.target > 0 ? (
           <>
             <div role="progressbar" aria-valuenow={st.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da meta" className="h-2.5 overflow-hidden rounded-full bg-surface2">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${st.pct}%` }} />
+              <div className="h-full rounded-full bg-bar" style={{ width: `${st.pct}%` }} />
             </div>
             <p className="text-sm">{st.pct}% da meta de {formatBRL(st.target)} ({base.settings.targetMonths} meses × {formatBRL(monthlyCost)}).
               {st.missing > 0 ? <> Faltam <b>{formatBRL(st.missing)}</b>.</> : <> <b className="text-good">Meta batida.</b></>}</p>
@@ -68,7 +68,7 @@ export default async function Reserva({ searchParams }: { searchParams: Promise<
             {st.options.map((o) => (
               <li key={o.months} className="grid gap-1 text-sm">
                 <div className="flex justify-between gap-3"><span>{o.months} meses{o.months === base.settings.targetMonths ? " (sua meta)" : ""}</span><span className="text-muted">{formatBRL(o.amount)} · {o.pct}%</span></div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-surface2" aria-hidden><div className="h-full rounded-full bg-accent" style={{ width: `${o.pct}%` }} /></div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-surface2" aria-hidden><div className="h-full rounded-full bg-bar" style={{ width: `${o.pct}%` }} /></div>
               </li>
             ))}
           </ul>

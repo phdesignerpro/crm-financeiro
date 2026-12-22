@@ -5,7 +5,7 @@ import { formatBRL } from "@/domain/money";
 
 // Cores vêm dos tokens do tema (claro/escuro mudam sozinhos).
 const GRID = "var(--line)", AXIS = "var(--muted)";
-export const PALETTE = ["var(--accent)", "var(--good)", "var(--warn)", "var(--brass)", "var(--bad)", "var(--mb)", "var(--info)", "var(--muted)"];
+export const PALETTE = ["var(--info)", "var(--good)", "var(--warn)", "var(--brass)", "var(--bad)", "var(--mb)", "var(--info)", "var(--muted)"];
 
 const compact = (cents: number) => {
   const v = cents / 100, a = Math.abs(v);
@@ -58,7 +58,7 @@ export function IncomeExpenseChart({ data, height = 240 }: { data: { label: stri
 }
 
 /** Barras de uma série só (ex.: faturas por mês de vencimento). */
-export function SimpleBars({ data, name = "Valor", height = 220, color = "var(--accent)" }: { data: { label: string; value: number }[]; name?: string; height?: number; color?: string }) {
+export function SimpleBars({ data, name = "Valor", height = 220, color = "var(--bar)" }: { data: { label: string; value: number }[]; name?: string; height?: number; color?: string }) {
   return (
     <Frame height={height} label={`Gráfico de ${name.toLowerCase()} por mês`}>
       <BarChart data={data} margin={{ left: -8, right: 4, top: 4 }}>
@@ -109,12 +109,12 @@ export function TrendChart({ data, name, height = 200 }: { data: { label: string
   return (
     <Frame height={height} label={`Evolução: ${name}`}>
       <AreaChart data={data} margin={{ left: -8, right: 4, top: 4 }}>
-        <defs><linearGradient id="trend" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={0.3} /><stop offset="100%" stopColor="var(--accent)" stopOpacity={0} /></linearGradient></defs>
+        <defs><linearGradient id="trend" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--bar)" stopOpacity={0.3} /><stop offset="100%" stopColor="var(--bar)" stopOpacity={0} /></linearGradient></defs>
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="label" stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} />
         <YAxis stroke={AXIS} tickLine={false} axisLine={false} fontSize={11} tickFormatter={compact} width={56} />
         <Tooltip content={<Tip />} />
-        <Area isAnimationActive={false} type="monotone" dataKey="value" name={name} stroke="var(--accent)" strokeWidth={2} fill="url(#trend)" />
+        <Area isAnimationActive={false} type="monotone" dataKey="value" name={name} stroke="var(--bar)" strokeWidth={2} fill="url(#trend)" />
       </AreaChart>
     </Frame>
   );

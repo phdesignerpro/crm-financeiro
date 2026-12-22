@@ -12,7 +12,7 @@ import { getMonthlyUsage } from "@/modules/receipts/queries";
 
 export const metadata = { title: "Assistente" };
 const LEVEL: Record<FindingLevel, { label: string; color: string }> = {
-  bad: { label: "Atenção urgente", color: "var(--bad)" }, warn: { label: "Atenção", color: "var(--warn)" }, info: { label: "Para saber", color: "var(--accent)" }, good: { label: "Bom sinal", color: "var(--good)" },
+  bad: { label: "Atenção urgente", color: "var(--bad)" }, warn: { label: "Atenção", color: "var(--warn)" }, info: { label: "Para saber", color: "var(--info)" }, good: { label: "Bom sinal", color: "var(--good)" },
 };
 const BUCKETS: Bucket[] = ["essential", "flexible", "superfluous", "unclassified"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -82,7 +82,7 @@ export default async function Assistente({ searchParams }: { searchParams: Promi
               <li key={c.categoryId ?? "priv"} className="grid gap-1 border-t border-line py-2 text-sm first:border-t-0">
                 <div className="flex flex-wrap items-center gap-2"><b className="flex-1">{c.name}</b><span className="chip">{SPENDING_LABEL[c.cls]}</span></div>
                 <div className="flex justify-between text-xs text-muted"><span>média {formatBRL(c.avg)}</span><span>este mês {formatBRL(c.current)} (no seu ritmo: {formatBRL(c.expectedToDate)})</span></div>
-                <div className="relative h-1.5 overflow-hidden rounded-full bg-surface2"><div className="absolute inset-y-0 left-0 rounded-full bg-accent opacity-40" style={{ width: `${(c.avg / maxCat) * 100}%` }} /><div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(c.current / maxCat) * 100}%`, background: c.current > c.expectedToDate * 1.3 && c.cls !== "essential" ? "var(--warn)" : "var(--accent)" }} /></div>
+                <div className="relative h-1.5 overflow-hidden rounded-full bg-surface2"><div className="absolute inset-y-0 left-0 rounded-full bg-bar opacity-40" style={{ width: `${(c.avg / maxCat) * 100}%` }} /><div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(c.current / maxCat) * 100}%`, background: c.current > c.expectedToDate * 1.3 && c.cls !== "essential" ? "var(--warn)" : "var(--accent)" }} /></div>
               </li>
             ))}
           </ul>
