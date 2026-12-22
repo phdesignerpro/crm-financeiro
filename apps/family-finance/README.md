@@ -31,6 +31,12 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.4.2 — Navegar por todas as faturas do cartão
+
+- As abas de faturas agora incluem **todas** as faturas (também as já pagas e as de anos anteriores) e mostram uma janela de 9 em volta da selecionada, com **‹ Anteriores** e **Próximas ›**. Faturas de outro ano mostram o ano (ex.: "fecha 10/12/26").
+- Antes, faturas pagas e passadas sumiam das abas, então não dava para voltar a elas (por exemplo, para registrar pagamento ou remover um pagamento).
+- Sem migration. Testes: `tsc`; conferido o resultado no código, não na tela com dados reais.
+
 ## v1.4.1 — Excluir entrada na Renda
 
 - Cada entrada da tela **Renda** (prevista, atrasada ou recebida) ganhou o botão **Excluir**, com confirmação. Logo depois aparece o aviso "Entrada excluída" com **Desfazer**.

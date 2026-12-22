@@ -35,7 +35,15 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
   const usage = limitUsage(card.limit, card.openingUsed, d.rows, d.payments);
   const proj = projectInvoices(d.rows, terms, today, 12);
   const max = Math.max(1, ...proj.map((p) => p.total));
-  const tabs = [...new Set([...invoices.filter((i) => i.remaining > 0 || i.closing >= currentClosing).map((i) => i.closing), currentClosing])].sort().slice(0, 8);
+  // Abas: todas as faturas que existem (inclusive pagas e de anos anteriores) + as próximas; mostra uma janela em volta da selecionada.
+  const allClosings = [...new Set([...invoices.map((i) => i.closing), ...proj.map((p) => p.closing), currentClosing, selectedClosing])].sort();
+  const TAB_WINDOW = 9;
+  const selIdx = allClosings.indexOf(selectedClosing);
+  const tabStart = Math.max(0, Math.min(selIdx - 4, allClosings.length - TAB_WINDOW));
+  const tabs = allClosings.slice(tabStart, tabStart + TAB_WINDOW);
+  const prevTab = tabStart > 0 ? allClosings[tabStart - 1] : null;
+  const nextTab = tabStart + TAB_WINDOW < allClosings.length ? allClosings[tabStart + TAB_WINDOW] : null;
+  const tabLabel = (c: string) => `fecha ${formatDate(c).slice(0, 5)}${c.slice(0, 4) !== today.slice(0, 4) ? `/${c.slice(2, 4)}` : ""}`;
 
   const activePlans = d.plans.map((p) => {
     const rows = d.rows.filter((r) => r.planId === p.id && r.installmentNumber !== null);
@@ -81,12 +89,14 @@ export default async function CartaoDetalhe({ params, searchParams }: { params: 
       {erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível concluir. Tente de novo.</p>}
 
       <nav aria-label="Faturas" className="flex gap-2 overflow-x-auto pb-1">
+        {prevTab && <Link href={`/cartoes/${id}?f=${prevTab}`} className="chip min-h-9 whitespace-nowrap px-3" aria-label="Faturas anteriores">‹ Anteriores</Link>}
         {tabs.map((c) => (
           <Link key={c} href={`/cartoes/${id}?f=${c}`} aria-current={c === selectedClosing ? "page" : undefined}
             className={`chip min-h-9 whitespace-nowrap px-3 ${c === selectedClosing ? "!border-accent !bg-accent !text-accent-ink" : ""}`}>
-            {c === currentClosing ? "Atual · " : ""}fecha {formatDate(c).slice(0, 5)}
+            {c === currentClosing ? "Atual · " : ""}{tabLabel(c)}
           </Link>
         ))}
+        {nextTab && <Link href={`/cartoes/${id}?f=${nextTab}`} className="chip min-h-9 whitespace-nowrap px-3" aria-label="Próximas faturas">Próximas ›</Link>}
       </nav>
 
       <section className="card grid gap-3">
