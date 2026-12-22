@@ -5,12 +5,13 @@ import { applyView, type LensRow } from "@/domain/consolidation";
 import { formatDate, todayInSP } from "@/domain/dates";
 import { incomeBucket, incomeSummary, type IncomeBucket } from "@/domain/income";
 import { formatBRL } from "@/domain/money";
-import { reopenIncome } from "@/modules/finance/actions";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { deleteIncome, reopenIncome, restoreIncome } from "@/modules/finance/actions";
 import { getAccounts, getCategories, getRangeRows, isMonth, partnerOf, resolveView, shiftMonth } from "@/modules/finance/queries";
 import { getContext } from "@/modules/household/context";
 
 export const metadata = { title: "Renda" };
-type SP = { m?: string; v?: string; ok?: string };
+type SP = { m?: string; v?: string; ok?: string; removida?: string; restaurada?: string; erro?: string };
 const BADGE: Record<IncomeBucket, string> = { received: "Recebido", expected: "A receber", overdue: "Atrasado" };
 
 export default async function Renda({ searchParams }: { searchParams: Promise<SP> }) {
@@ -48,6 +49,13 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
       </div>
       <ViewControls base={base} month={month} view={key} partnerName={partner?.display_name ?? null} />
       {sp.ok && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Entrada salva.</p>}
+      {sp.removida && /^[0-9a-f-]{36}$/.test(sp.removida) && (
+        <form action={restoreIncome.bind(null, sp.removida, month)} role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warn px-3 py-2 text-sm">
+          <span className="flex-1">Entrada excluída.</span><button className="btn sm">Desfazer</button>
+        </form>
+      )}
+      {sp.restaurada && <p role="status" className="rounded-xl border border-good px-3 py-2 text-sm text-good">Entrada restaurada.</p>}
+      {sp.erro && <p role="alert" className="rounded-xl border border-bad px-3 py-2 text-sm text-bad">Não foi possível concluir. Tente de novo.</p>}
       <p className="note">Entrada <b>prevista</b> não mexe no saldo. Quando o dinheiro cair, toque em <b>Recebi</b>: a data e o valor reais passam a valer e o saldo da conta sobe.</p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -66,6 +74,7 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
               const owner = r.beneficiary ?? r.paidBy;
               const label = masked ? `Entrada de ${owner === ctx.userId ? "você" : (who.get(owner) ?? "membro")}` : (r.description ?? "—");
               const canConfirm = r.status === "expected" && !masked && r.accountId !== null && mine.has(r.accountId);
+              const canDelete = !masked && (r.beneficiary === ctx.userId || (r.scope === "family" && r.paidBy === ctx.userId));
               const canReopen = r.reopenable === true && !masked && r.accountId !== null && mine.has(r.accountId);
               return (
                 <li key={r.id + (l.amount !== r.amount ? "s" : "")} className="grid gap-2 border-t border-line py-2 first:border-t-0 sm:flex sm:items-center sm:gap-3">
@@ -88,6 +97,7 @@ export default async function Renda({ searchParams }: { searchParams: Promise<SP
                   {!masked && r.accountId !== null && mine.has(r.accountId) && <Link href={`/lancamentos/${r.id}/editar`} className="btn ghost sm">Editar</Link>}
                   {canConfirm && <IncomeConfirm id={r.id} amountCents={r.amount} today={today} />}
                   {canReopen && <form action={reopenIncome.bind(null, r.id)}><button className="btn ghost sm" title="Voltar para previsto">Desfazer</button></form>}
+                  {canDelete && <ConfirmDelete action={deleteIncome.bind(null, r.id, month)} label="Excluir" message={`Excluir a entrada “${label}” de ${formatBRL(r.amount)}?${bucket === "received" ? "\n\nO valor sai do saldo da conta." : ""}\n\nVocê poderá desfazer logo em seguida.`} />}
                 </li>
               );
             })}

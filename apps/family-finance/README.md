@@ -31,6 +31,13 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.4.1 — Excluir entrada na Renda
+
+- Cada entrada da tela **Renda** (prevista, atrasada ou recebida) ganhou o botão **Excluir**, com confirmação. Logo depois aparece o aviso "Entrada excluída" com **Desfazer**.
+- Só quem criou ou é o beneficiário da entrada (ou quem pagou, se for da família) vê o botão. Excluir uma entrada já recebida tira o valor do saldo da conta (o aviso de confirmação diz isso).
+- Usa as mesmas funções do banco que Lançamentos (`delete_transaction` / `restore_transaction`); **sem migration**.
+- Testes: `tsc`, `vitest` (422) e `build`. Não conferido com o Supabase real.
+
 ## v1.4 — Pagar fatura: data do vencimento e "paga por outra pessoa"
 
 - **Data padrão:** ao registrar o pagamento, a data já vem com o **vencimento da fatura** escolhida (e muda quando você troca de fatura). Dá para editar.

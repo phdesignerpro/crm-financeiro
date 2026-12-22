@@ -145,6 +145,23 @@ export async function deleteTransaction(id: string, month: string) {
   redirect(error ? `/lancamentos?erro=1${m}` : `/lancamentos?removido=${id}${m}`);
 }
 
+/** Exclui uma entrada (prevista ou recebida) pela tela de Renda; dá para desfazer logo em seguida. */
+export async function deleteIncome(id: string, month: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_transaction", { p_id: id });
+  revalidatePath("/renda"); revalidatePath("/contas"); revalidatePath("/inicio"); revalidatePath("/lancamentos");
+  const m = /^\d{4}-\d{2}$/.test(month) ? `&m=${month}` : "";
+  redirect(error ? `/renda?erro=1${m}` : `/renda?removida=${id}${m}`);
+}
+
+export async function restoreIncome(id: string, month: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_transaction", { p_id: id });
+  revalidatePath("/renda"); revalidatePath("/contas"); revalidatePath("/inicio"); revalidatePath("/lancamentos");
+  const m = /^\d{4}-\d{2}$/.test(month) ? `&m=${month}` : "";
+  redirect(error ? `/renda?erro=1${m}` : `/renda?restaurada=1${m}`);
+}
+
 /** Desfaz a exclusão logo depois de excluir (ou de um lançamento removido por engano). */
 export async function restoreTransaction(id: string, month: string) {
   const supabase = await createClient();
