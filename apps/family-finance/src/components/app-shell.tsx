@@ -47,7 +47,7 @@ export function AppShell({ household, displayName, signOut, children }: { househ
 
   return (
     <div className="min-h-dvh">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface py-5 lg:flex">
+      <aside className="sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line py-5 lg:flex">
         <Logo household={household} />
         <div className="mt-6 flex-1 overflow-y-auto px-3"><NavList /></div>
         <InstallApp className="mx-3 mt-3" />
@@ -57,7 +57,7 @@ export function AppShell({ household, displayName, signOut, children }: { househ
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-black/45" onClick={() => setDrawer(false)} />
-          <div className="animate-in absolute inset-y-0 left-0 flex w-72 flex-col bg-surface py-5 shadow-xl">
+          <div className="sidebar animate-in absolute inset-y-0 left-0 flex w-72 flex-col py-5 shadow-xl">
             <div className="flex items-center justify-between pr-3"><Logo household={household} />
               <button className="iconbtn" aria-label="Fechar menu" onClick={() => setDrawer(false)}><X size={20} aria-hidden /></button></div>
             <div className="mt-6 flex-1 overflow-y-auto px-3"><NavList onNavigate={() => setDrawer(false)} /></div>

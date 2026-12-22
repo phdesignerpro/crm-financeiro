@@ -7,6 +7,14 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v1.1.1 — Barra lateral grafite e tema escuro neutro
+
+- **Barra lateral sempre grafite escura**, nos temas claro e escuro, no computador e no menu "Mais" do celular. No tema claro só o conteúdo à direita fica claro. Item ativo com fundo grafite mais claro e marcador à esquerda.
+- **Tema escuro sem tom azulado:** fundo, cartões e linhas em grafite neutro (antes eram azul-marinho). O tema claro também ficou com cinzas neutros.
+- O azul de marca continua só nas ações (botões, links, foco). Ícones do PWA e cor da barra do navegador não mudaram.
+- Implementação: classe `.sidebar` em `globals.css`, que redefine as variáveis de cor só dentro da barra; nenhuma outra tela precisou mudar. Sem migração.
+- Testes: `tsc`, `vitest` e `build` ok; visual conferido (claro, escuro e menu do celular).
+
 ## v1.1 — PWA (instalar no celular)
 
 **Objetivo:** abrir o app pelo ícone na tela inicial, em tela cheia, sem a barra do navegador, sem mexer em nenhum dado.

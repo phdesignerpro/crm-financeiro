@@ -1,24 +1,35 @@
 @import "tailwindcss";
 
-/* Visual "Meu Caixa": cinzas neutros, azul de marca, verde/vermelho para entrada/saída. Claro por padrão; escuro por preferência do SO ou data-theme. */
+/* Visual "Meu Caixa": cinzas neutros, azul de marca só nas ações, verde/vermelho para entrada/saída. Claro por padrão; escuro (grafite, sem tom azulado) por preferência do SO ou data-theme.
+   A barra lateral é sempre grafite escura, nos dois temas (classe .sidebar redefine as variáveis só dentro dela). */
 :root {
-  --bg:#F6F7F9; --surface:#FFFFFF; --surface2:#F3F5F8; --ink:#111827; --muted:#646E7E; --line:#E5E8EE;
+  --bg:#F5F6F7; --surface:#FFFFFF; --surface2:#F1F2F4; --ink:#16181D; --muted:#646A74; --line:#E3E5E9;
   --accent:#375AD6; --accent-ink:#FFFFFF; --brass:#6D3DDC; --ma:#375AD6; --mb:#B4437A;
   --good:#15803D; --warn:#B45F06; --bad:#CD2837; --info:#2563EB;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg:#0A0C11; --surface:#13161E; --surface2:#1A1E28; --ink:#EBEEF4; --muted:#929BAA; --line:#282D39;
-    --accent:#6C8CFA; --accent-ink:#0A0C11; --brass:#A78BFA; --ma:#6C8CFA; --mb:#E58BB5;
+    --bg:#101113; --surface:#1A1C20; --surface2:#222529; --ink:#ECEEF1; --muted:#9BA1AB; --line:#2E3238;
+    --accent:#6C8CFA; --accent-ink:#101113; --brass:#A78BFA; --ma:#6C8CFA; --mb:#E58BB5;
     --good:#34D399; --warn:#FBBF24; --bad:#F87171; --info:#60A5FA; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg:#0A0C11; --surface:#13161E; --surface2:#1A1E28; --ink:#EBEEF4; --muted:#929BAA; --line:#282D39;
-  --accent:#6C8CFA; --accent-ink:#0A0C11; --brass:#A78BFA; --ma:#6C8CFA; --mb:#E58BB5;
+  --bg:#101113; --surface:#1A1C20; --surface2:#222529; --ink:#ECEEF1; --muted:#9BA1AB; --line:#2E3238;
+  --accent:#6C8CFA; --accent-ink:#101113; --brass:#A78BFA; --ma:#6C8CFA; --mb:#E58BB5;
   --good:#34D399; --warn:#FBBF24; --bad:#F87171; --info:#60A5FA; color-scheme: dark;
 }
+
+.sidebar {
+  --surface:#17191D; --surface2:#23262C; --ink:#ECEEF1; --muted:#9AA0AB; --line:#2B2E35;
+  --accent:#ECEEF1; --accent-ink:#17191D;
+  color-scheme: dark; background: var(--surface); color: var(--ink);
+}
+.sidebar .navlink:hover { background: #22252B; color: #fff; }
+.sidebar .navlink[aria-current="page"] { background: #2D3138; color: #fff; box-shadow: inset 2px 0 0 #ECEEF1; }
+.sidebar .btn.ghost { background: #22252B; border-color: #30343B; color: #ECEEF1; }
+.sidebar .btn.ghost:hover { background: #2B2F36; }
 
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-surface2: var(--surface2);
