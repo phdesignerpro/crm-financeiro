@@ -31,6 +31,12 @@ O app é uma aplicação Next.js com servidor (login, ações e rotas de downloa
 
 **Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
 
+## v1.4.3 — Escolher o mês direto
+
+- Em **Início, Lançamentos, Renda e Insights**, tocar no nome do mês abre uma grade com os 12 meses (Jan a Dez), com troca de ano (‹ 2026 ›) e o atalho "Ir para o mês atual". As setas ‹ › de mês a mês continuam. O mês escolhido fica em destaque e o mês atual ganha contorno.
+- Funciona sem JavaScript extra (elemento `details`); respeita o intervalo de anos 1990–2100. Sem migration.
+- Testes: `tsc`; conferido na tela, nos temas claro e escuro, com largura de celular.
+
 ## v1.4.2 — Navegar por todas as faturas do cartão
 
 - As abas de faturas agora incluem **todas** as faturas (também as já pagas e as de anos anteriores) e mostram uma janela de 9 em volta da selecionada, com **‹ Anteriores** e **Próximas ›**. Faturas de outro ano mostram o ano (ex.: "fecha 10/12/26").
