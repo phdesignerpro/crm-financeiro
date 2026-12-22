@@ -7,6 +7,30 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## Publicação (Hostinger ou outra hospedagem Node.js)
+
+O app é uma aplicação Next.js com servidor (login, ações e rotas de download): precisa de hospedagem **Node.js 20.9 ou mais nova** (a Hostinger oferece 22 por padrão). Não funciona como site estático nem em plano só de PHP.
+
+**Antes de publicar**
+1. No Supabase, as migrações `0001` a `0021` aplicadas, uma por vez, em ordem.
+2. Tenha em mãos a URL do projeto e a chave **anon** do Supabase. **Nunca** use a chave `service_role`, e chaves de IA só no servidor.
+3. Já tenha o domínio com HTTPS (a instalação no celular exige).
+
+**Hostinger (Websites, Criar site, aplicação Node.js, importar do GitHub)**
+1. Repositório `crm-financeiro`, branch `claude/kind-gates-iztuee` (depois, o branch principal).
+2. **Root directory:** `apps/family-finance` (a raiz do repositório é outro app).
+3. Framework: Next.js; Node 22; instalar `npm install`; build `npm run build`; start `npm start`.
+4. **Variáveis de ambiente, antes do primeiro build** (as `NEXT_PUBLIC_*` são embutidas no momento do build):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `NEXT_PUBLIC_APP_URL` (o endereço final, com `https://`, sem barra no fim)
+   - opcionais, só se usar a IA: `OPENAI_API_KEY` ou `ANTHROPIC_API_KEY` e as demais do `.env.example`
+   Se mudar uma `NEXT_PUBLIC_*` depois, é preciso refazer o build.
+5. No Supabase, **Authentication, URL Configuration:** Site URL = o endereço do app; Redirect URLs com `https://seu-dominio/entrar`.
+6. Abrir o endereço, criar a conta (ou entrar), testar Início, um lançamento, Relatórios e Backup. No celular, instalar o app.
+
+**Limites a conhecer:** PDFs de fatura de até 5 MB (o servidor aceita 6 MB por ação; alguns planos limitam o envio, então teste um PDF grande); o app não guarda dados offline; o backup do banco é do Supabase.
+
 ## v1.1.3 — Logotipo oficial e nome "PH Finance"
 
 - **Logotipo oficial** (arquivos SVG da marca) na barra lateral e no menu do celular, no cabeçalho do celular, na tela de login e na tela "Sem conexão". O "P" e o nome seguem a cor do tema (preto no claro, branco no escuro e na barra lateral); o "H" com as barras é sempre vermelho `#E32636`.
