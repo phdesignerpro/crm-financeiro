@@ -1,4 +1,5 @@
 "use client";
+import { InstallApp } from "@/components/pwa";
 import { LogOut, Menu, MoreHorizontal, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -49,6 +50,7 @@ export function AppShell({ household, displayName, signOut, children }: { househ
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface py-5 lg:flex">
         <Logo household={household} />
         <div className="mt-6 flex-1 overflow-y-auto px-3"><NavList /></div>
+        <InstallApp className="mx-3 mt-3" />
         <div className="mx-3 mt-3 rounded-lg bg-surface2 p-3 text-xs text-muted">Olá, <b className="text-ink">{displayName}</b></div>
       </aside>
 
@@ -59,6 +61,7 @@ export function AppShell({ household, displayName, signOut, children }: { househ
             <div className="flex items-center justify-between pr-3"><Logo household={household} />
               <button className="iconbtn" aria-label="Fechar menu" onClick={() => setDrawer(false)}><X size={20} aria-hidden /></button></div>
             <div className="mt-6 flex-1 overflow-y-auto px-3"><NavList onNavigate={() => setDrawer(false)} /></div>
+            <InstallApp className="mx-3 mt-3" />
           </div>
         </div>
       )}

@@ -7,6 +7,36 @@ App Next.js 16 + TypeScript + Tailwind 4 + Supabase (Auth, Postgres, RLS). Fica 
 
 
 ---
+## v1.1 — PWA (instalar no celular)
+
+**Objetivo:** abrir o app pelo ícone na tela inicial, em tela cheia, sem a barra do navegador, sem mexer em nenhum dado.
+
+**Funcionalidades**
+- **Instalável:** manifesto completo (nome, cores, `standalone`, retrato), ícones PNG 192/512, ícone *maskable* para Android e `apple-touch-icon` para iPhone/iPad. Atalhos ao segurar o ícone: Novo lançamento, Cartões e Relatórios.
+- **Botão "Instalar app"** no menu (lateral no desktop e em "Mais" no celular), no Chrome, Edge e Android. No iPhone/iPad não existe botão do sistema, então o menu mostra o caminho: Compartilhar, depois Adicionar à Tela de Início. Some sozinho quando o app já está instalado.
+- **Sem conexão:** se o app for aberto sem internet, aparece uma página "Sem conexão" com o botão "Tentar de novo".
+- **Segurança (decisão de projeto):** o service worker guarda **somente** essa página offline. Nenhuma tela, resposta de API ou dado financeiro fica no aparelho; tudo continua vindo da rede, com login e RLS. Por isso **o app não funciona offline** (nem para consulta).
+- `sw.js` é servido sem cache e com CSP restrita; o login continua protegendo todas as telas (só `sw.js`, `/offline`, manifesto e ícones são públicos).
+- O service worker só é registrado em produção (`npm run build` + `npm start`, ou o deploy). No `npm run dev` o app abre normalmente, mas não instala.
+
+**Migração:** nenhuma.
+
+**Testes rodados:** `tsc`, `vitest` (novos: manifesto, ícones existentes, comportamento do service worker em simulação: só intercepta navegação, nunca grava tela no cache, mostra a página offline sem internet) e `next build` ok. Em navegador real (build de produção com login ativo): manifesto e ícones servidos sem login, telas protegidas redirecionando para /entrar, service worker ativo, cache contendo só `/offline`, e a tela "Sem conexão" ao abrir `/inicio` offline. **Não testado:** instalação em aparelho físico (Android/iPhone) nem em HTTPS de verdade; é a sua homologação.
+
+**Checklist de homologação**
+1. Colocar o app em HTTPS (o deploy) ou rodar `npm run build` e `npm start` no computador (`localhost` conta como seguro).
+2. Chrome/Edge: ícone de instalar na barra de endereço, ou o botão "Instalar app" no menu.
+3. Android: menu do Chrome, Instalar app; abrir pelo ícone em tela cheia; segurar o ícone e ver os atalhos.
+4. iPhone: Safari, Compartilhar, Adicionar à Tela de Início; abrir pelo ícone.
+5. Com o app instalado, ligar o modo avião e abrir: deve aparecer "Sem conexão"; desligar e tocar em "Tentar de novo".
+6. Conferir que o app instalado pede login normalmente e que o ícone (PH azul) está nítido.
+
+**Limitações conhecidas**
+- Não há modo offline de consulta, por escolha de privacidade.
+- Não há notificações push nem sincronização em segundo plano.
+- Ícone é o monograma "PH" provisório; para uma marca definitiva, troque os arquivos em `public/` mantendo os nomes.
+- Instalação depende do navegador e do sistema; o iPhone exige o passo manual pelo Compartilhar.
+
 ## v1.0 — Relatórios, exportação e backup
 
 **Objetivo:** fechar o ciclo do app: olhar o que aconteceu num período, levar os dados para planilha ou PDF e guardar uma cópia fora do app.
