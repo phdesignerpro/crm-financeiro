@@ -77,7 +77,7 @@ class TrafficController extends Controller
         $to = CarbonImmutable::parse($filters['to'] ?? CarbonImmutable::now($zone)->toDateString());
         $from = CarbonImmutable::parse($filters['from'] ?? $to->startOfMonth()->toDateString());
         $days = (int) $from->diffInDays($to) + 1;
-        abort_if($days > 400, 422, 'Escolha um período de até 400 dias.');
+        abort_if($days > 1100, 422, 'Escolha um período de até 3 anos.');
 
         $accounts = AdAccount::whereHas('client', fn ($q) => $q->whereNull('deleted_at'))
             ->when($filters['client_id'] ?? null, fn ($q, $id) => $q->where('client_id', $id))
@@ -171,11 +171,21 @@ class TrafficController extends Controller
     public function sync(Request $request, AdAccount $account, AdSync $sync)
     {
         Gate::authorize('traffic.manage');
-        $days = (int) ($request->validate(['days' => ['nullable', Rule::in([7, 30, 90])]])['days'] ?? 7);
-        @set_time_limit(180);
+        $data = $request->validate([
+            'from' => ['nullable', 'required_with:to', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $from = isset($data['from']) ? CarbonImmutable::parse($data['from']) : null;
+        $to = isset($data['to']) ? CarbonImmutable::parse($data['to']) : null;
+        if ($from) {
+            // A Meta guarda cerca de 37 meses de resultados.
+            abort_if($from->lt(CarbonImmutable::now()->subMonths(37)), 422, 'A Meta guarda só os últimos 37 meses.');
+            abort_if($from->diffInDays($to) >= 366, 422, 'Busque até um ano por vez.');
+        }
+        @set_time_limit(300);
 
         try {
-            $rows = $sync->account($account, $days);
+            $rows = $sync->account($account, $from, $to);
         } catch (MetaException $e) {
             abort(422, $e->getMessage());
         }

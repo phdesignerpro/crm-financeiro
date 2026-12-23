@@ -20,12 +20,23 @@ class AdSync
 
     public function __construct(private Graph $graph, private AdImporter $importer) {}
 
-    /** @return int linhas gravadas */
-    public function account(AdAccount $account, int $days = 7): int
+    /**
+     * Sem datas, traz os últimos 7 dias. Períodos longos são buscados em blocos de 90 dias.
+     *
+     * @return int linhas gravadas
+     */
+    public function account(AdAccount $account, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): int
     {
+        $to ??= CarbonImmutable::now(app(CurrentOrganization::class)->get()->timezone)->startOfDay();
+        $from ??= $to->subDays(6);
+        $total = 0;
+
         try {
-            $rows = $this->fetch($account, $days);
-            $this->importer->save($account, $rows);
+            for ($start = $from; $start->lte($to); $start = $start->addDays(90)) {
+                $rows = $this->fetch($account, $start, $to->min($start->addDays(89)));
+                $this->importer->save($account, $rows);
+                $total += count($rows);
+            }
         } catch (MetaException $e) {
             // synced_at também no erro, para o cron não insistir a cada hora.
             $account->forceFill(['synced_at' => now(), 'sync_error' => $e->getMessage()])->save();
@@ -34,10 +45,10 @@ class AdSync
         }
         $account->forceFill(['synced_at' => now(), 'sync_error' => null])->save();
 
-        return count($rows);
+        return $total;
     }
 
-    private function fetch(AdAccount $account, int $days): array
+    private function fetch(AdAccount $account, CarbonImmutable $since, CarbonImmutable $until): array
     {
         $settings = MetaSetting::first() ?? throw new MetaException('Configure a integração com a Meta primeiro.');
         $id = preg_replace('/^act_/', '', (string) $account->external_id);
@@ -45,11 +56,10 @@ class AdSync
             throw new MetaException('Vincule esta conta a uma conta de anúncios da Meta.');
         }
 
-        $today = CarbonImmutable::now(app(CurrentOrganization::class)->get()->timezone);
         $insights = $this->graph->all("act_{$id}/insights", $settings->token, $settings->app_secret, [
             'level' => 'campaign',
             'time_increment' => 1,
-            'time_range' => json_encode(['since' => $today->subDays($days - 1)->toDateString(), 'until' => $today->toDateString()]),
+            'time_range' => json_encode(['since' => $since->toDateString(), 'until' => $until->toDateString()]),
             'fields' => 'campaign_id,campaign_name,account_currency,spend,impressions,inline_link_clicks,actions,action_values',
             'limit' => 500,
         ], 40);

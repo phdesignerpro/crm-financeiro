@@ -85,7 +85,7 @@ class MetaTest extends TestCase
         $account = AdAccount::sole();
 
         $this->postJson("/api/traffic/accounts/{$account->id}/sync")->assertOk()->assertJson(['rows' => 1]);
-        $this->postJson("/api/traffic/accounts/{$account->id}/sync", ['days' => 30])->assertOk();
+        $this->postJson("/api/traffic/accounts/{$account->id}/sync", ['from' => now()->subDays(29)->toDateString(), 'to' => now()->toDateString()])->assertOk();
 
         $this->assertSame(1, AdCampaign::count());
         $metric = AdMetric::sole();

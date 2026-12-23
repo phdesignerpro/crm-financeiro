@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1 — Períodos antigos no Tráfego
+
+- "Buscar na Meta" permite escolher o período (até um ano por vez, últimos 37 meses).
+- Resultados aceitam períodos de até 3 anos e não somem com os campos de data quando há erro.
+
 ## 0.10.0 — Integração com a Meta (aguardando homologação)
 
 - Tela de Integrações: token da Meta cifrado, Página/Instagram e conta de anúncios por cliente.

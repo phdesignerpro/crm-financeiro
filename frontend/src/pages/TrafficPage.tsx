@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Bars from '../components/charts'
 import Tabs from '../components/Tabs'
 import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Select, TextArea, useSubmit } from '../components/ui'
-import { api } from '../lib/api'
+import { ApiError, api } from '../lib/api'
 import { date, money, parseAmount } from '../lib/format'
 import { useSession } from '../lib/session'
 
@@ -91,19 +91,27 @@ function Stat({ label, value, now, before, lower }: { label: string; value: stri
 }
 
 function Results({ client, account }: { client: string; account: string }) {
-  const [range, setRange] = useState({ from: '', to: '' })
+  const [draft, setDraft] = useState({ from: '', to: '' })
+  // Enquanto o ano é digitado o campo passa por datas como 0002: só consulta datas completas.
+  const ready = (d: string) => (d >= '2000-01-01' ? d : '')
+  const range = { from: ready(draft.from), to: ready(draft.to) }
   const params = new URLSearchParams(Object.entries({ client_id: client, account_id: account, ...range }).filter(([, v]) => v)).toString()
   const query = useQuery({ queryKey: ['ad-report', params], queryFn: () => api<Report>(`/traffic/report?${params}`), placeholderData: keepPreviousData })
   if (query.isPending) return <Loading />
-  if (query.isError) return <Alert>{query.error.message}</Alert>
+  if (query.isError) return (
+    <div className="space-y-3">
+      <Alert>{query.error instanceof ApiError ? (Object.values(query.error.errors)[0]?.[0] ?? query.error.message) : query.error.message}</Alert>
+      <Button variant="secondary" onClick={() => setDraft({ from: '', to: '' })}>Voltar ao mês atual</Button>
+    </div>
+  )
   const { totals: t, previous: p, ...data } = query.data
   const short = (d: string) => date(d).slice(0, 5)
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Field label="De" type="date" value={range.from || data.period.from} onChange={(e) => setRange({ to: range.to || data.period.to, from: e.target.value })} />
-        <Field label="Até" type="date" value={range.to || data.period.to} onChange={(e) => setRange({ from: range.from || data.period.from, to: e.target.value })} />
+        <Field label="De" type="date" value={draft.from || data.period.from} onChange={(e) => setDraft({ to: draft.to || data.period.to, from: e.target.value })} />
+        <Field label="Até" type="date" value={draft.to || data.period.to} onChange={(e) => setDraft({ from: draft.from || data.period.from, to: e.target.value })} />
         <p className="pb-2 text-sm text-muted">{data.last_date ? `Dados até ${date(data.last_date)}` : 'Sem dados no período'}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -282,22 +290,11 @@ function AccountList({ accounts, clients }: { accounts: Account[]; clients: Acco
   const refresh = useRefresh()
   const manage = can('traffic.manage')
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
-  const [syncing, setSyncing] = useState(0)
-  const [message, setMessage] = useState('')
-  const sync = async (a: Account) => {
-    setSyncing(a.id); setMessage('')
-    try {
-      const { rows } = await api<{ rows: number }>(`/traffic/accounts/${a.id}/sync`, 'POST', { days: 30 })
-      setMessage(`${a.name}: ${rows} resultado(s) diário(s) dos últimos 30 dias.`)
-    } catch (e) { setMessage(problem(e)) }
-    setSyncing(0)
-    await refresh()
-  }
+  const [syncing, setSyncing] = useState<Account | null>(null)
 
   return (
     <Card title="Contas de anúncios" description="A meta de CPL destaca as campanhas que estão custando caro.">
       {accounts.length === 0 && <Empty>Nenhuma conta.</Empty>}
-      {message && <p role="status" className="mb-2 text-sm">{message}</p>}
       <ul className="divide-y divide-line text-sm">
         {accounts.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 py-2">
@@ -305,7 +302,7 @@ function AccountList({ accounts, clients }: { accounts: Account[]; clients: Acco
             <span className="text-muted">{a.client} · {PLATFORMS[a.platform]}{a.external_id && ` · ${a.external_id}`}{a.target_cpl && ` · meta de CPL ${money(a.target_cpl)}`}</span>
             {manage && (
               <span className="ml-auto flex gap-1">
-                {a.platform === 'meta' && a.external_id && <Button disabled={syncing !== 0} onClick={() => void sync(a)}>{syncing === a.id ? 'Buscando…' : 'Buscar na Meta'}</Button>}
+                {a.platform === 'meta' && a.external_id && <Button onClick={() => setSyncing(a)}>Buscar na Meta</Button>}
                 <Button variant="secondary" onClick={() => setEditing(a)}>Editar</Button>
                 <Button variant="danger" onClick={() => window.confirm(`Excluir "${a.name}" e todos os resultados dela?`) && void api(`/traffic/accounts/${a.id}`, 'DELETE').then(refresh)}>Excluir</Button>
               </span>
@@ -314,8 +311,37 @@ function AccountList({ accounts, clients }: { accounts: Account[]; clients: Acco
         ))}
       </ul>
       {manage && <Button variant="secondary" className="mt-3" onClick={() => setEditing('new')}>Nova conta</Button>}
+      {syncing && <SyncModal account={syncing} onClose={() => setSyncing(null)} />}
       {editing && <AccountModal account={editing === 'new' ? null : editing} clients={clients} onClose={() => setEditing(null)} />}
     </Card>
+  )
+}
+
+function SyncModal({ account, onClose }: { account: Account; onClose: () => void }) {
+  const refresh = useRefresh()
+  const day = (back: number) => new Date(Date.now() - back * 86_400_000).toLocaleDateString('en-CA')
+  const [range, setRange] = useState({ from: day(29), to: day(0) })
+  const [result, setResult] = useState('')
+  const form = useSubmit(async () => {
+    setResult('')
+    const { rows } = await api<{ rows: number }>(`/traffic/accounts/${account.id}/sync`, 'POST', range)
+    setResult(rows ? `${rows} resultado(s) diário(s) importado(s). Na aba Resultados, escolha o mesmo período.` : 'A Meta não tem resultados nesse período.')
+    await refresh()
+  })
+
+  return (
+    <Modal title={`Buscar na Meta · ${account.name}`} onClose={onClose}>
+      <form onSubmit={form.submit} className="space-y-3 text-sm">
+        <Alert>{form.error && (Object.values(form.error.errors)[0]?.[0] ?? form.error.message)}</Alert>
+        {result && <p role="status">{result}</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="De" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} required />
+          <Field label="Até" type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} required />
+        </div>
+        <p className="text-muted">Até um ano por vez. A Meta guarda cerca de 37 meses.</p>
+        <Button type="submit" disabled={form.busy}>{form.busy ? 'Buscando…' : 'Buscar'}</Button>
+      </form>
+    </Modal>
   )
 }
 
