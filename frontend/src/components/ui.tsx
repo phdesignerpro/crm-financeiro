@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { ApiError } from '../lib/api'
 
@@ -67,17 +67,33 @@ export function Pager({ page, last, onChange }: { page: number; last: number; on
 export const Empty = ({ children }: { children: ReactNode }) => <p className="py-6 text-center text-sm text-muted">{children}</p>
 
 export const Card = ({ title, description, children, className = '' }: { title?: string; description?: string; children: ReactNode; className?: string }) => (
-  <section className={`rounded-2xl border border-line bg-surface p-5 ${className}`}>
+  <section className={`min-w-0 rounded-2xl border border-line bg-surface p-5 shadow-sm ${className}`}>
     {title && <h2 className="text-base font-semibold">{title}</h2>}
     {description && <p className="mt-1 text-sm text-muted">{description}</p>}
     <div className={title ? 'mt-4' : ''}>{children}</div>
   </section>
 )
 
+/** Cartão de indicador: rótulo, valor grande, apoio e ícone. */
+export const Stat = ({ label, value, hint, icon: Icon, tone }: { label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; tone?: 'good' | 'bad' }) => (
+  <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+    <div className="flex items-start justify-between gap-3">
+      <p className="text-sm text-muted">{label}</p>
+      {Icon && <span className="-mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-ink"><Icon size={17} /></span>}
+    </div>
+    <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+    {hint && <p className={`mt-1 text-xs ${tone === 'good' ? 'text-emerald-700 dark:text-emerald-400' : tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}>{hint}</p>}
+  </section>
+)
+
+export const Progress = ({ value }: { value: number }) => (
+  <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-brand" style={{ width: `${value}%` }} /></div>
+)
+
 export const PageHeader = ({ title, description, action }: { title: string; description?: string; action?: ReactNode }) => (
   <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       {description && <p className="mt-1 text-sm text-muted">{description}</p>}
     </div>
     {action}

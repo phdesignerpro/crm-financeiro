@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\ClientActivity;
 use App\Models\ClientService;
 use App\Models\Lead;
+use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\Site;
 use App\Models\SiteRenewal;
@@ -115,6 +116,14 @@ class DashboardController extends Controller
                 'deliveries' => $open()->with('project')->where('is_delivery', true)->whereNotNull('due_date')
                     ->where('due_date', '<=', $today->addDays(14)->toDateString())->orderBy('due_date')->limit(8)->get()
                     ->map(fn (Task $t) => ['id' => $t->id, 'project_id' => $t->project_id, 'title' => $t->title, 'project' => $t->project->name, 'due_date' => $t->due_date->toDateString()]),
+                'high_priority' => $open()->whereIn('priority', ['high', 'urgent'])->count(),
+                'next' => $open()->with('project.client')->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('id')->limit(5)->get()
+                    ->map(fn (Task $t) => ['id' => $t->id, 'project_id' => $t->project_id, 'title' => $t->title, 'context' => $t->project->client?->trade_name ?? $t->project->name, 'due_date' => $t->due_date?->toDateString(), 'priority' => $t->priority]),
+                'active_count' => Project::where('status', 'active')->count(),
+                'active' => Project::with('client')->where('status', 'active')
+                    ->withCount(['tasks', 'tasks as done_count' => fn ($q) => $q->where('status', 'done')])
+                    ->orderByRaw('due_date is null')->orderBy('due_date')->limit(5)->get()
+                    ->map(fn (Project $p) => ['id' => $p->id, 'name' => $p->name, 'client' => $p->client?->trade_name, 'due_date' => $p->due_date?->toDateString(), 'progress' => $p->tasks_count ? (int) floor($p->done_count / $p->tasks_count * 100) : 0]),
             ];
         }
 
@@ -141,12 +150,15 @@ class DashboardController extends Controller
                 'changes' => $open()->where('status', 'changes')->count(),
                 'next_week' => $open()->where('status', '!=', 'published')->whereBetween('scheduled_at', [now(), now()->addDays(7)])->count(),
                 'late' => $open()->where('status', '!=', 'published')->where('scheduled_at', '<', now())->count(),
+                'month_total' => $open()->whereBetween('scheduled_at', [$today->startOfMonth()->utc(), $today->endOfMonth()->utc()])->count(),
+                'month_published' => $open()->where('status', 'published')->whereBetween('scheduled_at', [$today->startOfMonth()->utc(), $today->endOfMonth()->utc()])->count(),
             ];
         }
 
         if (Gate::allows('finance.view')) {
             $report = app(FinanceReport::class)->build($today, $today, $today->toDateString());
             $data['finance'] = $report['totals'] + ['received' => $report['months'][0]['received'], 'overdue' => $report['overdue']];
+            $data['finance_series'] = app(FinanceReport::class)->build($today->startOfMonth()->subMonthsNoOverflow(5), $today, $today->toDateString())['months'];
         }
 
         if (Gate::allows('clients.financial')) {

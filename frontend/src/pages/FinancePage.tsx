@@ -1,10 +1,11 @@
+import { AlertTriangle, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Bars from '../components/charts'
 import Tabs from '../components/Tabs'
-import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Pager, Select, TextArea, useSubmit } from '../components/ui'
+import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Pager, Select, TextArea, useSubmit, Stat } from '../components/ui'
 import { api } from '../lib/api'
 import { date, money, monthLabel, parseAmount } from '../lib/format'
 import { duration } from '../lib/projects'
@@ -58,13 +59,6 @@ export default function FinancePage() {
   )
 }
 
-const Stat = ({ label, value, hint }: { label: string; value: string; hint?: string }) => (
-  <Card>
-    <p className="text-sm text-muted">{label}</p>
-    <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-    {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
-  </Card>
-)
 
 const link = 'inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium hover:bg-canvas'
 
@@ -84,10 +78,10 @@ function Overview() {
         <a className={link} href={`/api/finance/report.pdf?from=${data.period.from}&to=${data.period.to}`} download><Download size={16} />PDF</a>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Receitas" value={money(data.totals.income)} hint={`${money(data.totals.to_receive)} ainda a receber`} />
-        <Stat label="Despesas" value={money(data.totals.expense)} hint={`${money(data.totals.to_pay)} ainda a pagar`} />
-        <Stat label="Lucro" value={money(data.totals.profit)} hint="Receitas menos despesas do período" />
-        <Stat label="Inadimplência" value={money(data.overdue.amount)} hint={`${data.overdue.count} recebimento(s) atrasado(s), de todos os meses`} />
+        <Stat icon={TrendingUp} label="Receitas" value={money(data.totals.income)} hint={`${money(data.totals.to_receive)} ainda a receber`} />
+        <Stat icon={TrendingDown} label="Despesas" value={money(data.totals.expense)} hint={`${money(data.totals.to_pay)} ainda a pagar`} />
+        <Stat icon={Wallet} label="Lucro" value={money(data.totals.profit)} hint="Receitas menos despesas do período" />
+        <Stat icon={AlertTriangle} label="Inadimplência" value={money(data.overdue.amount)} hint={`${data.overdue.count} recebimento(s) atrasado(s), de todos os meses`} />
       </div>
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">

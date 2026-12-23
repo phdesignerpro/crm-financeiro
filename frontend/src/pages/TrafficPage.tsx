@@ -5,7 +5,7 @@ import Bars from '../components/charts'
 import Tabs from '../components/Tabs'
 import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Select, TextArea, useSubmit } from '../components/ui'
 import { ApiError, api } from '../lib/api'
-import { date, money, parseAmount } from '../lib/format'
+import { date, money, monthLabel, parseAmount } from '../lib/format'
 import { useSession } from '../lib/session'
 
 const PLATFORMS = { meta: 'Meta Ads', google: 'Google Ads' } as const
@@ -14,11 +14,13 @@ interface Account { id: number; client_id: number; client: string; platform: key
 interface Accounts { clients: { id: number; name: string }[]; accounts: Account[] }
 interface Metrics {
   spend: number; impressions: number; clicks: number; leads: number; sales: number; revenue: number
-  ctr: number | null; cpc: number | null; cpm: number | null; cpl: number | null; cpa: number | null; roas: number | null
+  conversion: number | null; ctr: number | null; cpc: number | null; cpm: number | null; cpl: number | null; cpa: number | null; roas: number | null
 }
 interface Report {
   period: { from: string; to: string }; totals: Metrics; previous: Metrics; last_date: string | null
-  series: { date: string; spend: number; leads: number }[]
+  series: { date: string; spend: number; leads: number; cpl: number | null }[]
+  granularity: 'day' | 'month'
+  insights: { tone: 'good' | 'warn' | 'info'; title: string; detail: string; action: string }[]
   campaigns: (Metrics & { id: number; name: string; account: string; platform: keyof typeof PLATFORMS; above_target: boolean })[]
 }
 interface Preview {
@@ -36,6 +38,12 @@ function useRefresh() {
   return () => Promise.all(['ad-accounts', 'ad-report', 'ad-notes', 'dashboard'].map((key) => client.invalidateQueries({ queryKey: [key] })))
 }
 const useAccounts = () => useQuery({ queryKey: ['ad-accounts'], queryFn: () => api<Accounts>('/traffic/accounts') })
+
+const TONES = {
+  warn: { label: 'Atenção', box: 'border-amber-500/40 bg-amber-500/10' },
+  good: { label: 'Ponto forte', box: 'border-emerald-500/40 bg-emerald-500/10' },
+  info: { label: 'Para saber', box: 'border-line bg-canvas' },
+}
 
 const TABS = ['Resultados', 'Importar', 'Otimizações', 'Contas'] as const
 
@@ -108,7 +116,9 @@ function Results({ client, account, draft, setDraft }: { client: string; account
     </div>
   )
   const { totals: t, previous: p, ...data } = query.data
-  const short = (d: string) => date(d).slice(0, 5)
+  const short = (d: string) => (data.granularity === 'month' ? monthLabel(d) : date(d).slice(0, 5))
+  const per = data.granularity === 'month' ? 'por mês' : 'por dia'
+  const percent = (v: number | null) => (v === null ? '—' : `${number(v)}%`)
 
   return (
     <>
@@ -128,10 +138,41 @@ function Results({ client, account, draft, setDraft }: { client: string; account
         <Stat label="ROAS" value={t.roas === null ? '—' : `${number(t.roas)}x`} now={t.roas} before={p.roas} lower={false} />
       </div>
 
-      {data.series.length > 0 && (
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Stat label="Impressões" value={number(t.impressions)} now={t.impressions} before={p.impressions} lower={false} />
+        <Stat label="CPM (mil exibições)" value={cash(t.cpm)} now={t.cpm} before={p.cpm} lower />
+        <Stat label="Conversão de clique em lead" value={percent(t.conversion)} now={t.conversion} before={p.conversion} lower={false} />
+      </div>
+
+      {data.insights.length > 0 && (
+        <Card title="Análise do período" description="Calculada pelo sistema a partir destes números, sem IA. As referências são gerais e servem para chamar atenção." className="mt-4">
+          <ul className="grid gap-3 md:grid-cols-2">
+            {data.insights.map((i) => (
+              <li key={i.title} className={`rounded-xl border p-3 text-sm ${TONES[i.tone].box}`}>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{TONES[i.tone].label}</p>
+                <p className="font-semibold">{i.title}</p>
+                <p className="text-muted">{i.detail}</p>
+                {i.action && <p className="mt-1">→ {i.action}</p>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {t.spend > 0 && (
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <Card title="Investimento por dia"><Bars name="Investimento" format={money} data={data.series.map((s) => ({ label: short(s.date), value: s.spend }))} /></Card>
-          <Card title="Leads por dia"><Bars name="Leads" format={number} data={data.series.map((s) => ({ label: short(s.date), value: s.leads }))} /></Card>
+          <Card title={`Investimento ${per}`}><Bars name="Investimento" format={money} data={data.series.map((s) => ({ label: short(s.date), value: s.spend }))} /></Card>
+          <Card title={`Leads ${per}`}><Bars name="Leads" format={number} data={data.series.map((s) => ({ label: short(s.date), value: s.leads }))} /></Card>
+          {data.series.some((s) => s.cpl !== null) && (
+            <Card title={`Custo por lead ${per}`} description="Só aparecem os períodos com lead.">
+              <Bars name="CPL" format={money} data={data.series.filter((s) => s.cpl !== null).map((s) => ({ label: short(s.date), value: s.cpl! }))} />
+            </Card>
+          )}
+          {data.campaigns.length > 1 && (
+            <Card title="Investimento por campanha" description="As 8 maiores">
+              <Bars horizontal name="Investimento" format={money} data={data.campaigns.slice(0, 8).map((c) => ({ label: c.name.length > 22 ? `${c.name.slice(0, 21)}…` : c.name, value: c.spend }))} />
+            </Card>
+          )}
         </div>
       )}
 

@@ -5,12 +5,12 @@
 /* Tokens de identidade visual. --brand é trocado em tempo de execução pela cor da agência. */
 :root {
   --brand: #7c3aed;
-  --canvas: #f5f5f8;
+  --canvas: #f6f7fb;
   --surface: #ffffff;
-  --line: #e6e6ec;
-  --ink: #17171c;
-  --muted: #62626e;
-  --graphite: #17171d;
+  --line: #e7e8f0;
+  --ink: #161a2b;
+  --muted: #666b80;
+  --graphite: #171923;
   color-scheme: light;
 }
 

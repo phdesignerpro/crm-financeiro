@@ -72,8 +72,11 @@ function Calendar({ client, show }: ViewProps) {
   const shift = (step: number) => setMonth(new Date(year, number - 1 + step, 15).toLocaleDateString('sv').slice(0, 7))
   const title = new Date(year, number - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 
+  const planned = (query.data?.posts ?? []).filter((p) => p.scheduled_at)
+
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="rounded-2xl border border-line bg-surface p-3 shadow-sm">
       <div className="mb-3 flex items-center justify-center gap-3">
         <button type="button" aria-label="Mês anterior" onClick={() => shift(-1)} className="rounded-lg p-1.5 hover:bg-canvas"><ChevronLeft size={18} /></button>
         <h2 className="w-44 text-center text-sm font-semibold first-letter:uppercase">{title}</h2>
@@ -101,6 +104,24 @@ function Calendar({ client, show }: ViewProps) {
         })}
       </ol>
       <p className="mt-2 text-xs text-muted">Verde: aprovado ou publicado · Amarelo: ajustes pedidos · Vermelho: data passou sem publicar. Conteúdos sem data aparecem em "Conteúdos".</p>
+    </div>
+    <Card title="Conteúdos previstos" description="Clique para editar ou aprovar">
+      {planned.length === 0 ? <Empty>Nada previsto neste mês.</Empty> : (
+        <ul className="max-h-[36rem] divide-y divide-line overflow-y-auto text-sm">
+          {planned.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => show(p.id)} className="flex w-full items-center gap-2 py-2.5 text-left hover:bg-canvas">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{p.title}</span>
+                  <span className="block truncate text-xs text-muted">{p.client} · {when(p.scheduled_at).slice(0, 5)}</span>
+                </span>
+                <Badge tone={statusTone(p.status)}>{SOCIAL_STATUSES[p.status]}</Badge>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
     </div>
   )
 }

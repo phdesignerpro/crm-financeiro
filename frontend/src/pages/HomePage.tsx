@@ -1,13 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ShieldAlert } from 'lucide-react'
+import { CheckSquare, FolderKanban, ShieldAlert, UserRound, Users, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import Bars from '../components/charts'
-import { Alert, Card, Empty, Field, Loading, PageHeader, Select } from '../components/ui'
+import Bars, { DuoBars } from '../components/charts'
+import { Alert, Badge, Card, Empty, Field, Loading, PageHeader, Progress, Select, Stat } from '../components/ui'
 import { api } from '../lib/api'
 import { SERVICE_TYPES, type ClientRow, type Dashboard } from '../lib/clients'
 import { daysUntil } from '../lib/sites'
 import { date, money, monthLabel } from '../lib/format'
+import { PRIORITIES } from '../lib/projects'
 import { formatDateTime, useSession } from '../lib/session'
 import type { Paginated } from '../lib/types'
 
@@ -21,20 +22,12 @@ function range(months: number, today: string) {
 
 const PERIODS = { '1': 'Este mês', '3': 'Últimos 3 meses', '6': 'Últimos 6 meses', '12': 'Últimos 12 meses', custom: 'Personalizado' }
 
-const Stat = ({ label, value, hint }: { label: string; value: string | number; hint?: string }) => (
-  <Card>
-    <p className="text-sm text-muted">{label}</p>
-    <p className="mt-1 text-2xl font-semibold">{value}</p>
-    {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
-  </Card>
-)
-
 export default function HomePage() {
-  const { user, organization, role, can } = useSession()
+  const { user, can } = useSession()
 
   return (
     <>
-      <PageHeader title={`Olá, ${user.name.split(' ')[0]}`} description={`${organization.name} · ${role.name}`} />
+      <PageHeader title={`Olá, ${user.name.split(' ')[0]}! 👋`} description="Aqui está o panorama da sua agência hoje." />
       {!user.two_factor_enabled && (
         <Link to="/perfil" className="mb-4 flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm">
           <ShieldAlert size={18} className="shrink-0 text-amber-500" />Ative a verificação em duas etapas para proteger os dados da agência.
@@ -55,7 +48,7 @@ function Panel() {
   const dates = period === 'custom' ? custom : range(Number(period), todayIn(organization.timezone))
   const params = new URLSearchParams({ ...dates, ...(clientId && { client_id: clientId }), ...(type && { service_type: type }) }).toString()
   const query = useQuery({ queryKey: ['dashboard', params], queryFn: () => api<Dashboard>(`/dashboard?${params}`), placeholderData: keepPreviousData })
-  // Primeira página (20 nomes) mais a busca do próprio seletor.
+  // Primeira página (24 nomes) mais a busca do próprio seletor.
   const [search, setSearch] = useState('')
   const clients = useQuery({ queryKey: ['clients', search, '', 1], queryFn: () => api<Paginated<ClientRow>>(`/clients?${new URLSearchParams({ search })}`), placeholderData: keepPreviousData })
   const [selected, setSelected] = useState('')
@@ -63,6 +56,8 @@ function Panel() {
 
   return (
     <>
+      {data && <Overview data={data} />}
+      <h2 className="mb-3 mt-8 text-lg font-bold">Clientes e detalhes</h2>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Select label="Período" value={period} onChange={(e) => setPeriod(e.target.value as keyof typeof PERIODS)}>
           {Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -73,7 +68,7 @@ function Panel() {
             <Field label="Até" type="date" value={custom.to} min={custom.from} onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} />
           </>
         )}
-        {(clients.data?.total ?? 0) > 20 || search ? <Field label="Procurar cliente" value={search} onChange={(e) => setSearch(e.target.value)} /> : null}
+        {(clients.data?.total ?? 0) > 24 || search ? <Field label="Procurar cliente" value={search} onChange={(e) => setSearch(e.target.value)} /> : null}
         <Select label="Cliente" value={clientId} onChange={(e) => { setClientId(e.target.value); setSelected(e.target.selectedOptions[0].text) }}>
           <option value="">Todos</option>
           {clientId && !clients.data?.data.some((c) => String(c.id) === clientId) && <option value={clientId}>{selected}</option>}
@@ -89,7 +84,7 @@ function Panel() {
       {!data ? (query.isPending ? <Loading /> : null) : (
         <div className={query.isPlaceholderData ? 'opacity-60' : ''}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Clientes ativos" value={data.clients.active} hint={`${data.clients.onboarding} em implantação · ${data.clients.paused} pausados`} />
+            <Stat icon={Users} label="Clientes ativos" value={data.clients.active} hint={`${data.clients.onboarding} em implantação · ${data.clients.paused} pausados`} />
             <Stat label="Novos clientes" value={data.clients.new_in_period} hint={`${date(data.period.from)} a ${date(data.period.to)}`} />
             {data.financial && (
               <>
@@ -218,6 +213,93 @@ function Panel() {
               )}
             </Card>
           </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+/** Resumo do topo: só o que o perfil pode ver. */
+function Overview({ data }: { data: Dashboard }) {
+  const month = data.finance_series?.at(-1)
+  const before = data.finance_series?.at(-2)
+  const change = month && before && Number(before.income) > 0 ? ((Number(month.income) - Number(before.income)) / Number(before.income)) * 100 : null
+  const { projects, social, traffic } = data
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {data.finance && (
+          <Stat icon={Wallet} label="Receita do mês" value={money(data.finance.income)} tone={change === null ? undefined : change >= 0 ? 'good' : 'bad'}
+            hint={change === null ? `${money(data.finance.received)} já recebido` : `${change >= 0 ? '↗' : '↘'} ${Math.abs(change).toFixed(1).replace('.', ',')}% vs. mês anterior`} />
+        )}
+        <Stat icon={UserRound} label="Carteira ativa" value={data.clients.active} hint={`${data.clients.onboarding} em implantação`} />
+        {projects && <Stat icon={FolderKanban} label="Projetos ativos" value={projects.active_count} hint={`${projects.deliveries.length} entrega(s) próxima(s)`} />}
+        {projects && <Stat icon={CheckSquare} label="Tarefas pendentes" value={projects.open_tasks} tone={projects.overdue ? 'bad' : undefined} hint={projects.overdue ? `${projects.overdue} atrasada(s)` : `${projects.high_priority} prioritária(s)`} />}
+      </div>
+
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+        {data.finance_series && (
+          <Card title="Desempenho financeiro" description="Receitas e despesas nos últimos 6 meses" className="lg:col-span-2">
+            <DuoBars names={['Receita', 'Despesa']} format={money} data={data.finance_series.map((m) => ({ label: monthLabel(m.month), a: Number(m.income), b: Number(m.expense) }))} />
+          </Card>
+        )}
+        {projects && (
+          <Card title="Próximas tarefas" description="Seu foco para os próximos dias" className={data.finance_series ? '' : 'lg:col-span-3'}>
+            {projects.next.length === 0 ? <Empty>Nenhuma tarefa pendente.</Empty> : (
+              <ul className="divide-y divide-line text-sm">
+                {projects.next.map((t) => (
+                  <li key={t.id} className="flex items-center gap-3 py-2.5">
+                    <Link to={`/projetos/${t.project_id}?tarefa=${t.id}`} className="min-w-0 flex-1 hover:underline">
+                      <span className="block truncate font-medium">{t.title}</span>
+                      <span className="block truncate text-xs text-muted">{t.context}{t.due_date && ` · ${date(t.due_date)}`}</span>
+                    </Link>
+                    <Badge tone={t.priority === 'high' || t.priority === 'urgent' ? 'warn' : 'neutral'}>{PRIORITIES[t.priority]}</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link to="/tarefas" className="mt-2 block text-right text-sm font-semibold text-brand-ink">Ver todas</Link>
+          </Card>
+        )}
+      </div>
+
+      {(projects || social || traffic) && (
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+          {projects && (
+            <Card title="Projetos em andamento" description="Entregas e status dos clientes" className="lg:col-span-2">
+              {projects.active.length === 0 ? <Empty>Nenhum projeto em andamento.</Empty> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="text-xs text-muted"><tr className="border-b border-line">{['Projeto', 'Cliente', 'Progresso', 'Prazo'].map((h) => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
+                    <tbody>
+                      {projects.active.map((p) => (
+                        <tr key={p.id} className="border-b border-line last:border-0">
+                          <td className="py-3 pr-4"><Link to={`/projetos/${p.id}`} className="font-semibold hover:underline">{p.name}</Link></td>
+                          <td className="py-3 pr-4 text-muted">{p.client ?? 'Interno'}</td>
+                          <td className="py-3 pr-4"><div className="flex items-center gap-2"><span className="w-20"><Progress value={p.progress} /></span><span className="tabular-nums">{p.progress}%</span></div></td>
+                          <td className="py-3 tabular-nums text-muted">{p.due_date ? date(p.due_date) : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          )}
+          <Card title="Operação da agência" description="Visão do mês por área">
+            <ul className="space-y-4 text-sm">
+              {social && (
+                <li>
+                  <Link to="/social" className="flex items-center justify-between gap-2 font-semibold hover:underline">Social media<span className="text-xs font-normal text-muted">{social.month_published} de {social.month_total} publicados</span></Link>
+                  <div className="mt-1.5"><Progress value={social.month_total ? Math.round((social.month_published / social.month_total) * 100) : 0} /></div>
+                </li>
+              )}
+              {traffic && <li><Link to="/trafego" className="flex items-center justify-between gap-2 font-semibold hover:underline">Tráfego pago<span className="text-xs font-normal text-muted">{money(traffic.spend)} · {traffic.leads.toLocaleString('pt-BR')} leads</span></Link></li>}
+              {data.crm && <li><Link to="/crm" className="flex items-center justify-between gap-2 font-semibold hover:underline">Comercial<span className="text-xs font-normal text-muted">{data.crm.open_leads} leads em aberto</span></Link></li>}
+              {data.sites && <li><Link to="/sites" className="flex items-center justify-between gap-2 font-semibold hover:underline">Sites<span className="text-xs font-normal text-muted">{data.sites.down ? `${data.sites.down} fora do ar` : 'Nenhum fora do ar'}</span></Link></li>}
+            </ul>
+          </Card>
         </div>
       )}
     </>

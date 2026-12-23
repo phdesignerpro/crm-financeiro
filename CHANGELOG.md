@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 — Visual novo e análise de tráfego (aguardando homologação)
+
+- Menu lateral agrupado, com a agência, o usuário e o tema; barra superior com o nome da tela, busca rápida (Ctrl K) e data.
+- Visão geral com indicadores, receita x despesa de 6 meses, próximas tarefas, projetos em andamento e operação por área. Os blocos anteriores continuam abaixo.
+- Clientes em cartões (serviços e mensalidade), projetos em tabela, totais por etapa no CRM, lista "Conteúdos previstos" no calendário e item "Tarefas" no menu.
+- Tráfego pago: análise do período por regras (sem IA), CPM e conversão de clique em lead, gráficos de custo por lead e de investimento por campanha, agrupamento por mês em períodos longos.
+- Sem migração de banco.
+
 ## 0.10.6
 
 - Janelas fecham ao clicar fora (com aviso se houver algo digitado) e pela tecla Esc.

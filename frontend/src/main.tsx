@@ -29,6 +29,7 @@ const TrafficPage = lazy(() => import('./pages/TrafficPage'))
 const SitesPage = lazy(() => import('./pages/SitesPage'))
 const ReportsPage = lazy(() => import('./pages/ReportsPage'))
 const IntegrationsPage = lazy(() => import('./pages/IntegrationsPage'))
+const TasksPage = lazy(() => import('./pages/TasksPage'))
 const IntelligencePage = lazy(() => import('./pages/IntelligencePage'))
 const PublicReportPage = lazy(() => import('./pages/PublicReportPage'))
 const ApprovalPage = lazy(() => import('./pages/ApprovalPage'))
@@ -93,6 +94,7 @@ const router = createBrowserRouter([
       { path: '/crm/leads/:id', element: <Can permission="crm.view"><LeadPage /></Can> },
       { path: '/projetos', element: <Can permission="projects.view"><ProjectsPage /></Can> },
       { path: '/projetos/:id', element: <Can permission="projects.view"><ProjectPage /></Can> },
+      { path: '/tarefas', element: <Can permission="projects.view"><TasksPage /></Can> },
       { path: '/financeiro', element: <Can permission="finance.view"><FinancePage /></Can> },
       { path: '/social', element: <Can permission="social.view"><SocialPage /></Can> },
       { path: '/trafego', element: <Can permission="traffic.view"><TrafficPage /></Can> },

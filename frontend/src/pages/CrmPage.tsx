@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import Bars from '../components/charts'
 import { LeadForm, useMoveLead, useRefreshCrm } from '../components/crm'
 import Tabs from '../components/Tabs'
-import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Select, useSubmit } from '../components/ui'
+import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Select, Stat, useSubmit } from '../components/ui'
 import { api } from '../lib/api'
 import type { Person } from '../lib/clients'
 import { SOURCES, type Board, type LeadCard, type Report, type Stage } from '../lib/crm'
@@ -74,6 +74,10 @@ function Funnel() {
         </Card>
       )}
 
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {stages.filter((s) => s.kind === 'open').map((s) => <Stat key={s.id} label={s.name} value={money(s.value)} hint={`${s.count} oportunidade(s)`} />)}
+      </div>
+
       {/* A rolagem horizontal é só do quadro, não da página. */}
       <div className="flex gap-3 overflow-x-auto pb-3">
         {stages.map((stage) => (
@@ -118,13 +122,6 @@ function CardItem({ lead, stages, draggable, onMove }: { lead: LeadCard; stages:
   )
 }
 
-const Stat = ({ label, value, hint }: { label: string; value: string | number; hint?: string }) => (
-  <Card>
-    <p className="text-sm text-muted">{label}</p>
-    <p className="mt-1 text-2xl font-semibold">{value}</p>
-    {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
-  </Card>
-)
 
 function Reports() {
   const [range, setRange] = useState({ from: '', to: '' })

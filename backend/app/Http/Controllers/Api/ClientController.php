@@ -33,12 +33,14 @@ class ClientController extends Controller
                 $query->where(fn ($q) => $q->where('trade_name', 'like', $like)
                     ->orWhere('legal_name', 'like', $like)->orWhere('document', 'like', $document));
             })
+            ->with(['services' => fn ($q) => $q->where('status', 'active')->with('service')])
             ->orderBy('trade_name')
-            ->paginate(20)
+            ->paginate(24)
             ->through(fn (Client $c) => $c->only('id', 'trade_name', 'segment', 'status') + [
                 'start_date' => $c->start_date?->toDateString(),
                 'renewal_date' => $c->renewal_date?->toDateString(),
-            ]);
+                'services' => $c->services->map(fn ($s) => $s->service?->name)->filter()->unique()->values(),
+            ] + (Gate::allows('clients.financial') ? ['monthly' => number_format((float) $c->services->where('billing', 'monthly')->sum('amount'), 2, '.', '')] : []));
     }
 
     /** Membros que podem ser responsáveis (quem edita clientes não precisa da permissão de usuários). */

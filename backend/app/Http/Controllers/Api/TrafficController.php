@@ -13,6 +13,7 @@ use App\Services\AdImporter;
 use App\Services\Audit;
 use App\Services\Meta\AdSync;
 use App\Services\Meta\MetaException;
+use App\Services\TrafficInsights;
 use App\Services\TrafficReport;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
@@ -87,31 +88,41 @@ class TrafficController extends Controller
         $rows = $report->rows($ids, $from, $to);
         // Período anterior com a mesma quantidade de dias.
         $previous = $report->rows($ids, $from->subDays($days), $from->subDay());
-        $byDay = $rows->groupBy(fn ($r) => substr((string) $r->date, 0, 10));
-
+        // Até 3 meses, um ponto por dia; acima disso, por mês.
+        $monthly = $days > 93;
+        $bucket = fn (string $date) => substr($date, 0, $monthly ? 7 : 10);
+        $grouped = $rows->groupBy(fn ($r) => $bucket((string) $r->date));
         $series = [];
-        for ($day = $from; $days <= 93 && $day <= $to; $day = $day->addDay()) {
-            $metrics = $report->metrics($byDay[$day->toDateString()] ?? collect());
-            $series[] = ['date' => $day->toDateString(), 'spend' => $metrics['spend'], 'leads' => $metrics['leads']];
+        for ($day = $monthly ? $from->startOfMonth() : $from; $day <= $to; $day = $monthly ? $day->addMonth() : $day->addDay()) {
+            $key = $bucket($day->toDateString());
+            $metrics = $report->metrics($grouped[$key] ?? collect());
+            $series[] = ['date' => $key, 'spend' => $metrics['spend'], 'leads' => $metrics['leads'], 'cpl' => $metrics['cpl']];
         }
+
+        $campaigns = $rows->groupBy('campaign_id')->map(function ($group) use ($report, $accounts) {
+            $account = $accounts[$group->first()->account_id];
+            $metrics = $report->metrics($group);
+            $target = $account->target_cpl === null ? null : (float) $account->target_cpl;
+
+            return $metrics + [
+                'id' => (int) $group->first()->campaign_id, 'name' => $group->first()->campaign, 'account' => $account->name, 'platform' => $account->platform,
+                'target' => $target,
+                // Acima da meta, ou gastou mais que uma meta inteira sem nenhum lead.
+                'above_target' => $target !== null && ($metrics['cpl'] !== null ? $metrics['cpl'] > $target : $metrics['spend'] > $target),
+            ];
+        })->sortByDesc('spend')->values();
+        $totals = $report->metrics($rows);
+        $before = $report->metrics($previous);
 
         return [
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
-            'totals' => $report->metrics($rows),
-            'previous' => $report->metrics($previous),
+            'totals' => $totals,
+            'previous' => $before,
             'series' => $series,
+            'granularity' => $monthly ? 'month' : 'day',
             'last_date' => $rows->max(fn ($r) => substr((string) $r->date, 0, 10)),
-            'campaigns' => $rows->groupBy('campaign_id')->map(function ($group) use ($report, $accounts) {
-                $account = $accounts[$group->first()->account_id];
-                $metrics = $report->metrics($group);
-                $target = $account->target_cpl === null ? null : (float) $account->target_cpl;
-
-                return $metrics + [
-                    'id' => (int) $group->first()->campaign_id, 'name' => $group->first()->campaign, 'account' => $account->name, 'platform' => $account->platform,
-                    // Acima da meta, ou gastou mais que uma meta inteira sem nenhum lead.
-                    'above_target' => $target !== null && ($metrics['cpl'] !== null ? $metrics['cpl'] > $target : $metrics['spend'] > $target),
-                ];
-            })->sortByDesc('spend')->values(),
+            'campaigns' => $campaigns,
+            'insights' => app(TrafficInsights::class)->build($totals, $before, $campaigns->all()),
         ];
     }
 

@@ -19,6 +19,7 @@ class TrafficReport
             'spend' => round($spend, 2), 'impressions' => (int) $impressions, 'clicks' => (int) $clicks,
             'leads' => round($leads, 2), 'sales' => round($sales, 2), 'revenue' => round($revenue, 2),
             'ctr' => $ratio($clicks, $impressions, 100), 'cpc' => $ratio($spend, $clicks), 'cpm' => $ratio($spend, $impressions, 1000),
+            'conversion' => $ratio($leads, $clicks, 100),
             'cpl' => $ratio($spend, $leads), 'cpa' => $ratio($spend, $sales), // Sem valor de vendas informado não há ROAS: zero sugeriria prejuízo.
             'roas' => $revenue > 0 ? $ratio($revenue, $spend) : null,
         ];

@@ -8,16 +8,16 @@ Protótipo visual aprovado: link no briefing original do projeto (não publicado
 Processo: uma versão por vez; só avançar após aprovação do responsável.
 
 ## Estado
-0.2.0 a 0.8.0 aprovadas. Produção na Hostinger (app.phgrowth.com.br) atualizada para a 0.8.0 com `atualizar.sh`.
+0.2.0 a 0.10.6 em produção na Hostinger (app.phgrowth.com.br), atualizada com `atualizar.sh`; 0.2 a 0.9 aprovadas, integração com a Meta validada em uso real.
 Pendências em produção: SMTP não configurado; upload de 10 MB não confirmado; sem rotina de cópia dos backups para fora.
-Versão 0.9.0 (relatórios e IA) implementada, **aguardando homologação**. Não iniciar a 1.0 sem aprovação.
+Versão 0.11.0 (visual novo e análise de tráfego) implementada, **aguardando homologação**. Não iniciar a próxima sem aprovação. A análise de tráfego são regras em `app/Services/TrafficInsights.php`.
 IA ainda não testada com chave real; adaptadores OpenAI e Gemini testados apenas com respostas simuladas.
-Sincronização por API (Meta Ads, Google Ads) e publicação (Meta) pendentes: exigem app no Meta for Developers, verificação da empresa e developer token do Google Ads.
+Google Ads por API ainda não existe (Meta Ads e publicação já funcionam).
 
 Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.10.md e SECURITY.md.
 
 ## Próximos passos
-1. Atualizar a instalação para a 0.9 com `atualizar.sh` e homologar (relatório real; IA se houver chave).
+1. Atualizar a instalação para a 0.11 com `atualizar.sh` e homologar o visual e a análise de tráfego.
 2. Após aprovação, V1.0: portal do cliente, automações, revisão de segurança, desempenho e documentação final.
 
 ## Para continuar o desenvolvimento
@@ -28,6 +28,6 @@ Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/
 
 ## Integração com a Meta (0.10.0)
 
-Conexão, anúncios e publicação de imagem confirmados em produção. Carrossel, Reels e exclusão ainda não testados na Meta real.
+Conexão, anúncios e publicação de imagem confirmados em produção. Exclusão das redes também confirmada. Carrossel e Reels ainda não testados na Meta real.
 Endpoints e campos conferidos no SDK oficial `facebook/php-business-sdk` 27.0.1.
 Próximos: Google Ads e depois V1.0 (só com aprovação).
