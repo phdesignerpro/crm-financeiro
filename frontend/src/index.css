@@ -43,9 +43,11 @@ body {
 }
 
 /* Barras de rolagem discretas, nas cores do tema. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
 }
 
 :focus-visible {
