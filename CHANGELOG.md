@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.5
+
+- "Publicar em" não aparece mais num conteúdo já publicado nas redes escolhidas.
+
 ## 0.10.4 — Apagar post das redes
 
 - Botão "Apagar das redes" para o que o próprio sistema publicou (Instagram exige a permissão `instagram_manage_contents`).

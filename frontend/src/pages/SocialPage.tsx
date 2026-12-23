@@ -292,7 +292,7 @@ function PostModal({ id, onClose }: { id: number; onClose: () => void }) {
                 ))}
                 {post.auto_problem && <p className="text-muted">{post.auto_problem}</p>}
                 <div className="flex flex-wrap gap-2">
-                  {!post.auto_problem && (!post.auto_publish || post.publications.some((p) => p.status === 'failed')) && (
+                  {!post.auto_problem && post.platforms.some((n) => (n === 'instagram' || n === 'facebook') && !post.publications.some((p) => p.platform === n && p.status === 'done')) && (!post.auto_publish || post.publications.some((p) => p.status === 'failed')) && (
                     <Button onClick={() => void run(() => api(`/social/posts/${id}/schedule`, 'POST'))}>{post.publications.some((p) => p.status === 'failed') ? 'Tentar de novo' : `Publicar em ${when(post.scheduled_at)}`}</Button>
                   )}
                   {post.auto_publish && <Button variant="secondary" onClick={() => void run(() => api(`/social/posts/${id}/schedule`, 'DELETE'))}>Cancelar publicação automática</Button>}
