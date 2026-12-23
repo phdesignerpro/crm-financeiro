@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\AiController;
 use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\ClientAccountController;
@@ -22,6 +23,8 @@ use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ProjectTemplateController;
 use App\Http\Controllers\Api\ProposalController;
+use App\Http\Controllers\Api\PublicReportController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\SiteController;
@@ -46,6 +49,11 @@ Route::prefix('api')->group(function () {
     });
     Route::get('approval/{link}/assets/{asset}', [ApprovalController::class, 'asset'])
         ->whereNumber(['link', 'asset'])->middleware(['signed:relative', 'throttle:300,1,approval-files'])->name('approval.asset');
+
+    // Relatório do cliente: sem login, pelo código do link.
+    Route::post('report-link/lookup', [PublicReportController::class, 'show'])->middleware('throttle:60,1,report-link');
+    Route::get('report-link/{link}/pdf', [PublicReportController::class, 'pdf'])
+        ->whereNumber('link')->middleware(['signed:relative', 'throttle:20,1,report-pdf'])->name('report-link.pdf');
 
     Route::middleware('throttle:20,1,invites')->group(function () {
         Route::post('invitations/lookup', [InvitationController::class, 'lookup']);
@@ -160,6 +168,25 @@ Route::prefix('api')->group(function () {
             Route::post('renewals/{renewal}/renew', 'renew');
             Route::delete('renewals/{renewal}', 'destroyRenewal');
             Route::delete('logs/{log}', 'destroyLog');
+        });
+
+        Route::prefix('reports')->controller(ReportController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::get('{report}', 'show')->whereNumber('report');
+            Route::patch('{report}', 'update')->whereNumber('report');
+            Route::delete('{report}', 'destroy')->whereNumber('report');
+            Route::post('{report}/refresh', 'refresh')->whereNumber('report');
+            Route::post('{report}/analyze', 'analyze')->whereNumber('report')->middleware('throttle:5,1,ai');
+            Route::get('{report}/pdf', 'pdf')->whereNumber('report');
+            Route::post('{report}/links', 'createLink')->whereNumber('report');
+            Route::delete('links/{link}', 'revokeLink');
+        });
+        Route::prefix('ai')->controller(AiController::class)->group(function () {
+            Route::get('settings', 'show');
+            Route::put('settings', 'update');
+            Route::delete('settings', 'destroy');
+            Route::post('models', 'models')->middleware('throttle:10,1,ai-models');
         });
 
         Route::prefix('crm')->group(function () {

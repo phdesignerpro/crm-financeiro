@@ -16,16 +16,13 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
   { to: '/trafego', label: 'Tráfego pago', icon: Megaphone, permission: 'traffic.view' },
   { to: '/sites', label: 'Sites', icon: Globe, permission: 'sites.view' },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet, permission: 'finance.view' },
+  { to: '/relatorios', label: 'Relatórios', icon: BarChart3, permission: 'reports.view' },
+  { to: '/inteligencia', label: 'Intelligence', icon: Sparkles, permission: 'ai.manage' },
   { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
   { to: '/funcoes', label: 'Funções e permissões', icon: KeyRound, permission: 'roles.view' },
   { to: '/organizacao', label: 'Organização', icon: Building2, permission: 'organization.view' },
   { to: '/auditoria', label: 'Auditoria', icon: History, permission: 'audit.view' },
-]
-
-const upcoming: [string, LucideIcon, string][] = [
-  ['Intelligence', Sparkles, '0.9'],
-  ['Relatórios', BarChart3, '0.9'],
 ]
 
 export default function AppLayout() {
@@ -73,12 +70,6 @@ export default function AppLayout() {
             <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${item} ${isActive ? 'bg-brand text-white' : 'hover:bg-white/5'}`}>
               <Icon size={18} />{label}
             </NavLink>
-          ))}
-          <p className="px-3 pb-1 pt-5 text-xs font-medium text-zinc-500">Próximas versões</p>
-          {upcoming.map(([label, Icon, version]) => (
-            <span key={label} aria-disabled="true" className={`${item} py-1.5 text-zinc-500`}>
-              <Icon size={16} />{label}<span className="ml-auto text-xs">V{version}</span>
-            </span>
           ))}
         </nav>
       </aside>

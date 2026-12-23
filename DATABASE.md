@@ -64,3 +64,8 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 ## Sites (V0.8)
 
 - `sites` (cadastro e último resultado do monitoramento), `site_renewals`, `site_logs`.
+
+## Relatórios e IA (V0.9)
+
+- `reports` (fotografia dos números em JSON), `report_links` (só o hash do código).
+- `ai_settings` (chave cifrada com `APP_KEY`), `ai_analyses` (resultado, tokens, custo e erros).

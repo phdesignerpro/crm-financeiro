@@ -103,3 +103,9 @@ Teste uma restauração antes de confiar no backup. Os backups do próprio hPane
 
 Usa o mesmo cron de `schedule:run` e a extensão `curl`; precisa de saída HTTP/HTTPS liberada no servidor.
 Consulta até 15 sites a cada 5 minutos, cada um a cada 30 minutos, o que atende cerca de 90 sites.
+
+## Inteligência artificial
+
+Precisa de saída HTTPS para o provedor escolhido (`api.anthropic.com`, `api.openai.com` ou
+`generativelanguage.googleapis.com`). A análise é uma requisição de até 150 segundos.
+Trocar o `APP_KEY` invalida a chave salva: cadastre-a novamente.

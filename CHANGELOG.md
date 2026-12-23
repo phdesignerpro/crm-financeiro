@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.8.0 — Sites e landing pages (aguardando homologação)
+## 0.9.0 — Relatórios e PH Growth Intelligence (aguardando homologação)
+
+- Relatório por cliente (tráfego, social media, entregas, manutenção) com versão do cliente e interna, em PDF.
+- Link protegido para o cliente, com validade e cancelamento.
+- Análise por IA (Anthropic, OpenAI ou Google), com evidências, limite mensal e registro de uso e custo.
+- Chave de API cifrada no servidor; a IA não altera campanhas e o texto ao cliente é sempre revisado por uma pessoa.
+- Permissões novas: `reports.view`, `reports.manage`, `ai.use`, `ai.manage`.
+
+Atualização a partir da 0.8.0: uma migration nova e uma dependência PHP (`anthropic-ai/sdk`), já incluída no pacote.
+
+## 0.8.0 — Sites e landing pages
 
 - Cadastro de sites por cliente, com plataforma, hospedagem, responsável e local do acesso (sem senhas).
 - Vencimentos de domínio, hospedagem e serviços, com avisos a 30 dias, 7 dias e no dia.

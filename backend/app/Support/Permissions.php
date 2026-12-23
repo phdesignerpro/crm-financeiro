@@ -32,6 +32,10 @@ final class Permissions
         'traffic.manage' => ['Tráfego pago', 'Cadastrar contas, importar resultados e anotar otimizações'],
         'sites.view' => ['Sites', 'Ver sites, vencimentos e monitoramento'],
         'sites.manage' => ['Sites', 'Cadastrar sites, vencimentos e manutenções'],
+        'reports.view' => ['Relatórios', 'Ver e baixar relatórios'],
+        'reports.manage' => ['Relatórios', 'Gerar, editar e compartilhar relatórios'],
+        'ai.use' => ['Inteligência', 'Pedir análises à IA'],
+        'ai.manage' => ['Inteligência', 'Configurar provedor, chave e limites da IA'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 
@@ -50,8 +54,9 @@ final class Permissions
                 'projects.view', 'projects.work', 'projects.manage', 'social.view', 'social.manage',
                 'traffic.view', 'traffic.manage',
                 'sites.view', 'sites.manage',
+                'reports.view', 'reports.manage', 'ai.use',
             ]],
-            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work', 'social.view', 'social.manage', 'traffic.view', 'traffic.manage', 'sites.view', 'sites.manage']],
+            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work', 'social.view', 'social.manage', 'traffic.view', 'traffic.manage', 'sites.view', 'sites.manage', 'reports.view']],
         ];
     }
 

@@ -110,3 +110,14 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | GET | `/api/sites/options`, `/api/sites`, `/api/sites/{id}` | `sites.view` |
 | POST, PATCH, DELETE | `/api/sites…`, `renewals/{id}`, `renewals/{id}/renew`, `logs/{id}` | `sites.manage` |
 | POST | `/api/sites/{id}/check` (10 por minuto) | `sites.manage` |
+
+## Relatórios e IA (V0.9)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/reports`, `/api/reports/{id}`, `{id}/pdf?internal=1` | `reports.view` |
+| POST, PATCH, DELETE | `/api/reports…`, `{id}/refresh`, `{id}/links`, `links/{id}` | `reports.manage` |
+| POST | `/api/reports/{id}/analyze` (5 por minuto) | `ai.use` |
+| GET, PUT, DELETE, POST | `/api/ai/settings`, `/api/ai/models` | `ai.manage` |
+| POST | `/api/report-link/lookup` | público, pelo código do link |
+| GET | `/api/report-link/{link}/pdf` | URL assinada, válida por 1 hora |

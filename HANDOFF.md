@@ -8,16 +8,17 @@ Protótipo visual aprovado: link no briefing original do projeto (não publicado
 Processo: uma versão por vez; só avançar após aprovação do responsável.
 
 ## Estado
-0.2.0 a 0.7.0 aprovadas. Produção na Hostinger (app.phgrowth.com.br) atualizada para a 0.7.0 com `atualizar.sh`.
+0.2.0 a 0.8.0 aprovadas. Produção na Hostinger (app.phgrowth.com.br) atualizada para a 0.8.0 com `atualizar.sh`.
 Pendências em produção: SMTP não configurado; upload de 10 MB não confirmado; sem rotina de cópia dos backups para fora.
-Versão 0.8.0 (sites, vencimentos e monitoramento) implementada, **aguardando homologação**. Não iniciar a 0.9 sem aprovação.
+Versão 0.9.0 (relatórios e IA) implementada, **aguardando homologação**. Não iniciar a 1.0 sem aprovação.
+IA ainda não testada com chave real; adaptadores OpenAI e Gemini testados apenas com respostas simuladas.
 Sincronização por API (Meta Ads, Google Ads) e publicação (Meta) pendentes: exigem app no Meta for Developers, verificação da empresa e developer token do Google Ads.
 
-Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.8.md e SECURITY.md.
+Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.9.md e SECURITY.md.
 
 ## Próximos passos
-1. Atualizar a instalação para a 0.8 com `atualizar.sh` e homologar (inclusive o monitoramento real).
-2. Após aprovação, V0.9: inteligência artificial e relatórios. Exige chave de API de um provedor.
+1. Atualizar a instalação para a 0.9 com `atualizar.sh` e homologar (relatório real; IA se houver chave).
+2. Após aprovação, V1.0: portal do cliente, automações, revisão de segurança, desempenho e documentação final.
 
 ## Para continuar o desenvolvimento
 - Novo módulo: seguir a lista em "Isolamento entre organizações" (ARCHITECTURE.md).

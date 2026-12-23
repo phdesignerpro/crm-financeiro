@@ -72,3 +72,12 @@ e não deve ser declarado "totalmente seguro".
   com o IP resolvido fixado na conexão e sem seguir redirecionamentos (contra SSRF).
 - O corpo da resposta é descartado. Endereços com usuário e senha são recusados.
 - O sistema não guarda senhas de hospedagem ou painéis, apenas onde o acesso está.
+
+## Relatórios e inteligência artificial (V0.9)
+
+- A chave de API é cifrada com `APP_KEY`, nunca volta pela API e não é registrada em log ou auditoria.
+- Enviados ao provedor: indicadores, nomes de campanhas e contas, títulos publicados e anotações de otimização.
+  Não são enviados nome do cliente (salvo se constar nesses textos), contatos nem valores financeiros da agência.
+- Textos dos dados são tratados como dados, não como instruções; a resposta não executa nenhuma ação.
+- A análise só aparece para a equipe. O cliente lê apenas o texto salvo por uma pessoa.
+- O link do cliente não inclui a parte interna do relatório.
