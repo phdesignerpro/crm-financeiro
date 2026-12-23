@@ -5,7 +5,7 @@
 - O menu lateral não mostra mais a barra de rolagem (continua rolando) e ficou mais compacto.
 - As colunas do funil se ajustam à largura da tela; as barras de rolagem que restam são finas.
 
-## 0.11.0 — Visual novo e análise de tráfego (aguardando homologação)
+## 0.11.0 — Visual novo e análise de tráfego
 
 - Menu lateral agrupado, com a agência, o usuário e o tema; barra superior com o nome da tela, busca rápida (Ctrl K) e data.
 - Visão geral com indicadores, receita x despesa de 6 meses, próximas tarefas, projetos em andamento e operação por área. Os blocos anteriores continuam abaixo.
@@ -40,7 +40,7 @@
 - "Buscar na Meta" permite escolher o período (até um ano por vez, últimos 37 meses).
 - Resultados aceitam períodos de até 3 anos e não somem com os campos de data quando há erro.
 
-## 0.10.0 — Integração com a Meta (aguardando homologação)
+## 0.10.0 — Integração com a Meta
 
 - Tela de Integrações: token da Meta cifrado, Página/Instagram e conta de anúncios por cliente.
 - Publicação automática no Instagram e Facebook de conteúdo aprovado, no horário agendado.
@@ -49,7 +49,7 @@
 
 Atualização a partir da 0.9.0: uma migration nova.
 
-## 0.9.0 — Relatórios e PH Growth Intelligence (aguardando homologação)
+## 0.9.0 — Relatórios e PH Growth Intelligence
 
 - Relatório por cliente (tráfego, social media, entregas, manutenção) com versão do cliente e interna, em PDF.
 - Link protegido para o cliente, com validade e cancelamento.

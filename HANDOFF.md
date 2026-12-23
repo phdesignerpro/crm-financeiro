@@ -10,14 +10,14 @@ Processo: uma versão por vez; só avançar após aprovação do responsável.
 ## Estado
 0.2.0 a 0.10.6 em produção na Hostinger (app.phgrowth.com.br), atualizada com `atualizar.sh`; 0.2 a 0.9 aprovadas, integração com a Meta validada em uso real.
 Pendências em produção: SMTP não configurado; upload de 10 MB não confirmado; sem rotina de cópia dos backups para fora.
-Versão 0.11.0 (visual novo e análise de tráfego) implementada, **aguardando homologação**. Não iniciar a próxima sem aprovação. A análise de tráfego são regras em `app/Services/TrafficInsights.php`.
+Versão 0.11.1 (visual novo e análise de tráfego) **aprovada**. Não iniciar a próxima sem aprovação. A análise de tráfego são regras em `app/Services/TrafficInsights.php`.
 IA ainda não testada com chave real; adaptadores OpenAI e Gemini testados apenas com respostas simuladas.
 Google Ads por API ainda não existe (Meta Ads e publicação já funcionam).
 
 Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.10.md e SECURITY.md.
 
 ## Próximos passos
-1. Atualizar a instalação para a 0.11 com `atualizar.sh` e homologar o visual e a análise de tráfego.
+1. Definir com o responsável a próxima etapa: 1.0 (lançamento) ou Google Ads.
 2. Após aprovação, V1.0: portal do cliente, automações, revisão de segurança, desempenho e documentação final.
 
 ## Para continuar o desenvolvimento
