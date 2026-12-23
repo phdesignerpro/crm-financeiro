@@ -96,7 +96,7 @@ class TrafficController extends Controller
         for ($day = $monthly ? $from->startOfMonth() : $from; $day <= $to; $day = $monthly ? $day->addMonth() : $day->addDay()) {
             $key = $bucket($day->toDateString());
             $metrics = $report->metrics($grouped[$key] ?? collect());
-            $series[] = ['date' => $key, 'spend' => $metrics['spend'], 'leads' => $metrics['leads'], 'cpl' => $metrics['cpl']];
+            $series[] = ['date' => $key] + array_intersect_key($metrics, array_flip(['spend', 'impressions', 'clicks', 'leads', 'cpl']));
         }
 
         $campaigns = $rows->groupBy('campaign_id')->map(function ($group) use ($report, $accounts) {

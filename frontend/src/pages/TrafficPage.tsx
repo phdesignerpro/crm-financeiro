@@ -1,11 +1,11 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
+import { CircleDollarSign, Eye, MousePointerClick, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
-import Bars from '../components/charts'
 import Tabs from '../components/Tabs'
+import { Change, Funnel, Kpi, Performance, Share, type Point } from '../components/TrafficDashboard'
 import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Select, TextArea, useSubmit } from '../components/ui'
 import { ApiError, api } from '../lib/api'
-import { date, money, monthLabel, parseAmount } from '../lib/format'
+import { date, money, parseAmount } from '../lib/format'
 import { useSession } from '../lib/session'
 
 const PLATFORMS = { meta: 'Meta Ads', google: 'Google Ads' } as const
@@ -18,7 +18,7 @@ interface Metrics {
 }
 interface Report {
   period: { from: string; to: string }; totals: Metrics; previous: Metrics; last_date: string | null
-  series: { date: string; spend: number; leads: number; cpl: number | null }[]
+  series: Point[]
   granularity: 'day' | 'month'
   insights: { tone: 'good' | 'warn' | 'info'; title: string; detail: string; action: string }[]
   campaigns: (Metrics & { id: number; name: string; account: string; platform: keyof typeof PLATFORMS; above_target: boolean })[]
@@ -85,24 +85,23 @@ export default function TrafficPage() {
   )
 }
 
-/** `lower` indica que cair é bom (custos). */
-function Stat({ label, value, now, before, lower }: { label: string; value: string; now: number | null; before: number | null; lower?: boolean }) {
-  const change = now !== null && before ? ((now - before) / before) * 100 : null
-  const good = change !== null && (lower ? change < 0 : change > 0)
-  return (
-    <Card>
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      <p className={`mt-1 text-xs ${change === null || lower === undefined ? 'text-muted' : good ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-        {change === null ? 'Sem base de comparação' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% vs. período anterior`}
-      </p>
-    </Card>
-  )
-}
-
 type Range = { from: string; to: string }
 
+/** Atalhos de período, no fuso da agência. */
+function presets(timeZone: string): [string, Range][] {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
+  const [year, month, day] = today.split('-').map(Number)
+  const at = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10)
+  return [
+    ['7 dias', { from: at(year, month, day - 6), to: today }],
+    ['30 dias', { from: at(year, month, day - 29), to: today }],
+    ['Este mês', { from: at(year, month, 1), to: today }],
+    ['Mês passado', { from: at(year, month - 1, 1), to: at(year, month, 0) }],
+  ]
+}
+
 function Results({ client, account, draft, setDraft }: { client: string; account: string; draft: Range; setDraft: (range: Range) => void }) {
+  const { organization } = useSession()
   // Enquanto o ano é digitado o campo passa por datas como 0002: só consulta datas completas.
   const ready = (d: string) => (d >= '2000-01-01' ? d : '')
   const range = { from: ready(draft.from), to: ready(draft.to) }
@@ -116,8 +115,6 @@ function Results({ client, account, draft, setDraft }: { client: string; account
     </div>
   )
   const { totals: t, previous: p, ...data } = query.data
-  const short = (d: string) => (data.granularity === 'month' ? monthLabel(d) : date(d).slice(0, 5))
-  const per = data.granularity === 'month' ? 'por mês' : 'por dia'
   const percent = (v: number | null) => (v === null ? '—' : `${number(v)}%`)
 
   return (
@@ -125,24 +122,50 @@ function Results({ client, account, draft, setDraft }: { client: string; account
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Field label="De" type="date" value={draft.from || data.period.from} onChange={(e) => setDraft({ to: draft.to || data.period.to, from: e.target.value })} />
         <Field label="Até" type="date" value={draft.to || data.period.to} onChange={(e) => setDraft({ from: draft.from || data.period.from, to: e.target.value })} />
+        <div role="group" aria-label="Períodos rápidos" className="flex flex-wrap rounded-lg border border-line bg-surface p-0.5">
+          {presets(organization.timezone).map(([label, r]) => (
+            <button key={label} type="button" aria-pressed={data.period.from === r.from && data.period.to === r.to} onClick={() => setDraft(r)}
+              className={`rounded-md px-3 py-1.5 text-sm ${data.period.from === r.from && data.period.to === r.to ? 'bg-brand text-white' : 'text-muted'}`}>{label}</button>
+          ))}
+        </div>
         <p className="pb-2 text-sm text-muted">{data.last_date ? `Dados até ${date(data.last_date)}` : 'Sem dados no período'}</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Investimento" value={money(t.spend)} now={t.spend} before={p.spend} />
-        <Stat label="Leads" value={number(t.leads)} now={t.leads} before={p.leads} lower={false} />
-        <Stat label="Custo por lead" value={cash(t.cpl)} now={t.cpl} before={p.cpl} lower />
-        <Stat label="Cliques" value={number(t.clicks)} now={t.clicks} before={p.clicks} lower={false} />
-        <Stat label="CTR" value={t.ctr === null ? '—' : `${number(t.ctr)}%`} now={t.ctr} before={p.ctr} lower={false} />
-        <Stat label="CPC" value={cash(t.cpc)} now={t.cpc} before={p.cpc} lower />
-        <Stat label="Vendas" value={number(t.sales)} now={t.sales} before={p.sales} lower={false} />
-        <Stat label="ROAS" value={t.roas === null ? '—' : `${number(t.roas)}x`} now={t.roas} before={p.roas} lower={false} />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Cliques" value={number(t.clicks)} icon={MousePointerClick} color="var(--c1)" trend={data.series.map((s) => s.clicks)}><Change now={t.clicks} before={p.clicks} lower={false} /></Kpi>
+        <Kpi label="Impressões" value={number(t.impressions)} icon={Eye} color="var(--c5)" trend={data.series.map((s) => s.impressions)}><Change now={t.impressions} before={p.impressions} lower={false} /></Kpi>
+        <Kpi label="Leads" value={number(t.leads)} icon={UserPlus} color="var(--c3)" trend={data.series.map((s) => s.leads)}><Change now={t.leads} before={p.leads} lower={false} /></Kpi>
+        <Kpi label="Investimento" value={money(t.spend)} icon={CircleDollarSign} color="var(--c2)" trend={data.series.map((s) => s.spend)}><Change now={t.spend} before={p.spend} /></Kpi>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Stat label="Impressões" value={number(t.impressions)} now={t.impressions} before={p.impressions} lower={false} />
-        <Stat label="CPM (mil exibições)" value={cash(t.cpm)} now={t.cpm} before={p.cpm} lower />
-        <Stat label="Conversão de clique em lead" value={percent(t.conversion)} now={t.conversion} before={p.conversion} lower={false} />
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {([
+          ['Custo por lead', cash(t.cpl), t.cpl, p.cpl, true],
+          ['CTR (taxa de clique)', percent(t.ctr), t.ctr, p.ctr, false],
+          ['CPC (custo por clique)', cash(t.cpc), t.cpc, p.cpc, true],
+          ['Conversão de clique em lead', percent(t.conversion), t.conversion, p.conversion, false],
+          ['CPM (mil exibições)', cash(t.cpm), t.cpm, p.cpm, true],
+          ['Vendas', number(t.sales), t.sales, p.sales, false],
+          ['Faturamento', money(t.revenue), t.revenue, p.revenue, false],
+          ['ROAS', t.roas === null ? '—' : `${number(t.roas)}x`, t.roas, p.roas, false],
+        ] as const).map(([label, value, now, before, lower]) => (
+          <div key={label} className="rounded-xl border border-line bg-surface px-4 py-3 shadow-sm">
+            <p className="text-xs text-muted">{label}</p>
+            <p className="text-lg font-bold tabular-nums">{value}</p>
+            <Change now={now} before={before} lower={lower} />
+          </div>
+        ))}
       </div>
+
+      {t.spend > 0 && (
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-4">
+          <div className="min-w-0 lg:col-span-2"><Performance series={data.series} granularity={data.granularity} /></div>
+          <Funnel steps={[{ label: 'Impressões', value: t.impressions }, { label: 'Cliques', value: t.clicks }, { label: 'Leads', value: t.leads }, ...(t.sales > 0 ? [{ label: 'Vendas', value: t.sales }] : [])]} />
+          {new Set(data.campaigns.map((c) => c.platform)).size > 1
+            ? <Share title="Canais" items={Object.entries(PLATFORMS).map(([key, label]) => ({ label, value: data.campaigns.filter((c) => c.platform === key).reduce((sum, c) => sum + c.spend, 0) }))} />
+            : <Share title="Onde foi a verba" items={data.campaigns.map((c) => ({ label: c.name, value: c.spend }))} />}
+        </div>
+      )}
 
       {data.insights.length > 0 && (
         <Card title="Análise do período" description="Calculada pelo sistema a partir destes números, sem IA. As referências são gerais e servem para chamar atenção." className="mt-4">
@@ -159,32 +182,17 @@ function Results({ client, account, draft, setDraft }: { client: string; account
         </Card>
       )}
 
-      {t.spend > 0 && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <Card title={`Investimento ${per}`}><Bars name="Investimento" format={money} data={data.series.map((s) => ({ label: short(s.date), value: s.spend }))} /></Card>
-          <Card title={`Leads ${per}`}><Bars name="Leads" format={number} data={data.series.map((s) => ({ label: short(s.date), value: s.leads }))} /></Card>
-          {data.series.some((s) => s.cpl !== null) && (
-            <Card title={`Custo por lead ${per}`} description="Só aparecem os períodos com lead.">
-              <Bars name="CPL" format={money} data={data.series.filter((s) => s.cpl !== null).map((s) => ({ label: short(s.date), value: s.cpl! }))} />
-            </Card>
-          )}
-          {data.campaigns.length > 1 && (
-            <Card title="Investimento por campanha" description="As 8 maiores">
-              <Bars horizontal name="Investimento" format={money} data={data.campaigns.slice(0, 8).map((c) => ({ label: c.name.length > 22 ? `${c.name.slice(0, 21)}…` : c.name, value: c.spend }))} />
-            </Card>
-          )}
-        </div>
-      )}
-
-      <Card title="Campanhas" className="mt-4">
+      <Card title="Resumo das campanhas" className="mt-4">
         {data.campaigns.length === 0 ? <Empty>Sem resultados no período.</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-muted">{['Campanha', 'Investimento', 'Cliques', 'CTR', 'CPC', 'Leads', 'CPL', 'Vendas', 'CPA', 'ROAS'].map((h) => <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
+              <thead><tr className="text-left text-muted">{['Campanha', 'Canal', 'Situação', 'Investimento', 'Cliques', 'CTR', 'CPC', 'Leads', 'CPL', 'Vendas', 'CPA', 'ROAS'].map((h) => <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
               <tbody>
                 {data.campaigns.map((c) => (
                   <tr key={c.id} className="border-t border-line tabular-nums">
-                    <td className="py-2 pr-4"><span className="font-medium">{c.name}</span> {c.above_target && <Badge tone="warn">CPL acima da meta</Badge>}<span className="block text-xs text-muted">{PLATFORMS[c.platform]} · {c.account}</span></td>
+                    <td className="py-2 pr-4"><span className="font-medium">{c.name}</span><span className="block text-xs text-muted">{c.account}</span></td>
+                    <td className="whitespace-nowrap py-2 pr-4">{PLATFORMS[c.platform]}</td>
+                    <td className="py-2 pr-4">{c.above_target ? <Badge tone="warn">Acima da meta</Badge> : c.leads > 0 ? <Badge tone="good">Gerando leads</Badge> : <Badge>Sem leads</Badge>}</td>
                     {[money(c.spend), number(c.clicks), c.ctr === null ? '—' : `${number(c.ctr)}%`, cash(c.cpc), number(c.leads), cash(c.cpl), number(c.sales), cash(c.cpa), c.roas === null ? '—' : `${number(c.roas)}x`].map((v, i) => <td key={i} className="whitespace-nowrap py-2 pr-4">{v}</td>)}
                   </tr>
                 ))}

@@ -11,6 +11,12 @@
   --ink: #161a2b;
   --muted: #666b80;
   --graphite: #171923;
+  /* Séries de gráficos: ordem fixa, validada para daltonismo. */
+  --c1: #257de0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --c5: #ee7fac;
   color-scheme: light;
 }
 
@@ -21,6 +27,11 @@
   --ink: #f2f2f5;
   --muted: #a2a2b0;
   --graphite: #0b0b0f;
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --c5: #e24d8b;
   color-scheme: dark;
 }
 

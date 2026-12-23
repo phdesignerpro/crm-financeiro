@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 — Painel de campanhas (aguardando homologação)
+
+- Resultados do Tráfego pago em formato de painel: indicadores com tendência, gráfico de desempenho (diário, semanal ou mensal), funil, divisão da verba e resumo das campanhas com situação.
+- Atalhos de período (7 dias, 30 dias, este mês, mês passado).
+- Sem migração de banco.
+
 ## 0.11.1
 
 - O menu lateral não mostra mais a barra de rolagem (continua rolando) e ficou mais compacto.
