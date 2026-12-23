@@ -13,6 +13,7 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
   { to: '/crm', label: 'CRM comercial', icon: Target, permission: 'crm.view' },
   { to: '/projetos', label: 'Projetos', icon: FolderKanban, permission: 'projects.view' },
   { to: '/social', label: 'Social media', icon: CalendarDays, permission: 'social.view' },
+  { to: '/trafego', label: 'Tráfego pago', icon: Megaphone, permission: 'traffic.view' },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet, permission: 'finance.view' },
   { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
@@ -22,7 +23,6 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
 ]
 
 const upcoming: [string, LucideIcon, string][] = [
-  ['Tráfego pago', Megaphone, '0.7'],
   ['Sites', Globe, '0.8'],
   ['Intelligence', Sparkles, '0.9'],
   ['Relatórios', BarChart3, '0.9'],

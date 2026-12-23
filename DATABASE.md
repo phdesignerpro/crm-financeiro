@@ -55,3 +55,8 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 
 - `social_posts` (exclusão lógica; datas em UTC), `social_assets`, `social_post_assets`, `social_events`.
 - `social_approval_links`: guarda só o SHA-256 do código, com validade e cancelamento.
+
+## Tráfego pago (V0.7)
+
+- `ad_accounts`, `ad_campaigns`, `ad_metrics` (uma linha por campanha e dia, única), `ad_notes`.
+- Indicadores (CTR, CPL, ROAS etc.) não são gravados: são calculados na consulta.

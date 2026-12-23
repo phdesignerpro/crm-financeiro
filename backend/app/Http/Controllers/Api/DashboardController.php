@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdAccount;
 use App\Models\Client;
 use App\Models\ClientActivity;
 use App\Models\ClientService;
@@ -11,6 +12,7 @@ use App\Models\Proposal;
 use App\Models\SocialPost;
 use App\Models\Task;
 use App\Services\FinanceReport;
+use App\Services\TrafficReport;
 use App\Support\ClientOptions;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
@@ -111,6 +113,12 @@ class DashboardController extends Controller
                     ->where('due_date', '<=', $today->addDays(14)->toDateString())->orderBy('due_date')->limit(8)->get()
                     ->map(fn (Task $t) => ['id' => $t->id, 'project_id' => $t->project_id, 'title' => $t->title, 'project' => $t->project->name, 'due_date' => $t->due_date->toDateString()]),
             ];
+        }
+
+        if (Gate::allows('traffic.view')) {
+            $report = app(TrafficReport::class);
+            $accounts = AdAccount::whereHas('client', fn ($q) => $q->whereNull('deleted_at'))->pluck('id')->all();
+            $data['traffic'] = $report->metrics($report->rows($accounts, $today->startOfMonth(), $today));
         }
 
         if (Gate::allows('social.view')) {

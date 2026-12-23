@@ -60,3 +60,8 @@ e não deve ser declarado "totalmente seguro".
 - O link dá acesso apenas aos conteúdos visíveis daquele cliente, nunca a rascunhos ou comentários internos.
 - Quem tiver o link pode aprovar em nome do cliente: o nome informado não é verificado. Use validade curta e cancele links vazados.
 - Limite de requisições no acesso público; arquivos só por URL assinada e com o link ainda ativo.
+
+## Importação de relatórios (V0.7)
+
+- CSV de até 5 MB e 20 mil linhas, lido em memória e não armazenado.
+- Nenhuma credencial de plataforma de anúncios é pedida ou guardada nesta versão.

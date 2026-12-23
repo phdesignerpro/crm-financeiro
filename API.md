@@ -93,3 +93,12 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | POST, PATCH, DELETE | `/api/social/posts…`, `assets…`, `links…` | `social.manage` |
 | POST | `/api/approval/lookup`, `/approval/decide` | público, pelo código do link |
 | GET | `/api/approval/{link}/assets/{asset}` | URL assinada, válida por 2 horas |
+
+## Tráfego pago (V0.7)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/traffic/accounts`, `accounts/{id}/notes`, `report?client_id&account_id&from&to` | `traffic.view` |
+| POST, PATCH, DELETE | `/api/traffic/accounts…`, `notes/{id}` | `traffic.manage` |
+| POST | `/api/traffic/accounts/{id}/import` (multipart: `file`, `dry_run`, `mapping`, `format`) | `traffic.manage` |
+| DELETE | `/api/traffic/accounts/{id}/metrics` (`from`, `to`) | `traffic.manage` |

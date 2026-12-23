@@ -122,6 +122,18 @@ function Panel() {
             </Link>
           )}
 
+          {data.traffic && (
+            <Link to="/trafego" className="mt-4 block">
+              <Card title="Tráfego pago no mês" description="Soma dos relatórios importados de todos os clientes">
+                <dl className="grid gap-3 sm:grid-cols-3">
+                  <div><dt className="text-sm text-muted">Investimento</dt><dd className="text-2xl font-semibold tabular-nums">{money(data.traffic.spend)}</dd></div>
+                  <div><dt className="text-sm text-muted">Leads</dt><dd className="text-2xl font-semibold tabular-nums">{data.traffic.leads.toLocaleString('pt-BR')}</dd></div>
+                  <div><dt className="text-sm text-muted">Custo por lead</dt><dd className="text-2xl font-semibold tabular-nums">{data.traffic.cpl === null ? '—' : money(data.traffic.cpl)}</dd></div>
+                </dl>
+              </Card>
+            </Link>
+          )}
+
           {data.social && (
             <Link to="/social" className="mt-4 block">
               <Card title="Social media">

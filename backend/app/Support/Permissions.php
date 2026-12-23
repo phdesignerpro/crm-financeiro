@@ -28,6 +28,8 @@ final class Permissions
         'finance.manage' => ['Financeiro', 'Lançar, baixar, editar e excluir lançamentos'],
         'social.view' => ['Social media', 'Ver conteúdos, biblioteca e links de aprovação'],
         'social.manage' => ['Social media', 'Criar, editar, enviar para aprovação e publicar conteúdos'],
+        'traffic.view' => ['Tráfego pago', 'Ver contas, campanhas e resultados'],
+        'traffic.manage' => ['Tráfego pago', 'Cadastrar contas, importar resultados e anotar otimizações'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 
@@ -44,8 +46,9 @@ final class Permissions
                 'clients.view', 'clients.manage', 'clients.financial', 'services.manage',
                 'crm.view', 'crm.manage', 'crm.settings',
                 'projects.view', 'projects.work', 'projects.manage', 'social.view', 'social.manage',
+                'traffic.view', 'traffic.manage',
             ]],
-            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work', 'social.view', 'social.manage']],
+            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work', 'social.view', 'social.manage', 'traffic.view', 'traffic.manage']],
         ];
     }
 

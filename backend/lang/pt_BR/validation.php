@@ -60,6 +60,8 @@ return [
         'items.*.quantity' => 'quantidade',
         'items.*.unit_price' => 'valor unitário',
         'source' => 'origem',
+        'target_cpl' => 'meta de CPL',
+        'platform' => 'plataforma',
         'caption' => 'legenda',
         'platforms' => 'redes',
         'media_url' => 'link do vídeo',

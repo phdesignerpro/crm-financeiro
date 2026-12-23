@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\SocialPostController;
 use App\Http\Controllers\Api\StageController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TaskWorkController;
+use App\Http\Controllers\Api\TrafficController;
 use Illuminate\Support\Facades\Route;
 
 // API consumida pelo frontend (mesma origem): sessão em cookie + proteção CSRF do grupo "web".
@@ -129,6 +130,19 @@ Route::prefix('api')->group(function () {
             Route::get('links', [SocialLinkController::class, 'index']);
             Route::post('links', [SocialLinkController::class, 'store']);
             Route::delete('links/{link}', [SocialLinkController::class, 'destroy']);
+        });
+
+        Route::prefix('traffic')->controller(TrafficController::class)->group(function () {
+            Route::get('accounts', 'accounts');
+            Route::post('accounts', 'storeAccount');
+            Route::patch('accounts/{account}', 'updateAccount');
+            Route::delete('accounts/{account}', 'destroyAccount');
+            Route::post('accounts/{account}/import', 'import');
+            Route::delete('accounts/{account}/metrics', 'clear');
+            Route::get('accounts/{account}/notes', 'notes');
+            Route::post('accounts/{account}/notes', 'storeNote');
+            Route::delete('notes/{note}', 'destroyNote');
+            Route::get('report', 'report');
         });
 
         Route::prefix('crm')->group(function () {

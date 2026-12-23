@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.6.0 — Social media (aguardando homologação)
+## 0.7.0 — Tráfego pago (aguardando homologação)
+
+- Contas de anúncios (Meta Ads e Google Ads) por cliente, com meta de custo por lead.
+- Importação de relatórios CSV com prévia e escolha de colunas; reimportar não duplica; é possível apagar um período.
+- Investimento, cliques, CTR, CPC, leads, CPL, vendas, CPA e ROAS, comparados ao período anterior, por campanha.
+- Histórico de otimizações e resumo do mês no painel.
+- Permissões novas: `traffic.view`, `traffic.manage` (todas as funções padrão).
+
+Sincronização automática com as APIs não faz parte desta versão. Atualização a partir da 0.6.0: uma migration nova.
+
+## 0.6.0 — Social media
 
 - Calendário e lista de conteúdos por cliente; redes, formato, data, responsável e legenda.
 - Fluxo: rascunho, revisão, com o cliente, ajustes, aprovado, agendado, publicado.
