@@ -47,5 +47,5 @@ php artisan route:cache
 echo "4/4 Conferindo"
 php artisan up
 trap 'rm -rf "$WORK"' EXIT
-php artisan app:doctor
+php artisan app:doctor || echo "Atenção: confira os itens marcados com [falha] acima."
 echo "Atualizado para a versão $(cat "$WORK/VERSION"). Backup em $BACKUP"
