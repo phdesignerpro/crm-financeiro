@@ -1,12 +1,15 @@
-import { BarChart3, Building2, CalendarDays, FolderKanban, Globe, History, KeyRound, LayoutDashboard, LogOut, Menu, Megaphone, Moon, Sparkles, Sun, Target, UserRound, Users, Wallet, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { BarChart3, Briefcase, Building2, CalendarDays, FolderKanban, Globe, History, KeyRound, LayoutDashboard, LogOut, Menu, Megaphone, Moon, Sparkles, Sun, Target, UserRound, Users, Wallet, X, type LucideIcon } from 'lucide-react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../lib/api'
+import { Loading } from './ui'
 import { useResetSession, useSession } from '../lib/session'
 import { useTheme } from '../lib/theme'
 
 const links: { to: string; label: string; icon: LucideIcon; permission?: string }[] = [
   { to: '/', label: 'Visão geral', icon: LayoutDashboard },
+  { to: '/clientes', label: 'Clientes', icon: UserRound, permission: 'clients.view' },
+  { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
   { to: '/funcoes', label: 'Funções e permissões', icon: KeyRound, permission: 'roles.view' },
   { to: '/organizacao', label: 'Organização', icon: Building2, permission: 'organization.view' },
@@ -14,7 +17,6 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
 ]
 
 const upcoming: [string, LucideIcon, string][] = [
-  ['Clientes', UserRound, '0.2'],
   ['CRM comercial', Target, '0.3'],
   ['Projetos', FolderKanban, '0.4'],
   ['Financeiro', Wallet, '0.5'],
@@ -102,7 +104,7 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl p-4 sm:p-6"><Outlet /></main>
+      <main className="mx-auto max-w-6xl p-4 sm:p-6"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
     </div>
   )
 }

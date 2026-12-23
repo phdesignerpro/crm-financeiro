@@ -1,14 +1,20 @@
 # PH Growth Studio
 
-Plataforma de gestão para agência de marketing digital (PH Growth). Versão atual: **0.1.0 — Fundação**.
+Plataforma de gestão para agência de marketing digital (PH Growth). Versão atual: **0.2.0 — Clientes e dashboard**.
 
 Backend Laravel 13 (API), frontend React + TypeScript + Vite + Tailwind, banco MariaDB/MySQL. Sem Docker, Redis,
 VPS ou serviços pagos. Português do Brasil, fuso `America/Sao_Paulo`.
 
-## O que a V0.1 entrega
+## O que já existe
 
 Login, recuperação de senha, verificação em duas etapas, sessões; organizações, usuários, convites, funções e
 permissões (com exceções por usuário); identidade visual por agência; auditoria; layout responsivo claro/escuro.
+
+Clientes (cadastro, CPF/CNPJ, contatos, responsáveis, contas, documentos privados, histórico), catálogo de
+serviços, valores contratados e painel com filtros por período, cliente e tipo de serviço.
+
+Para anexar arquivos de até 10 MB localmente, ajuste no `php.ini`: `upload_max_filesize=12M` e
+`post_max_size=14M`.
 
 ## Rodar localmente
 
@@ -59,7 +65,7 @@ cd frontend && npm run typecheck && npm run build
 ## Documentação
 
 [Arquitetura](ARCHITECTURE.md) · [Banco](DATABASE.md) · [API](API.md) · [Segurança](SECURITY.md) ·
-[Implantação](DEPLOYMENT.md) · [Homologação](docs/HOMOLOGACAO-V0.1.md) · [Roadmap](ROADMAP.md) ·
+[Implantação](DEPLOYMENT.md) · [Homologação](docs/HOMOLOGACAO-V0.2.md) · [Roadmap](ROADMAP.md) ·
 [Changelog](CHANGELOG.md) · [Handoff](HANDOFF.md)
 
 `legacy/meu-caixa/` guarda o sistema que ocupava este repositório (finanças pessoais em Next.js). Não faz parte

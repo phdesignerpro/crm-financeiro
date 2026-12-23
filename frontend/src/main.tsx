@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode, type ReactNode } from 'react'
+import { lazy, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import AppLayout from './components/AppLayout'
@@ -9,11 +9,16 @@ import { api, ApiError } from './lib/api'
 import { SessionContext, useMeQuery, useResetSession, useSession } from './lib/session'
 import AuditPage from './pages/AuditPage'
 import { ForgotPasswordPage, InvitationPage, LoginPage, ResetPasswordPage } from './pages/AuthPages'
-import HomePage from './pages/HomePage'
 import OrganizationPage from './pages/OrganizationPage'
 import ProfilePage from './pages/ProfilePage'
 import RolesPage from './pages/RolesPage'
 import UsersPage from './pages/UsersPage'
+
+// Carregamento sob demanda: a biblioteca de gráficos só baixa quando o painel é aberto.
+const HomePage = lazy(() => import('./pages/HomePage'))
+const ClientsPage = lazy(() => import('./pages/ClientsPage'))
+const ClientPage = lazy(() => import('./pages/ClientPage'))
+const ServicesPage = lazy(() => import('./pages/ServicesPage'))
 
 // Sem polling e sem recarregar ao focar a janela: o usuário não gera consultas à toa.
 const client = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 30_000 } } })
@@ -66,6 +71,9 @@ const router = createBrowserRouter([
     element: <Protected />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/clientes', element: <Can permission="clients.view"><ClientsPage /></Can> },
+      { path: '/clientes/:id', element: <Can permission="clients.view"><ClientPage /></Can> },
+      { path: '/servicos', element: <Can permission="clients.view"><ServicesPage /></Can> },
       { path: '/perfil', element: <ProfilePage /> },
       { path: '/usuarios', element: <Can permission="users.view"><UsersPage /></Can> },
       { path: '/funcoes', element: <Can permission="roles.view"><RolesPage /></Can> },

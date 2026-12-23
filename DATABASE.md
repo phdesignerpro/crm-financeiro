@@ -1,4 +1,4 @@
-# Banco de dados (V0.1)
+# Banco de dados
 
 | Tabela | Conteúdo | Pontos importantes |
 |---|---|---|
@@ -12,6 +12,18 @@
 
 Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_logs`; `users` 1—N `memberships`.
 `memberships(role_id, organization_id)` referencia `roles(id, organization_id)`.
+
+## Clientes (V0.2)
+
+| Tabela | Conteúdo | Pontos importantes |
+|---|---|---|
+| `services` | Catálogo da agência | nome único por organização; `type`; `is_active` |
+| `clients` | Clientes | `document` sem máscara; `status`; exclusão lógica (`deleted_at`) |
+| `client_contacts`, `client_accounts` | Contatos e contas | sem senhas |
+| `client_services` | Contratações | `amount DECIMAL(14,2)`, `billing`, `status`, vigência |
+| `client_documents` | Metadados dos arquivos | arquivo em `storage/app/private`; `category` |
+| `client_activities` | Histórico | automático (`system`) e manual |
+| `client_membership` | Responsáveis internos | |
 
 ## Regras para evoluir
 

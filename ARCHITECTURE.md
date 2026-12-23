@@ -47,6 +47,15 @@ legacy/meu-caixa/        projeto anterior (fora do escopo)
 **Todo novo módulo** deve: ter `organization_id` indexado, usar o trait, registrar permissões em
 `app/Support/Permissions.php`, autorizar no controller e ter teste de isolamento.
 
+## Clientes e dashboard
+
+- Tabelas filhas usam chave composta `(client_id, organization_id)`; rotas aninhadas usam `scopeBindings`.
+- Valores e contratos exigem `clients.financial`; o histórico nunca registra valores automaticamente.
+- O painel calcula tudo em consultas SQL sobre o que está cadastrado. "Mensalidades contratadas" = serviços
+  mensais ativos, vigentes na data final do filtro, de clientes ativos. Não é receita recebida, e como o
+  status não tem histórico, datas passadas usam o status atual.
+- O catálogo não tem exclusão: serviços são desativados.
+
 "Workspace" e "organização" são a mesma entidade. Planos e assinaturas têm apenas o campo reservado `plan`.
 
 ## Compatibilidade com Hostinger Business

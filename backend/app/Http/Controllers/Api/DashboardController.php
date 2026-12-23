@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Client;
+use App\Models\ClientActivity;
+use App\Models\ClientService;
+use App\Support\ClientOptions;
+use App\Support\CurrentOrganization;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+/**
+ * Somente números calculados sobre dados cadastrados. "Contratado" não é "recebido":
+ * receitas e despesas realizadas chegam com o módulo financeiro (V0.5).
+ */
+class DashboardController extends Controller
+{
+    private const RENEWAL_WINDOW_DAYS = 60;
+
+    public function __invoke(Request $request, CurrentOrganization $context)
+    {
+        Gate::authorize('clients.view');
+
+        $today = CarbonImmutable::now($context->get()->timezone)->startOfDay();
+
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'client_id' => ['nullable', 'integer'],
+            'service_type' => ['nullable', Rule::in(array_keys(ClientOptions::SERVICE_TYPES))],
+        ]);
+
+        $to = CarbonImmutable::parse($filters['to'] ?? $today->toDateString());
+        $from = CarbonImmutable::parse($filters['from'] ?? $to->startOfMonth()->toDateString());
+        abort_if($from->diffInMonths($to) > 60, 422, 'Escolha um período de até 5 anos.');
+
+        $clientId = $filters['client_id'] ?? null;
+        $type = $filters['service_type'] ?? null;
+
+        $clients = fn (): Builder => Client::query()
+            ->when($clientId, fn ($q) => $q->where('id', $clientId))
+            ->when($type, fn ($q) => $q->whereHas('services', fn ($s) => $s->where('status', 'active')
+                ->whereHas('service', fn ($x) => $x->where('type', $type))));
+
+        // Serviços de clientes não excluídos, já com os filtros.
+        $services = fn (): Builder => ClientService::query()
+            ->whereHas('client', fn ($q) => $q->when($clientId, fn ($c) => $c->where('id', $clientId)))
+            ->when($type, fn ($q) => $q->whereHas('service', fn ($s) => $s->where('type', $type)));
+
+        $newClients = $clients()->whereBetween('start_date', [$from->toDateString(), $to->toDateString()])
+            ->pluck('start_date')
+            ->countBy(fn ($date) => $date->format('Y-m'));
+
+        $months = [];
+        for ($month = $from->startOfMonth(); $month <= $to; $month = $month->addMonth()) {
+            $key = $month->format('Y-m');
+            $months[] = ['month' => $key, 'count' => $newClients[$key] ?? 0];
+        }
+
+        $data = [
+            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'clients' => [
+                'active' => $clients()->where('status', 'active')->count(),
+                'onboarding' => $clients()->where('status', 'onboarding')->count(),
+                'paused' => $clients()->where('status', 'paused')->count(),
+                'new_in_period' => $newClients->sum(),
+            ],
+            'new_clients_by_month' => $months,
+            'renewals' => $clients()->where('status', '!=', 'ended')
+                ->whereNotNull('renewal_date')
+                ->where('renewal_date', '<=', $today->addDays(self::RENEWAL_WINDOW_DAYS)->toDateString())
+                ->orderBy('renewal_date')->limit(10)->get()
+                ->map(fn (Client $c) => [
+                    'id' => $c->id, 'name' => $c->trade_name, 'date' => $c->renewal_date->toDateString(),
+                    'overdue' => $c->renewal_date->toDateString() < $today->toDateString(),
+                ]),
+            'activities' => ClientActivity::with(['client', 'user'])
+                ->whereHas('client', fn ($q) => $q->whereIn('id', $clients()->select('id')))
+                ->orderByDesc('occurred_at')->orderByDesc('id')->limit(8)->get()
+                ->map(fn (ClientActivity $a) => [
+                    'id' => $a->id, 'client_id' => $a->client_id, 'client' => $a->client->trade_name,
+                    'body' => $a->body, 'user' => $a->user?->name, 'occurred_at' => $a->occurred_at->toIso8601String(),
+                ]),
+        ];
+
+        if (Gate::allows('clients.financial')) {
+            $data['financial'] = $this->financial($services, $to);
+        }
+
+        return $data;
+    }
+
+    private function financial(\Closure $services, CarbonImmutable $to): array
+    {
+        $date = $to->toDateString();
+
+        // Mensalidades vigentes na data final do período, de clientes ativos.
+        $recurring = fn (): Builder => $services()
+            ->where('billing', 'monthly')->where('client_services.status', 'active')
+            ->where('start_date', '<=', $date)
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $date))
+            ->whereHas('client', fn ($q) => $q->where('status', 'active'));
+
+        $byType = $recurring()->join('services', 'services.id', '=', 'client_services.service_id')
+            ->groupBy('services.type')
+            ->selectRaw('services.type as type, sum(client_services.amount) as total')
+            ->toBase()->get()
+            ->sortByDesc(fn ($row) => (float) $row->total)
+            ->map(fn ($row) => ['type' => $row->type, 'total' => number_format((float) $row->total, 2, '.', '')])
+            ->values();
+
+        return [
+            'reference_date' => $date,
+            'monthly_recurring' => number_format((float) $recurring()->sum('amount'), 2, '.', ''),
+            'one_time_in_period' => number_format((float) $services()->where('billing', 'one_time')
+                ->whereBetween('start_date', [request('from') ?? $to->startOfMonth()->toDateString(), $date])
+                ->sum('amount'), 2, '.', ''),
+            'by_service_type' => $byType,
+        ];
+    }
+}

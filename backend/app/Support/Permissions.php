@@ -14,6 +14,10 @@ final class Permissions
         'users.manage' => ['Usuários', 'Convidar, editar e desativar usuários'],
         'roles.view' => ['Funções', 'Ver funções e permissões'],
         'roles.manage' => ['Funções', 'Criar e editar funções personalizadas'],
+        'clients.view' => ['Clientes', 'Ver clientes, contatos e histórico'],
+        'clients.manage' => ['Clientes', 'Cadastrar e editar clientes'],
+        'clients.financial' => ['Clientes', 'Ver e editar valores e contratos'],
+        'services.manage' => ['Clientes', 'Gerenciar o catálogo de serviços'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 
@@ -25,8 +29,11 @@ final class Permissions
         return [
             self::OWNER => ['name' => 'Proprietário', 'permissions' => self::all()],
             'admin' => ['name' => 'Administrador', 'permissions' => self::all()],
-            'manager' => ['name' => 'Gestor', 'permissions' => ['organization.view', 'users.view', 'roles.view']],
-            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view']],
+            'manager' => ['name' => 'Gestor', 'permissions' => [
+                'organization.view', 'users.view', 'roles.view',
+                'clients.view', 'clients.manage', 'clients.financial', 'services.manage',
+            ]],
+            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view']],
         ];
     }
 

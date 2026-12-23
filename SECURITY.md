@@ -14,6 +14,9 @@ e não deve ser declarado "totalmente seguro".
 - CSRF; consultas parametrizadas (Eloquent); React escapa a saída; CSP e demais cabeçalhos; HTTPS obrigatório.
 - Autorização no backend e regras contra escalonamento (ninguém concede o que não tem; último proprietário protegido).
 - Logotipo: só PNG/JPG/WebP, regravado no servidor e guardado fora da pasta pública.
+- Anexos: tipos permitidos conferidos pelo conteúdo e pela extensão, até 10 MB, nome aleatório, fora da pasta
+  pública, entregues como download; contratos só com `clients.financial`.
+- Links de contas aceitam apenas http/https.
 - Tokens de convite com hash; links sensíveis usam o fragmento da URL (não vai para logs do servidor).
 - `composer audit` e `npm audit` sem vulnerabilidades conhecidas em 23/12/2026.
 
@@ -22,7 +25,7 @@ e não deve ser declarado "totalmente seguro".
 - Backup externo automatizado e teste de restauração (procedimento manual em DEPLOYMENT.md).
 - Obrigar 2FA por função; troca de e-mail com confirmação.
 - LGPD: exportação e anonimização de dados de titulares, política de privacidade e termos.
-- Antivírus em anexos (quando houver anexos), criptografia de tokens de integrações (V0.6+).
+- Antivírus em anexos, criptografia de tokens de integrações (V0.6+).
 - Revisão de segurança independente antes da V1.0 ou de vender como SaaS.
 
 ## Cuidados operacionais
@@ -30,6 +33,6 @@ e não deve ser declarado "totalmente seguro".
 - Nunca versionar ou compartilhar `.env`. **Guarde a `APP_KEY` em local seguro**: sem ela não se recuperam os
   dados criptografados (2FA), e trocá-la derruba as sessões.
 - `APP_DEBUG=false` em produção. Rode as auditorias de dependências a cada atualização.
-- Dados tratados (LGPD): nome, e-mail, IP e navegador (sessões e auditoria). Retenção da auditoria:
+- Dados tratados (LGPD): usuários (nome, e-mail, IP, navegador) e clientes (CPF/CNPJ, contatos, documentos). Retenção da auditoria:
   `AUDIT_RETENTION_DAYS` (padrão 365).
 - Vulnerabilidades: reporte de forma privada ao responsável pelo projeto, sem abrir issue pública.

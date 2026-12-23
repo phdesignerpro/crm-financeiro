@@ -1,30 +1,142 @@
-import { ShieldAlert, ShieldCheck } from 'lucide-react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { ShieldAlert } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { Card, PageHeader } from '../components/ui'
-import { useSession } from '../lib/session'
+import Bars from '../components/charts'
+import { Alert, Card, Empty, Field, Loading, PageHeader, Select } from '../components/ui'
+import { api } from '../lib/api'
+import { SERVICE_TYPES, type ClientRow, type Dashboard } from '../lib/clients'
+import { date, money, monthLabel } from '../lib/format'
+import { formatDateTime, useSession } from '../lib/session'
+import type { Paginated } from '../lib/types'
+
+/** "Hoje" no fuso da agência, como AAAA-MM-DD. */
+const todayIn = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
+
+function range(months: number, today: string) {
+  const [year, month] = today.split('-').map(Number)
+  return { from: new Date(Date.UTC(year, month - months, 1)).toISOString().slice(0, 10), to: today }
+}
+
+const PERIODS = { '1': 'Este mês', '3': 'Últimos 3 meses', '6': 'Últimos 6 meses', '12': 'Últimos 12 meses', custom: 'Personalizado' }
+
+const Stat = ({ label, value, hint }: { label: string; value: string | number; hint?: string }) => (
+  <Card>
+    <p className="text-sm text-muted">{label}</p>
+    <p className="mt-1 text-2xl font-semibold">{value}</p>
+    {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+  </Card>
+)
 
 export default function HomePage() {
   const { user, organization, role, can } = useSession()
-  const protected2fa = user.two_factor_enabled
 
   return (
     <>
       <PageHeader title={`Olá, ${user.name.split(' ')[0]}`} description={`${organization.name} · ${role.name}`} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card title="Segurança da conta">
-          <p className="flex items-start gap-3 text-sm">
-            {protected2fa ? <ShieldCheck className="shrink-0 text-emerald-500" /> : <ShieldAlert className="shrink-0 text-amber-500" />}
-            {protected2fa ? 'A verificação em duas etapas está ativa.' : 'Ative a verificação em duas etapas para proteger os dados da agência.'}
-          </p>
-          <Link to="/perfil" className="mt-4 inline-block text-sm font-medium text-brand-ink underline">{protected2fa ? 'Ver sessões abertas' : 'Ativar agora'}</Link>
-        </Card>
-        {can('users.manage') && (
-          <Card title="Sua equipe" description="Convide as pessoas e defina o que cada uma pode acessar.">
-            <Link to="/usuarios" className="text-sm font-medium text-brand-ink underline">Gerenciar usuários</Link>
-          </Card>
+      {!user.two_factor_enabled && (
+        <Link to="/perfil" className="mb-4 flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm">
+          <ShieldAlert size={18} className="shrink-0 text-amber-500" />Ative a verificação em duas etapas para proteger os dados da agência.
+        </Link>
+      )}
+      {can('clients.view') ? <Panel /> : <Card>Sua função não dá acesso ao painel de clientes.</Card>}
+    </>
+  )
+}
+
+function Panel() {
+  const { organization } = useSession()
+  const [period, setPeriod] = useState<keyof typeof PERIODS>('6')
+  const [custom, setCustom] = useState(() => range(6, todayIn(organization.timezone)))
+  const [clientId, setClientId] = useState('')
+  const [type, setType] = useState('')
+
+  const dates = period === 'custom' ? custom : range(Number(period), todayIn(organization.timezone))
+  const params = new URLSearchParams({ ...dates, ...(clientId && { client_id: clientId }), ...(type && { service_type: type }) }).toString()
+  const query = useQuery({ queryKey: ['dashboard', params], queryFn: () => api<Dashboard>(`/dashboard?${params}`), placeholderData: keepPreviousData })
+  // Primeira página (20 nomes) mais a busca do próprio seletor.
+  const [search, setSearch] = useState('')
+  const clients = useQuery({ queryKey: ['clients', search, '', 1], queryFn: () => api<Paginated<ClientRow>>(`/clients?${new URLSearchParams({ search })}`), placeholderData: keepPreviousData })
+  const [selected, setSelected] = useState('')
+  const data = query.data
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <Select label="Período" value={period} onChange={(e) => setPeriod(e.target.value as keyof typeof PERIODS)}>
+          {Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </Select>
+        {period === 'custom' && (
+          <>
+            <Field label="De" type="date" value={custom.from} max={custom.to} onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} />
+            <Field label="Até" type="date" value={custom.to} min={custom.from} onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} />
+          </>
         )}
-        <Card title="Painel da agência" description="Receitas, clientes, projetos e alertas passam a aparecer aqui a partir da V0.2, conforme cada módulo for homologado." className="md:col-span-2"><></></Card>
+        {(clients.data?.total ?? 0) > 20 || search ? <Field label="Procurar cliente" value={search} onChange={(e) => setSearch(e.target.value)} /> : null}
+        <Select label="Cliente" value={clientId} onChange={(e) => { setClientId(e.target.value); setSelected(e.target.selectedOptions[0].text) }}>
+          <option value="">Todos</option>
+          {clientId && !clients.data?.data.some((c) => String(c.id) === clientId) && <option value={clientId}>{selected}</option>}
+          {clients.data?.data.map((c) => <option key={c.id} value={c.id}>{c.trade_name}</option>)}
+        </Select>
+        <Select label="Tipo de serviço" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">Todos</option>
+          {Object.entries(SERVICE_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </Select>
       </div>
+
+      {query.isError && <Alert>{query.error.message}</Alert>}
+      {!data ? (query.isPending ? <Loading /> : null) : (
+        <div className={query.isPlaceholderData ? 'opacity-60' : ''}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Clientes ativos" value={data.clients.active} hint={`${data.clients.onboarding} em implantação · ${data.clients.paused} pausados`} />
+            <Stat label="Novos clientes" value={data.clients.new_in_period} hint={`${date(data.period.from)} a ${date(data.period.to)}`} />
+            {data.financial && (
+              <>
+                <Stat label="Mensalidades contratadas" value={money(data.financial.monthly_recurring)} hint={`Vigentes em ${date(data.financial.reference_date)}. Não é valor recebido.`} />
+                <Stat label="Serviços avulsos" value={money(data.financial.one_time_in_period)} hint="Contratados no período" />
+              </>
+            )}
+          </div>
+
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+            <Card title="Novos clientes por mês" description="Pela data de início do contrato.">
+              <Bars name="Novos clientes" format={(v) => String(v)} data={data.new_clients_by_month.map((m) => ({ label: monthLabel(m.month), value: m.count }))} />
+            </Card>
+            {data.financial && (
+              <Card title="Mensalidades por tipo de serviço">
+                {data.financial.by_service_type.length === 0 ? <Empty>Nenhuma mensalidade vigente.</Empty> : (
+                  <Bars horizontal name="Valor mensal" format={money} data={data.financial.by_service_type.map((s) => ({ label: SERVICE_TYPES[s.type], value: Number(s.total) }))} />
+                )}
+              </Card>
+            )}
+            <Card title="Renovações" description="Vencidas ou nos próximos 60 dias.">
+              {data.renewals.length === 0 ? <Empty>Nenhuma renovação próxima.</Empty> : (
+                <ul className="divide-y divide-line text-sm">
+                  {data.renewals.map((r) => (
+                    <li key={r.id} className="flex justify-between gap-3 py-2">
+                      <Link to={`/clientes/${r.id}`} className="font-medium text-brand-ink hover:underline">{r.name}</Link>
+                      <span className={`tabular-nums ${r.overdue ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}>{r.overdue && 'vencida em '}{date(r.date)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+            <Card title="Atividades recentes">
+              {data.activities.length === 0 ? <Empty>Sem atividades.</Empty> : (
+                <ul className="divide-y divide-line text-sm">
+                  {data.activities.map((a) => (
+                    <li key={a.id} className="py-2">
+                      <Link to={`/clientes/${a.client_id}`} className="font-medium text-brand-ink hover:underline">{a.client}</Link>
+                      <p className="line-clamp-2">{a.body}</p>
+                      <p className="text-xs text-muted">{a.user} · {formatDateTime(a.occurred_at, organization.timezone)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+        </div>
+      )}
     </>
   )
 }

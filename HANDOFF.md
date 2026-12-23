@@ -8,14 +8,15 @@ Protótipo visual aprovado: link no briefing original do projeto (não publicado
 Processo: uma versão por vez; só avançar após aprovação do responsável.
 
 ## Estado
-Versão 0.1.0 implementada, **aguardando homologação**. Não iniciar a 0.2 sem aprovação.
+Versão 0.2.0 implementada, **aguardando homologação**. Não iniciar a 0.3 sem aprovação.
+A 0.1 teve o visual aprovado (é a referência; não mudar sem autorização) e o responsável autorizou iniciar a 0.2;
+o checklist da 0.1 não foi marcado item a item.
 
-Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.1.md e SECURITY.md.
+Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.2.md e SECURITY.md.
 
 ## Próximos passos
-1. Visual atual **aprovado** pelo responsável: é a referência (tokens em `frontend/src/index.css`); não mudar sem autorização.
-2. Homologar localmente e testar a implantação em subdomínio de teste.
-3. Após aprovação, V0.2: clientes, serviços contratados, dashboard, histórico.
+1. Homologar a 0.2 e testar a implantação em um subdomínio da Hostinger (ainda não feito).
+2. Após aprovação, V0.3: leads, funil Kanban, propostas em PDF, follow-up, conversão em cliente.
 
 ## Para continuar o desenvolvimento
 - Novo módulo: seguir a lista em "Isolamento entre organizações" (ARCHITECTURE.md).

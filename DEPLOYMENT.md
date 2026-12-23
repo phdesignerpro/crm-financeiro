@@ -55,10 +55,13 @@ php artisan app:install
 1. Faça backup (abaixo).
 2. `php artisan down`
 3. Extraia o novo ZIP de produção por cima. `.env` e `storage` não vêm no pacote com dados e são preservados.
-4. `php artisan migrate --force && php artisan config:cache && php artisan route:cache`
+4. `php artisan config:clear && php artisan route:clear && php artisan migrate --force && php artisan config:cache && php artisan route:cache`
 5. `php artisan up && php artisan app:doctor`
 
 Para voltar atrás: reinstale o ZIP anterior e, se a versão nova alterou o banco, restaure o backup.
+
+Anexos de até 10 MB dependem de `upload_max_filesize` ≥ 12M e `post_max_size` ≥ 14M. O pacote traz
+`public_html/.user.ini` com esses valores; confirme em hPanel → Configuração PHP.
 
 ## Backup e restauração
 

@@ -2,10 +2,18 @@
 
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuditLogController;
+use App\Http\Controllers\Api\ClientAccountController;
+use App\Http\Controllers\Api\ClientActivityController;
+use App\Http\Controllers\Api\ClientContactController;
+use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\ClientDocumentController;
+use App\Http\Controllers\Api\ClientServiceController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\ServiceController;
 use Illuminate\Support\Facades\Route;
 
 // API consumida pelo frontend (mesma origem): sessão em cookie + proteção CSRF do grupo "web".
@@ -39,6 +47,32 @@ Route::prefix('api')->group(function () {
 
         Route::apiResource('roles', RoleController::class)->except('show');
         Route::get('audit-logs', [AuditLogController::class, 'index']);
+
+        Route::get('dashboard', DashboardController::class);
+        Route::get('services', [ServiceController::class, 'index']);
+        Route::post('services', [ServiceController::class, 'store']);
+        Route::patch('services/{service}', [ServiceController::class, 'update']);
+
+        Route::get('clients/assignees', [ClientController::class, 'assignees']);
+        Route::apiResource('clients', ClientController::class);
+        // scopeBindings: o item precisa pertencer ao cliente da URL.
+        Route::prefix('clients/{client}')->scopeBindings()->group(function () {
+            Route::post('contacts', [ClientContactController::class, 'store']);
+            Route::patch('contacts/{contact}', [ClientContactController::class, 'update']);
+            Route::delete('contacts/{contact}', [ClientContactController::class, 'destroy']);
+            Route::post('accounts', [ClientAccountController::class, 'store']);
+            Route::delete('accounts/{account}', [ClientAccountController::class, 'destroy']);
+            Route::get('services', [ClientServiceController::class, 'index']);
+            Route::post('services', [ClientServiceController::class, 'store']);
+            Route::patch('services/{service}', [ClientServiceController::class, 'update']);
+            Route::delete('services/{service}', [ClientServiceController::class, 'destroy']);
+            Route::get('documents', [ClientDocumentController::class, 'index']);
+            Route::post('documents', [ClientDocumentController::class, 'store']);
+            Route::get('documents/{document}', [ClientDocumentController::class, 'download']);
+            Route::delete('documents/{document}', [ClientDocumentController::class, 'destroy']);
+            Route::get('activities', [ClientActivityController::class, 'index']);
+            Route::post('activities', [ClientActivityController::class, 'store']);
+        });
     });
 
     Route::any('{any}', fn () => abort(404))->where('any', '.*');

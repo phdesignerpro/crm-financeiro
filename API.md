@@ -38,3 +38,19 @@ integrações externas nesta versão.
 | POST `/roles`, PATCH/DELETE `/roles/{id}` (`name`, `permissions`) | `roles.manage` |
 | GET `/audit-logs?page=` | `audit.view` |
 | GET `/up` (fora de `/api`) | verificação de saúde |
+
+## Clientes (V0.2)
+
+| Método e rota | Permissão |
+|---|---|
+| GET `/dashboard?from=&to=&client_id=&service_type=` | `clients.view` (valores: `clients.financial`) |
+| GET `/services`; POST, PATCH `/services[/{id}]` (`name`, `type`, `is_active`) | `clients.view`; `services.manage` |
+| GET `/clients?search=&status=&page=`, GET `/clients/{id}` | `clients.view` |
+| POST, PATCH, DELETE `/clients[/{id}]`; GET `/clients/assignees` | `clients.manage` |
+| POST, PATCH, DELETE `/clients/{id}/contacts[/{id}]` | `clients.manage` |
+| POST, DELETE `/clients/{id}/accounts[/{id}]` | `clients.manage` |
+| GET `/clients/{id}/services` | `clients.view` |
+| POST, PATCH, DELETE `/clients/{id}/services[/{id}]` | `clients.manage` e `clients.financial` |
+| GET `/clients/{id}/documents[/{id}]` | `clients.view` (contratos: `clients.financial`) |
+| POST, DELETE `/clients/{id}/documents[/{id}]` (multipart `title`, `category`, `file`) | `clients.manage` |
+| GET, POST `/clients/{id}/activities` (`type`, `body`) | `clients.view`; `clients.manage` |

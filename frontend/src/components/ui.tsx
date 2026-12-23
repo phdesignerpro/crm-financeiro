@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { ApiError } from '../lib/api'
 
 const variants = {
@@ -41,6 +41,30 @@ export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLS
     </div>
   )
 }
+
+export function TextArea({ label, error, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">{label}</label>
+      <textarea id={id} rows={3} {...props} className={control} aria-invalid={!!error} />
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  )
+}
+
+export function Pager({ page, last, onChange }: { page: number; last: number; onChange: (page: number) => void }) {
+  if (last <= 1) return null
+  return (
+    <div className="mt-4 flex items-center justify-end gap-2 text-sm">
+      <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>Anterior</Button>
+      <span className="text-muted">{page} de {last}</span>
+      <Button variant="secondary" disabled={page >= last} onClick={() => onChange(page + 1)}>Próxima</Button>
+    </div>
+  )
+}
+
+export const Empty = ({ children }: { children: ReactNode }) => <p className="py-6 text-center text-sm text-muted">{children}</p>
 
 export const Card = ({ title, description, children, className = '' }: { title?: string; description?: string; children: ReactNode; className?: string }) => (
   <section className={`rounded-2xl border border-line bg-surface p-5 ${className}`}>
