@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- O menu lateral não mostra mais a barra de rolagem (continua rolando) e ficou mais compacto.
+- As colunas do funil se ajustam à largura da tela; as barras de rolagem que restam são finas.
+
 ## 0.11.0 — Visual novo e análise de tráfego (aguardando homologação)
 
 - Menu lateral agrupado, com a agência, o usuário e o tema; barra superior com o nome da tela, busca rápida (Ctrl K) e data.

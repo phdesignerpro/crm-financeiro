@@ -42,6 +42,12 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* Barras de rolagem discretas, nas cores do tema. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;

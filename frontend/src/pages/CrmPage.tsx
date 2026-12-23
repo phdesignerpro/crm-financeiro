@@ -85,7 +85,7 @@ function Funnel() {
             onDragOver={(e) => { if (manage) { e.preventDefault(); setOver(stage.id) } }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null) }}
             onDrop={(e) => { e.preventDefault(); setOver(null); const id = Number(e.dataTransfer.getData('text/plain')); if (id) move(id, stage) }}
-            className={`w-64 shrink-0 rounded-2xl border p-2 ${over === stage.id ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}>
+            className={`min-w-40 flex-1 basis-0 rounded-2xl border p-2 ${over === stage.id ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}>
             <header className="px-2 pb-2 pt-1">
               <h2 className="flex items-center justify-between text-sm font-semibold">{stage.name}<Badge>{stage.count}</Badge></h2>
               <p className="text-xs tabular-nums text-muted">{money(stage.value)}</p>

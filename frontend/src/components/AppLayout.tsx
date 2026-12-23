@@ -59,7 +59,7 @@ export default function AppLayout() {
     await reset()
   }
 
-  const item = 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium'
+  const item = 'flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium'
   const visible = groups.map((g) => ({ ...g, links: g.links.filter((l) => !l.permission || can(l.permission)) })).filter((g) => g.links.length)
   const pages = visible.flatMap((g) => g.links)
   const current = pages.find((l) => (l.to === '/' ? pathname === '/' : pathname.startsWith(l.to)))?.label ?? (pathname === '/perfil' ? 'Perfil' : '')
@@ -94,9 +94,9 @@ export default function AppLayout() {
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-4">
+        <nav className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {visible.map((group) => (
-            <div key={group.title} className="mt-4 space-y-1">
+            <div key={group.title} className="mt-3 space-y-0.5">
               <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">{group.title}</p>
               {group.links.map(({ to, label, icon: Icon }) => (
                 <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${item} ${isActive ? 'bg-brand/25 text-white' : 'text-zinc-400 hover:bg-white/5 hover:text-white'}`}>
