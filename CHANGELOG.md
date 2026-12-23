@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 — Relatório semanal para o cliente (aguardando homologação)
+
+- Aba "Relatório semanal" no Tráfego pago: mensagem pronta no formato da agência, com comparação com a semana anterior e análise por regras (sem IA), editável, com copiar e abrir no WhatsApp.
+- Vem com a última semana completa (segunda a domingo); o período pode ser alterado. Avisa quando os dados da Meta podem estar incompletos.
+- Sem migração de banco.
+
 ## 0.12.0 — Painel de campanhas (aguardando homologação)
 
 - Resultados do Tráfego pago em formato de painel: indicadores com tendência, gráfico de desempenho (diário, semanal ou mensal), funil, divisão da verba e resumo das campanhas com situação.

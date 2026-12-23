@@ -45,7 +45,7 @@ const TONES = {
   info: { label: 'Para saber', box: 'border-line bg-canvas' },
 }
 
-const TABS = ['Resultados', 'Importar', 'Otimizações', 'Contas'] as const
+const TABS = ['Resultados', 'Relatório semanal', 'Importar', 'Otimizações', 'Contas'] as const
 
 export default function TrafficPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Resultados')
@@ -78,6 +78,7 @@ export default function TrafficPage() {
       </div>
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === 'Resultados' && (data.data.accounts.length === 0 ? <Empty>Comece cadastrando uma conta na aba "Contas" e importe um relatório.</Empty> : <Results client={client} account={account} draft={period} setDraft={setPeriod} />)}
+      {tab === 'Relatório semanal' && (client ? <Weekly key={client} client={client} /> : <Empty>Escolha o cliente acima.</Empty>)}
       {tab === 'Importar' && (selected ? <Import key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
       {tab === 'Otimizações' && (selected ? <Notes key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
       {tab === 'Contas' && <AccountList accounts={accounts} clients={data.data.clients} />}
@@ -202,6 +203,60 @@ function Results({ client, account, draft, setDraft }: { client: string; account
         )}
       </Card>
     </>
+  )
+}
+
+function Weekly({ client }: { client: string }) {
+  const { can } = useSession()
+  const refresh = useRefresh()
+  const [dates, setDates] = useState<Range>({ from: '', to: '' })
+  const ready = dates.from >= '2000-01-01' && dates.to >= dates.from
+  const params = new URLSearchParams({ client_id: client, ...(ready ? dates : {}) }).toString()
+  const query = useQuery({ queryKey: ['ad-report', 'weekly', params], queryFn: () => api<{ period: Range; text: string | null; stale: string[]; sync: number[] }>(`/traffic/weekly?${params}`), placeholderData: keepPreviousData })
+  // O texto editado vale até o relatório gerado mudar.
+  const [edit, setEdit] = useState({ base: '', value: '' })
+  const [copied, setCopied] = useState(false)
+  // Busca na Meta o período e o anterior, usado na comparação.
+  const sync = useSubmit(async () => {
+    const { period, sync: ids } = query.data!
+    const days = Math.round((Date.parse(period.to) - Date.parse(period.from)) / 86_400_000) + 1
+    const from = new Date(Date.parse(period.from) - days * 86_400_000).toISOString().slice(0, 10)
+    for (const id of ids) await api(`/traffic/accounts/${id}/sync`, 'POST', { from, to: period.to })
+    await refresh()
+  })
+  if (query.isPending) return <Loading />
+  if (query.isError) return <div className="space-y-3"><Alert>{problem(query.error)}</Alert><Button variant="secondary" onClick={() => setDates({ from: '', to: '' })}>Voltar à última semana</Button></div>
+  const { period, text, stale, sync: meta } = query.data
+  const base = text ?? ''
+  const value = edit.base === base ? edit.value : base
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(value)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <Card title="Relatório para o cliente" description="Vem com a última semana completa (segunda a domingo). Revise o texto antes de enviar; dá para editar.">
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <Field label="De" type="date" value={dates.from || period.from} onChange={(e) => setDates({ to: dates.to || period.to, from: e.target.value })} />
+        <Field label="Até" type="date" value={dates.to || period.to} onChange={(e) => setDates({ from: dates.from || period.from, to: e.target.value })} />
+        {can('traffic.manage') && meta.length > 0 && <Button variant="secondary" disabled={sync.busy} onClick={() => sync.submit()}>{sync.busy ? 'Buscando…' : 'Atualizar dados da Meta'}</Button>}
+      </div>
+      <div className="space-y-3">
+        <Alert>{sync.error && problem(sync.error)}</Alert>
+        {stale.length > 0 && <Alert tone="info">Os dados podem estar incompletos neste período ({stale.join(', ')}). Clique em "Atualizar dados da Meta" antes de enviar.</Alert>}
+        {!text ? <Empty>Sem resultados deste cliente no período nem no anterior.</Empty> : (
+          <>
+            <textarea aria-label="Texto do relatório" value={value} onChange={(e) => setEdit({ base, value: e.target.value })} rows={Math.min(32, value.split('\n').length + 3)} className="w-full rounded-lg border border-line bg-surface p-3 text-sm leading-relaxed" />
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={copy}>{copied ? 'Copiado!' : 'Copiar texto'}</Button>
+              <a href={`https://wa.me/?text=${encodeURIComponent(value)}`} target="_blank" rel="noreferrer" className="rounded-lg border border-line px-3.5 py-2 text-sm font-medium hover:bg-canvas">Abrir no WhatsApp</a>
+            </div>
+          </>
+        )}
+      </div>
+    </Card>
   )
 }
 

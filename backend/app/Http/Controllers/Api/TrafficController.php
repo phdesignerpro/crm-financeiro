@@ -15,6 +15,7 @@ use App\Services\Meta\AdSync;
 use App\Services\Meta\MetaException;
 use App\Services\TrafficInsights;
 use App\Services\TrafficReport;
+use App\Services\WeeklyReport;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -123,6 +124,59 @@ class TrafficController extends Controller
             'last_date' => $rows->max(fn ($r) => substr((string) $r->date, 0, 10)),
             'campaigns' => $campaigns,
             'insights' => app(TrafficInsights::class)->build($totals, $before, $campaigns->all()),
+        ];
+    }
+
+    /** Mensagem pronta para o cliente. Sem datas, usa a última semana completa (segunda a domingo). */
+    public function weekly(Request $request, TrafficReport $report, WeeklyReport $writer)
+    {
+        Gate::authorize('traffic.view');
+
+        $zone = app(CurrentOrganization::class)->get()->timezone;
+        $filters = $request->validate([
+            'client_id' => ['required', 'integer'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
+        ]);
+        $monday = CarbonImmutable::parse(CarbonImmutable::now($zone)->startOfWeek(CarbonImmutable::MONDAY)->toDateString());
+        $from = CarbonImmutable::parse($filters['from'] ?? $monday->subDays(7)->toDateString());
+        $to = CarbonImmutable::parse($filters['to'] ?? $monday->subDay()->toDateString());
+        $days = (int) $from->diffInDays($to) + 1;
+        abort_if($days > 93, 422, 'Escolha um período de até 3 meses.');
+
+        $client = Client::findOrFail($filters['client_id']);
+        $accounts = AdAccount::where('client_id', $client->id)->get();
+        $ids = $accounts->pluck('id')->all();
+        $rows = $report->rows($ids, $from, $to);
+        $previous = $report->rows($ids, $from->subDays($days), $from->subDay());
+
+        $sections = [];
+        foreach ($accounts->groupBy('platform')->sortKeysDesc() as $platform => $group) {
+            $own = $group->pluck('id')->all();
+            $now = $rows->whereIn('account_id', $own);
+            $old = $previous->whereIn('account_id', $own);
+            if ($now->isEmpty() && $old->isEmpty()) {
+                continue;
+            }
+            $kinds = $platform === 'meta' ? $group->pluck('lead_event')->unique() : collect(['form']);
+            $sections[] = [
+                'platform' => $platform,
+                'kind' => $kinds->count() === 1 ? $kinds->first() : 'both',
+                'totals' => $report->metrics($now),
+                'previous' => $report->metrics($old),
+                'campaigns' => $now->groupBy('campaign_id')->map(fn ($g) => ['name' => $g->first()->campaign] + $report->metrics($g))->values()->all(),
+            ];
+        }
+
+        // Conta da Meta sincronizada antes do fim do período pode estar com dias faltando.
+        $end = CarbonImmutable::parse($to->toDateString(), $zone)->addDay();
+        $stale = $accounts->filter(fn ($a) => $a->platform === 'meta' && $a->external_id && (! $a->synced_at || CarbonImmutable::parse($a->synced_at)->lt($end)));
+
+        return [
+            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'text' => $sections ? $writer->text($sections, $from, $to) : null,
+            'stale' => $stale->pluck('name')->values(),
+            'sync' => $accounts->filter(fn ($a) => $a->platform === 'meta' && $a->external_id)->pluck('id')->values(),
         ];
     }
 
