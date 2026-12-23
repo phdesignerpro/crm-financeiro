@@ -1,0 +1,85 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StrictMode, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import AppLayout from './components/AppLayout'
+import { Alert, Button, Loading } from './components/ui'
+import './index.css'
+import { api, ApiError } from './lib/api'
+import { SessionContext, useMeQuery, useResetSession, useSession } from './lib/session'
+import AuditPage from './pages/AuditPage'
+import { ForgotPasswordPage, InvitationPage, LoginPage, ResetPasswordPage } from './pages/AuthPages'
+import HomePage from './pages/HomePage'
+import OrganizationPage from './pages/OrganizationPage'
+import ProfilePage from './pages/ProfilePage'
+import RolesPage from './pages/RolesPage'
+import UsersPage from './pages/UsersPage'
+
+// Sem polling e sem recarregar ao focar a janela: o usuário não gera consultas à toa.
+const client = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 30_000 } } })
+
+// Sessão expirada em qualquer chamada leva de volta ao login.
+client.getQueryCache().config.onError = (error, query) => {
+  if (error instanceof ApiError && error.status === 401 && query.queryKey[0] !== 'me') void client.resetQueries()
+}
+
+function Protected() {
+  const me = useMeQuery()
+  const reset = useResetSession()
+
+  if (me.isPending) return <Loading />
+  if (me.isError) {
+    if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to="/entrar" replace />
+    return (
+      <div className="mx-auto max-w-sm space-y-4 p-8">
+        <Alert>{me.error.message}</Alert>
+        <Button onClick={async () => { await api('/auth/logout', 'POST').catch(() => {}); await reset() }}>Sair</Button>
+        <Button variant="secondary" onClick={() => me.refetch()}>Tentar novamente</Button>
+      </div>
+    )
+  }
+
+  return (
+    <SessionContext.Provider value={me.data}>
+      <AppLayout key={me.data.organization.id} />
+    </SessionContext.Provider>
+  )
+}
+
+function GuestOnly({ children }: { children: ReactNode }) {
+  const me = useMeQuery()
+  if (me.isPending) return <Loading />
+  return me.data ? <Navigate to="/" replace /> : <>{children}</>
+}
+
+/** Só esconde a tela; a autorização de verdade é feita no backend. */
+function Can({ permission, children }: { permission: string; children: ReactNode }) {
+  return useSession().can(permission) ? <>{children}</> : <Navigate to="/" replace />
+}
+
+const router = createBrowserRouter([
+  { path: '/entrar', element: <GuestOnly><LoginPage /></GuestOnly> },
+  { path: '/esqueci-senha', element: <GuestOnly><ForgotPasswordPage /></GuestOnly> },
+  { path: '/redefinir-senha', element: <ResetPasswordPage /> },
+  { path: '/convite', element: <InvitationPage /> },
+  {
+    element: <Protected />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/perfil', element: <ProfilePage /> },
+      { path: '/usuarios', element: <Can permission="users.view"><UsersPage /></Can> },
+      { path: '/funcoes', element: <Can permission="roles.view"><RolesPage /></Can> },
+      { path: '/organizacao', element: <Can permission="organization.view"><OrganizationPage /></Can> },
+      { path: '/auditoria', element: <Can permission="audit.view"><AuditPage /></Can> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+])
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  </StrictMode>,
+)

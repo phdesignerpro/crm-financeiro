@@ -1,0 +1,92 @@
+# Implantação na Hostinger Business
+
+> Este roteiro ainda não foi executado em um servidor Hostinger. Faça a primeira instalação em um subdomínio de
+> teste e anote diferenças. Os nomes de menus do hPanel podem mudar.
+
+## Requisitos
+
+PHP 8.3+ (web e terminal), extensões `ctype curl dom fileinfo filter gd intl mbstring openssl pdo_mysql session
+tokenizer xml zip`, MariaDB/MySQL, acesso SSH, Cron Jobs, SSL. Composer só é necessário se você não usar o ZIP de
+produção (que já traz `vendor/`). Node não é necessário no servidor.
+
+## Estrutura no servidor
+
+```
+domains/crm.phgrowth.com.br/
+  ph-app/        código, .env e storage (fora da web)
+  public_html/   index.php, .htaccess e app/
+```
+
+Confirme no hPanel qual é a pasta raiz do subdomínio. `ph-app` precisa ficar **ao lado** dela. Se o subdomínio
+apontar para uma pasta dentro do `public_html` do site principal, crie-o como site separado.
+
+## Primeira instalação
+
+1. hPanel: crie o subdomínio, ative o SSL, selecione PHP 8.3+, crie o banco e o usuário e uma caixa de e-mail.
+2. Envie `ph-growth-studio-vX.Y.Z-producao.zip` e extraia em `domains/crm.phgrowth.com.br/` (os arquivos ocultos,
+   como `.htaccess`, precisam ir junto).
+3. No SSH:
+
+```bash
+cd ~/domains/crm.phgrowth.com.br/ph-app
+cp .env.production.example .env
+php artisan key:generate
+```
+
+4. Edite `.env` (banco e SMTP) e rode:
+
+```bash
+chmod 600 .env
+php artisan migrate --force
+php artisan config:cache && php artisan route:cache
+php artisan app:install
+```
+
+5. Cron Job (hPanel → Avançado → Cron Jobs), a cada minuto, ajustando usuário e caminho do PHP:
+
+```
+/usr/bin/php /home/USUARIO/domains/crm.phgrowth.com.br/ph-app/artisan schedule:run >/dev/null 2>&1
+```
+
+6. Após 2 minutos: `php artisan app:doctor`. Teste login e "Esqueci minha senha" (confere o e-mail) e ative o 2FA.
+
+## Atualização
+
+1. Faça backup (abaixo).
+2. `php artisan down`
+3. Extraia o novo ZIP de produção por cima. `.env` e `storage` não vêm no pacote com dados e são preservados.
+4. `php artisan migrate --force && php artisan config:cache && php artisan route:cache`
+5. `php artisan up && php artisan app:doctor`
+
+Para voltar atrás: reinstale o ZIP anterior e, se a versão nova alterou o banco, restaure o backup.
+
+## Backup e restauração
+
+Guarde **fora da Hostinger**: o dump do banco, `ph-app/.env` e `ph-app/storage/app`.
+
+```bash
+mysqldump --single-transaction --no-tablespaces -u USUARIO_DB -p NOME_DB | gzip > ~/backup-$(date +%F).sql.gz
+```
+
+```bash
+tar -czf ~/arquivos-$(date +%F).tar.gz -C ~/domains/crm.phgrowth.com.br/ph-app .env storage/app
+```
+
+Restauração: instale a mesma versão, devolva `.env` e `storage/app`, importe o dump com
+`gunzip -c backup.sql.gz | mysql -u USUARIO_DB -p NOME_DB` e rode `php artisan config:cache`.
+Teste uma restauração antes de confiar no backup. Os backups do próprio hPanel são um complemento.
+
+## Gerar o pacote
+
+```bash
+./scripts/build-release.sh
+```
+
+## Problemas comuns
+
+| Sintoma | Verifique |
+|---|---|
+| Erro 500 | `ph-app/storage/logs`; versão do PHP; permissões de `storage` e `bootstrap/cache` |
+| "Frontend não compilado" (503) | `public_html/app/index.html` existe? |
+| "A página expirou" no login | `APP_URL` correto e acesso por HTTPS |
+| E-mails não chegam | SMTP no `.env`, Cron ativo (os e-mails saem pela fila), SPF/DKIM do domínio |

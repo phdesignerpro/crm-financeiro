@@ -1,0 +1,35 @@
+# Segurança
+
+Os controles abaixo estão implementados, mas **o sistema não passou por teste de invasão nem auditoria externa**
+e não deve ser declarado "totalmente seguro".
+
+## Implementado
+
+- Senhas com bcrypt; mínimo de 12 caracteres com maiúscula, minúscula e número.
+- 2FA TOTP (segredo criptografado) com confirmação e códigos de recuperação.
+- Limites: login (5/min por e-mail e IP, 20/min por IP, 30/h por e-mail), 2FA, senha, convites e API.
+- Sem cadastro público; recuperação de senha não revela se o e-mail existe.
+- Sessão no banco, criptografada, cookie HttpOnly, SameSite=Lax e Secure em produção; troca e redefinição de senha
+  encerram sessões; desativação de usuário vale na requisição seguinte.
+- CSRF; consultas parametrizadas (Eloquent); React escapa a saída; CSP e demais cabeçalhos; HTTPS obrigatório.
+- Autorização no backend e regras contra escalonamento (ninguém concede o que não tem; último proprietário protegido).
+- Logotipo: só PNG/JPG/WebP, regravado no servidor e guardado fora da pasta pública.
+- Tokens de convite com hash; links sensíveis usam o fragmento da URL (não vai para logs do servidor).
+- `composer audit` e `npm audit` sem vulnerabilidades conhecidas em 23/12/2026.
+
+## Ainda pendente
+
+- Backup externo automatizado e teste de restauração (procedimento manual em DEPLOYMENT.md).
+- Obrigar 2FA por função; troca de e-mail com confirmação.
+- LGPD: exportação e anonimização de dados de titulares, política de privacidade e termos.
+- Antivírus em anexos (quando houver anexos), criptografia de tokens de integrações (V0.6+).
+- Revisão de segurança independente antes da V1.0 ou de vender como SaaS.
+
+## Cuidados operacionais
+
+- Nunca versionar ou compartilhar `.env`. **Guarde a `APP_KEY` em local seguro**: sem ela não se recuperam os
+  dados criptografados (2FA), e trocá-la derruba as sessões.
+- `APP_DEBUG=false` em produção. Rode as auditorias de dependências a cada atualização.
+- Dados tratados (LGPD): nome, e-mail, IP e navegador (sessões e auditoria). Retenção da auditoria:
+  `AUDIT_RETENTION_DAYS` (padrão 365).
+- Vulnerabilidades: reporte de forma privada ao responsável pelo projeto, sem abrir issue pública.

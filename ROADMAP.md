@@ -1,0 +1,21 @@
+# Roadmap
+
+Cada versão só começa depois da aprovação da anterior.
+
+| Versão | Conteúdo | Situação |
+|---|---|---|
+| 0.1 | Fundação: arquitetura, autenticação, organizações, permissões, layout | Em homologação |
+| 0.2 | Clientes, dashboard, serviços contratados, histórico | — |
+| 0.3 | CRM: leads, Kanban, propostas em PDF, follow-up, conversão | — |
+| 0.4 | Projetos, tarefas, checklists, templates, calendário, horas | — |
+| 0.5 | Financeiro: receitas, despesas, mensalidades, fluxo de caixa, lucratividade | — |
+| 0.6 | Social media: planejamento, biblioteca, aprovações, publicação via Meta | — |
+| 0.7 | Tráfego pago: Meta Ads e Google Ads, sincronização, métricas | — |
+| 0.8 | Sites, landing pages, domínios, hospedagens, manutenções | — |
+| 0.9 | PH Growth Intelligence, benchmarks, relatórios, custos de IA | — |
+| 1.0 | Portal do cliente, automações finais, revisão de segurança, desempenho, produção | — |
+
+## Prazos externos a antecipar
+
+- **Meta** (V0.6/0.7): app no Meta for Developers, verificação da empresa e análise das permissões. Iniciar antes.
+- **Google Ads** (V0.7): developer token aprovado em uma conta administradora (MCC) e tela de consentimento OAuth.

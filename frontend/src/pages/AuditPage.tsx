@@ -1,0 +1,75 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Alert, Button, Card, Loading, PageHeader } from '../components/ui'
+import { api } from '../lib/api'
+import { formatDateTime, useSession } from '../lib/session'
+import type { AuditEntry, Paginated } from '../lib/types'
+
+const ACTIONS: Record<string, string> = {
+  'auth.login': 'Entrou no sistema',
+  'auth.logout': 'Saiu do sistema',
+  'auth.failed': 'Tentativa de login com senha incorreta',
+  'auth.password_changed': 'Alterou a senha',
+  'auth.password_reset': 'Redefiniu a senha',
+  'auth.sessions_revoked': 'Encerrou sessões',
+  'auth.2fa_enabled': 'Ativou a verificação em duas etapas',
+  'auth.2fa_disabled': 'Desativou a verificação em duas etapas',
+  'auth.2fa_reset_cli': 'Verificação em duas etapas removida pelo servidor',
+  'organization.updated': 'Alterou a organização',
+  'organization.logo_updated': 'Alterou o logotipo',
+  'organization.logo_removed': 'Removeu o logotipo',
+  'member.updated': 'Alterou o acesso de um usuário',
+  'invitation.created': 'Criou um convite',
+  'invitation.revoked': 'Cancelou um convite',
+  'invitation.accepted': 'Aceitou um convite',
+  'role.created': 'Criou uma função',
+  'role.updated': 'Alterou uma função',
+  'role.deleted': 'Excluiu uma função',
+}
+
+export default function AuditPage() {
+  const { organization } = useSession()
+  const [page, setPage] = useState(1)
+  const query = useQuery({ queryKey: ['audit', page], queryFn: () => api<Paginated<AuditEntry>>(`/audit-logs?page=${page}`), placeholderData: keepPreviousData })
+
+  return (
+    <>
+      <PageHeader title="Auditoria" description="Acessos e alterações importantes, do mais recente ao mais antigo." />
+      <Card>
+        {query.isPending ? <Loading /> : query.isError ? <Alert>{query.error.message}</Alert> : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-muted">
+                  <tr className="border-b border-line">
+                    <th className="py-2 pr-4 font-medium">Data</th><th className="py-2 pr-4 font-medium">Usuário</th><th className="py-2 pr-4 font-medium">Ação</th><th className="py-2 font-medium">IP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {query.data.data.map((log) => (
+                    <tr key={log.id} className="border-b border-line align-top last:border-0">
+                      <td className="whitespace-nowrap py-2 pr-4 text-muted">{formatDateTime(log.created_at, organization.timezone)}</td>
+                      <td className="py-2 pr-4">{log.user ?? '—'}</td>
+                      <td className="py-2 pr-4">
+                        {ACTIONS[log.action] ?? log.action}
+                        {log.details && <span className="block max-w-md truncate text-xs text-muted" title={JSON.stringify(log.details)}>{Object.values(log.details).flat().filter((v) => typeof v === 'string').join(' · ')}</span>}
+                      </td>
+                      <td className="py-2 text-muted">{log.ip_address}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {query.data.last_page > 1 && (
+              <div className="mt-4 flex items-center justify-end gap-2 text-sm">
+                <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button>
+                <span className="text-muted">{query.data.current_page} de {query.data.last_page}</span>
+                <Button variant="secondary" disabled={page >= query.data.last_page} onClick={() => setPage(page + 1)}>Próxima</Button>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </>
+  )
+}

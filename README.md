@@ -1,97 +1,66 @@
-# Meu Caixa — CRM financeiro pessoal e profissional
+# PH Growth Studio
 
-Sistema web de gestão financeira (Next.js + React + TypeScript + Tailwind + Recharts + Lucide), pronto para Supabase
-(Auth + PostgreSQL + Row Level Security). Interface em português do Brasil, valores em R$ e datas `dd/mm/aaaa`.
+Plataforma de gestão para agência de marketing digital (PH Growth). Versão atual: **0.1.0 — Fundação**.
 
-## Como rodar
+Backend Laravel 13 (API), frontend React + TypeScript + Vite + Tailwind, banco MariaDB/MySQL. Sem Docker, Redis,
+VPS ou serviços pagos. Português do Brasil, fuso `America/Sao_Paulo`.
+
+## O que a V0.1 entrega
+
+Login, recuperação de senha, verificação em duas etapas, sessões; organizações, usuários, convites, funções e
+permissões (com exceções por usuário); identidade visual por agência; auditoria; layout responsivo claro/escuro.
+
+## Rodar localmente
+
+Requisitos: PHP 8.3+ (extensões `curl dom fileinfo gd intl mbstring openssl pdo_mysql xml zip`), Composer 2,
+Node 20.19+ ou 22.12+, MariaDB 10.11+ ou MySQL 8+.
+
+1. Crie o banco (e um usuário com acesso a ele):
+
+```sql
+CREATE DATABASE ph_studio CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+2. Backend:
 
 ```bash
+cd backend
+composer install
+cp .env.example .env          # preencha DB_USERNAME e DB_PASSWORD
+php artisan key:generate
+php artisan migrate
+php artisan app:install       # cria a agência e o seu usuário (pede a senha)
+php artisan serve             # http://127.0.0.1:8000
+```
+
+3. Frontend (outro terminal):
+
+```bash
+cd frontend
 npm install
-npm run dev          # http://localhost:3000
-npm test             # regras financeiras (Vitest)
-npm run typecheck && npm run build
+npm run dev                   # abra http://localhost:5173
 ```
 
-**Modo demonstração (padrão):** sem variáveis de ambiente o sistema abre direto com dados fictícios realistas, salvos
-apenas no `localStorage` do navegador. Não há login nesse modo (não existe usuário a proteger). Em *Configurações* dá
-para recarregar a demo ou apagar tudo.
+Acesse sempre por `http://localhost:5173` (é o `APP_URL` local, usado nos links de convite e de senha).
+E-mails em modo local não são enviados: aparecem em `backend/storage/logs/`.
 
-**Modo Supabase (produção):**
+## Testes
 
-1. Crie um projeto no Supabase e rode, nesta ordem, `supabase/migrations/0001_parte1_base.sql`, `0002_parte2_lancamentos.sql` e `0003_parte3_seguranca_rls.sql` (SQL Editor ou `supabase db push`).
-2. Copie `.env.example` para `.env.local` e preencha `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-3. Com isso: login/cadastro reais, `src/proxy.ts` protege todas as rotas e os dados passam a ser lidos/gravados no Postgres.
+Os testes usam um banco separado, **apagado a cada execução**: crie `ph_studio_test` e dê acesso ao mesmo usuário.
 
-> A chave `service_role` **nunca** é usada nem deve ser exposta. O navegador só usa a chave `anon`; o isolamento é feito
-> por RLS (`user_id = auth.uid()` em todas as tabelas + trigger que impede referenciar linhas de outro usuário).
-> O caminho Supabase foi escrito contra a API oficial mas **não foi exercitado contra um projeto real neste ambiente** —
-> valide o schema e o login no seu projeto antes de usar dados reais.
-
-## Arquitetura
-
-```
-src/
-  app/            rotas (App Router): login + (app)/{dashboard,movimentacoes,contas,cartoes,...}
-  components/
-    ui/           Card, Button, Modal, Form (MoneyInput, TagsInput...), Tabs, StatCard, ProgressBar, Confirm
-    charts/       ChartKit (Recharts: barras, área, rosca, empilhado)
-    forms/        EntryModal (nova movimentação), EntityForm (formulário guiado por configuração)
-    layout/       AppShell, sidebar, menu de "Nova movimentação", notificações, tema
-    dashboard/    AvailableCard, Upcoming, CustomizeModal
-    transactions/ TransactionList (editar, duplicar, excluir, marcar pago)
-  services/       regras de negócio PURAS (sem React): finance, commitments, schedule, cashflow, health, insights,
-                  assistant, simulator, reports, notifications, planning, professional, networth, commands
-  hooks/          useStore (store externo + useSyncExternalStore), useData/useToday/useActions
-  database/       repository (interface), local-repository, supabase-repository, seed (demo), defaults
-  types/          modelo de domínio
-  utils/          money (centavos), date, labels, csv
-supabase/migrations/000{1,2,3}_*.sql   schema (3 partes) + RLS
+```bash
+cd backend && php artisan test
 ```
 
-**Camadas:** `pages → hooks/store → services (puros) → database (repositório)`. O store persiste por operações
-(`upsert/delete`), então trocar `LocalRepository` por `SupabaseRepository` não altera nenhuma tela. Integração bancária
-futura: basta um importador que gere `Transaction`s (já têm conta, status e origem).
+```bash
+cd frontend && npm run typecheck && npm run build
+```
 
-**Dinheiro:** sempre inteiro em centavos no app e `numeric(14,2)` no banco — nunca `float`.
+## Documentação
 
-## Regras de contabilização (testadas em `finance.test.ts`)
+[Arquitetura](ARCHITECTURE.md) · [Banco](DATABASE.md) · [API](API.md) · [Segurança](SECURITY.md) ·
+[Implantação](DEPLOYMENT.md) · [Homologação](docs/HOMOLOGACAO-V0.1.md) · [Roadmap](ROADMAP.md) ·
+[Changelog](CHANGELOG.md) · [Handoff](HANDOFF.md)
 
-| Operação | Receita/Despesa | Saldo da conta |
-|---|---|---|
-| Entrada / Saída | conta | muda |
-| **Transferência** | **não conta** | origem −, destino + |
-| **Compra no cartão** | conta como despesa (na data da compra/parcela) | **não muda** |
-| **Pagamento de fatura** | **não conta** (evita dupla contagem) | conta −, fatura quitada |
-| Aporte em investimento | não é despesa; vira patrimônio | conta − |
-
-- **Fatura:** compra até o dia de fechamento entra na fatura do mês; depois, na seguinte. Vencimento = próximo dia de vencimento após o fechamento.
-- **Parcelas:** compra parcelada gera N lançamentos (resto de centavos na 1ª); é possível antecipar (com desconto) ou cancelar as futuras.
-- **Recorrências/assinaturas:** ocorrências vencidas viram lançamentos ao abrir o app (idempotente); as futuras são
-  projetadas (calendário, fluxo de caixa, faturas, "Disponível de verdade").
-
-## "Disponível de verdade"
-
-`saldo em contas (sem investimentos) − contas a pagar − despesas programadas − faturas − parcelas − aportes programados
-restantes do mês − reserva − impostos reservados`, no horizonte configurável (30 dias).
-
-## Fluxo das principais entidades
-
-`Conta` ← `Movimentação` → `Categoria/Subcategoria` · `Cartão` ← `Compra` (parcelada → `Plano de parcelas`) →
-`Fatura` (calculada) ← `Pagamento de fatura` → `Conta` · `Assinatura/Recorrência` → lançamentos reais + projeção ·
-`Cliente` → `Cobrança` → (recebida) → `Entrada profissional` na conta · `Investimento` → aportes/resgates →
-`Patrimônio` (+ contas + bens − passivos − faturas) → fechamento mensal (`snapshots`).
-
-## Telas
-
-Dashboard · Movimentações · Contas · Cartões de Crédito · Assinaturas · Planejamento (orçamento, fluxo de caixa,
-calendário, fixas × variáveis) · Metas · Reserva de Emergência · Investimentos · Patrimônio · Finanças Profissionais ·
-Relatórios (CSV/PDF via impressão) · Insights (insights, saúde financeira, assistente) · Simulador "E se?" ·
-Configurações (categorias, parâmetros, dados) · Notificações · Login.
-
-## Limitações conhecidas
-
-- O **Assistente** é baseado em regras: entende as perguntas do escopo (gastos por categoria/período, assinaturas,
-  parcelas, economia, projeção, "posso gastar R$ X?") e responde com cálculos reais, mas não é um LLM.
-- Exportação: CSV e impressão/PDF do navegador (PDF/Excel nativos ficam para uma próxima etapa).
-- Investimentos: conteúdo educativo; não recomenda produtos nem garante retorno.
-- Valores de patrimônio de meses anteriores vêm de fechamentos salvos (não são reconstruídos retroativamente).
+`legacy/meu-caixa/` guarda o sistema que ocupava este repositório (finanças pessoais em Next.js). Não faz parte
+do PH Growth Studio e foi apenas movido, sem alterações.

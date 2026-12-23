@@ -1,0 +1,40 @@
+# API interna
+
+Mesma origem, JSON, sessão em cookie. Requisições que alteram dados enviam `X-XSRF-TOKEN` (cookie obtido em
+`GET /api/csrf`). Erros: 401 sem sessão · 403 sem permissão · 404 inexistente ou de outra organização ·
+419 CSRF · 422 validação (`errors`) · 423 confirmar senha · 429 excesso de tentativas. Não há tokens para
+integrações externas nesta versão.
+
+## Autenticação (Fortify), prefixo `/api/auth`
+
+| Método e rota | Corpo |
+|---|---|
+| POST `/login` | `email`, `password` → `{two_factor}` |
+| POST `/two-factor-challenge` | `code` ou `recovery_code` |
+| POST `/logout` | |
+| POST `/forgot-password` | `email` |
+| POST `/reset-password` | `token`, `email`, `password`, `password_confirmation` |
+| PUT `/user/profile-information` | `name` |
+| PUT `/user/password` | `current_password`, `password`, `password_confirmation` |
+| POST `/user/confirm-password` | `password` |
+| POST, DELETE `/user/two-factor-authentication` | exige senha confirmada |
+| POST `/user/confirmed-two-factor-authentication` | `code` |
+| GET `/user/two-factor-qr-code`, `-secret-key`, `-recovery-codes` | exige senha confirmada |
+
+## Aplicação, prefixo `/api`
+
+| Método e rota | Permissão |
+|---|---|
+| GET `/me`; POST `/organizations/switch` (`organization_id`) | autenticado |
+| GET, DELETE `/profile/sessions`; DELETE `/profile/sessions/{id}` | autenticado |
+| GET `/organization`, `/organization/logo` | `organization.view` (logo: qualquer membro) |
+| PATCH `/organization` (`name`, `primary_color`, `timezone`); POST, DELETE `/organization/logo` | `organization.manage` |
+| GET `/members?search=&page=` | `users.view` |
+| PATCH `/members/{id}` (`role_id`, `is_active`, `granted`, `revoked`) | `users.manage` |
+| GET `/invitations` | `users.view` |
+| POST `/invitations` (`email`, `role_id`), DELETE `/invitations/{id}` | `users.manage` |
+| POST `/invitations/lookup`, `/invitations/accept` (`token`, …) | pública, com o token |
+| GET `/roles` | `roles.view` ou `users.manage` |
+| POST `/roles`, PATCH/DELETE `/roles/{id}` (`name`, `permissions`) | `roles.manage` |
+| GET `/audit-logs?page=` | `audit.view` |
+| GET `/up` (fora de `/api`) | verificação de saúde |

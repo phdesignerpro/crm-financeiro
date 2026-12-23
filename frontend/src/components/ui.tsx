@@ -1,0 +1,121 @@
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { ApiError } from '../lib/api'
+
+const variants = {
+  primary: 'bg-brand text-white hover:bg-brand-hover',
+  secondary: 'border border-line bg-surface hover:bg-canvas',
+  danger: 'border border-red-500/40 text-red-600 hover:bg-red-500/10 dark:text-red-400',
+}
+
+export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof variants }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${className}`}
+    />
+  )
+}
+
+const control = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink disabled:opacity-60'
+
+export function Field({ label, error, hint, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string }) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">{label}</label>
+      <input id={id} {...props} className={control} aria-invalid={!!error} />
+      {hint && !error && <p className="mt-1 text-xs text-muted">{hint}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  )
+}
+
+export function Select({ label, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">{label}</label>
+      <select id={id} {...props} className={control}>{children}</select>
+    </div>
+  )
+}
+
+export const Card = ({ title, description, children, className = '' }: { title?: string; description?: string; children: ReactNode; className?: string }) => (
+  <section className={`rounded-2xl border border-line bg-surface p-5 ${className}`}>
+    {title && <h2 className="text-base font-semibold">{title}</h2>}
+    {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    <div className={title ? 'mt-4' : ''}>{children}</div>
+  </section>
+)
+
+export const PageHeader = ({ title, description, action }: { title: string; description?: string; action?: ReactNode }) => (
+  <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    </div>
+    {action}
+  </div>
+)
+
+export const Badge = ({ tone = 'neutral', children }: { tone?: 'neutral' | 'good' | 'warn' | 'brand'; children: ReactNode }) => {
+  const tones = {
+    neutral: 'bg-canvas text-muted',
+    good: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+    warn: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    brand: 'bg-brand-soft text-brand-ink',
+  }
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
+}
+
+export const Alert = ({ tone = 'error', children }: { tone?: 'error' | 'success' | 'info'; children: ReactNode }) => {
+  if (!children) return null
+  const tones = {
+    error: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+    success: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    info: 'border-line bg-canvas text-muted',
+  }
+  return <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-sm ${tones[tone]}`}>{children}</div>
+}
+
+export const Loading = () => <p className="py-8 text-center text-sm text-muted">Carregando…</p>
+
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { ref.current?.showModal() }, [])
+  return (
+    <dialog ref={ref} onClose={onClose} className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-lg p-1 text-muted hover:bg-canvas"><X size={18} /></button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+
+/** Envio de formulário com estado de carregamento e erros da API. */
+export function useSubmit(action: () => Promise<void>) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<ApiError | null>(null)
+
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+    } catch (e) {
+      setError(e instanceof ApiError ? e : new ApiError(0, 'Sem conexão com o servidor.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const field = (name: string) => error?.errors[name]?.[0]
+  const message = error && Object.keys(error.errors).length === 0 ? error.message : undefined
+
+  return { submit, busy, error, field, message }
+}
