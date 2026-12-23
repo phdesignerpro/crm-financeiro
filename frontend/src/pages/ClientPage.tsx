@@ -235,6 +235,7 @@ function ContractModal({ clientId, item, onClose }: { clientId: number; item: Co
     status: item?.status ?? 'active',
     start_date: item?.start_date ?? new Date().toLocaleDateString('en-CA'),
     end_date: item?.end_date ?? '',
+    due_day: String(item?.due_day ?? 10),
     description: item?.description ?? '',
   })
   const [invalid, setInvalid] = useState('')
@@ -242,7 +243,7 @@ function ContractModal({ clientId, item, onClose }: { clientId: number; item: Co
     const amount = parseAmount(data.amount)
     if (amount === null) return setInvalid('Informe um valor como 1.500,00.')
     setInvalid('')
-    await api(`/clients/${clientId}/services${item ? `/${item.id}` : ''}`, item ? 'PATCH' : 'POST', { ...data, amount, end_date: data.end_date || null })
+    await api(`/clients/${clientId}/services${item ? `/${item.id}` : ''}`, item ? 'PATCH' : 'POST', { ...data, amount, end_date: data.end_date || null, due_day: data.due_day || null })
     await refresh()
     onClose()
   })
@@ -265,6 +266,7 @@ function ContractModal({ clientId, item, onClose }: { clientId: number; item: Co
             <Select label="Cobrança" {...bind('billing')}>{Object.entries(BILLING).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
             <Field label="Início" type="date" {...bind('start_date')} error={form.field('start_date')} required />
             <Field label="Término (opcional)" type="date" {...bind('end_date')} error={form.field('end_date')} />
+            <Field label="Dia do vencimento" type="number" min={1} max={31} {...bind('due_day')} error={form.field('due_day')} />
             <Select label="Situação" {...bind('status')}>{Object.entries(SERVICE_STATUSES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
           </div>
           <Field label="Descrição (opcional)" {...bind('description')} maxLength={255} />

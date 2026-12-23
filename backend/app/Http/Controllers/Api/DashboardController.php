@@ -9,6 +9,7 @@ use App\Models\ClientService;
 use App\Models\Lead;
 use App\Models\Proposal;
 use App\Models\Task;
+use App\Services\FinanceReport;
 use App\Support\ClientOptions;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
@@ -109,6 +110,11 @@ class DashboardController extends Controller
                     ->where('due_date', '<=', $today->addDays(14)->toDateString())->orderBy('due_date')->limit(8)->get()
                     ->map(fn (Task $t) => ['id' => $t->id, 'project_id' => $t->project_id, 'title' => $t->title, 'project' => $t->project->name, 'due_date' => $t->due_date->toDateString()]),
             ];
+        }
+
+        if (Gate::allows('finance.view')) {
+            $report = app(FinanceReport::class)->build($today, $today, $today->toDateString());
+            $data['finance'] = $report['totals'] + ['received' => $report['months'][0]['received'], 'overdue' => $report['overdue']];
         }
 
         if (Gate::allows('clients.financial')) {

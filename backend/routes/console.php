@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\FinanceGenerator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,10 @@ Schedule::call(fn () => Cache::forever('cron.heartbeat', now()->toIso8601String(
 
 Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-time' => 50, '--tries' => 3, '--backoff' => 60]))
     ->everyMinute()->name('queue')->withoutOverlapping(5);
+
+// Mensalidades e despesas fixas do mês. Idempotente: pode rodar várias vezes.
+Schedule::call(fn () => app(FinanceGenerator::class)->currentMonthForAll())
+    ->dailyAt('04:11')->timezone('America/Sao_Paulo')->name('finance')->withoutOverlapping();
 
 Schedule::call(function () {
     $days = (int) config('app.audit_retention_days');

@@ -77,3 +77,10 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | POST, PUT, DELETE | `/api/tasks/{id}/status`, `checklist`, `comments`, `attachments`, `time`, `timer`; `/timer/stop`, `/time/{id}` | `projects.work` |
 | POST, PATCH, DELETE | `/api/projects…`, `/tasks/{id}`, `/project-templates…` | `projects.manage` |
 | GET, POST | `/api/notices`, `/notices/read` | próprios avisos |
+
+## Financeiro (V0.5)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/finance/options`, `entries`, `summary`, `recurrences`, `export.csv`, `report.pdf` | `finance.view` |
+| POST, PATCH, DELETE | `/api/finance/entries…`, `generate`, `recurrences…`, `categories…` | `finance.manage` |

@@ -47,3 +47,9 @@ e não deve ser declarado "totalmente seguro".
 - Mesmo isolamento por organização; responsável, cliente, dependência e anexo de outra agência são recusados.
 - Anexos fora da pasta pública, com tipo e tamanho validados, entregues só como download.
 - `projects.view` mostra todos os projetos da agência, inclusive o nome do cliente; não há visibilidade por projeto.
+
+## Financeiro (V0.5)
+
+- Acesso restrito a `finance.view`/`finance.manage`; lançamentos, baixas, exclusões e exportações são auditados.
+- CSV neutraliza textos que poderiam virar fórmulas na planilha.
+- Recomendado: 2FA para quem tem acesso financeiro e cópia periódica dos backups para fora do servidor.

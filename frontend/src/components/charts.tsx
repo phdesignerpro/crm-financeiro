@@ -20,7 +20,7 @@ export default function Bars({ data, format, name, horizontal = false }: { data:
             ) : (
               <>
                 <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={{ stroke: 'var(--line)' }} />
-                <YAxis allowDecimals={false} width={32} tick={tick} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} width={48} tickFormatter={(v: number) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(v)} tick={tick} tickLine={false} axisLine={false} />
               </>
             )}
             <Tooltip cursor={{ fill: 'var(--line)', opacity: 0.4 }} content={({ active, payload }) => active && payload?.length ? (

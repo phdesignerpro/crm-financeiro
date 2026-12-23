@@ -1,6 +1,19 @@
 # Changelog
 
-## 0.4.0 — Projetos e tarefas (aguardando homologação)
+## 0.5.0 — Financeiro (aguardando homologação)
+
+- Receitas e despesas com categorias, vencimento, baixa, estorno e atraso.
+- Mensalidades geradas dos serviços contratados e despesas fixas, sem duplicar (cron diário e botão).
+- Resumo com lucro por mês, fluxo de caixa, inadimplência, despesas por categoria e resultado por cliente.
+- Verba de anúncios separada de receita, despesa e lucro.
+- Exportação em CSV e PDF; indicadores do mês no painel.
+- Dia de vencimento no serviço contratado.
+- Permissões novas: `finance.view`, `finance.manage` (só Proprietário e Administrador).
+
+Atualização a partir da 0.4.0: uma migration nova, sem alterar dados existentes. No primeiro cron das 4h11,
+são geradas as mensalidades do mês atual para os serviços já contratados.
+
+## 0.4.0 — Projetos e tarefas
 
 - Projetos ligados a clientes (ou internos), com responsável, prazo, percentual de conclusão e modelos reutilizáveis.
 - Tarefas em quadro, lista e calendário; prioridade, subtarefas, checklist, dependências, recorrência e entregas.

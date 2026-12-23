@@ -59,6 +59,7 @@ class ClientServiceController extends Controller
         $data = $request->validate([
             'service_id' => ['required', 'integer'],
             'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999.99'],
+            'due_day' => ['nullable', 'integer', 'min:1', 'max:31'],
             'billing' => ['required', Rule::in(array_keys(ClientOptions::BILLING))],
             'status' => ['required', Rule::in(array_keys(ClientOptions::SERVICE_STATUSES))],
             'start_date' => ['required', 'date_format:Y-m-d'],
@@ -85,6 +86,7 @@ class ClientServiceController extends Controller
             'name' => $item->service->name,
             'type' => $item->service->type,
             'billing' => $item->billing,
+            'due_day' => $item->due_day,
             'status' => $item->status,
             'start_date' => $item->start_date->toDateString(),
             'end_date' => $item->end_date?->toDateString(),

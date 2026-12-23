@@ -10,6 +10,9 @@ use App\Http\Controllers\Api\ClientDocumentController;
 use App\Http\Controllers\Api\ClientServiceController;
 use App\Http\Controllers\Api\CrmReportController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\FinanceEntryController;
+use App\Http\Controllers\Api\FinanceReportController;
+use App\Http\Controllers\Api\FinanceSetupController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\MemberController;
@@ -82,6 +85,25 @@ Route::prefix('api')->group(function () {
         Route::get('timer', [TaskWorkController::class, 'running']);
         Route::post('timer/stop', [TaskWorkController::class, 'stopTimer']);
         Route::delete('time/{entry}', [TaskWorkController::class, 'removeTime']);
+
+        Route::prefix('finance')->group(function () {
+            Route::get('options', [FinanceEntryController::class, 'options']);
+            Route::get('entries', [FinanceEntryController::class, 'index']);
+            Route::post('entries', [FinanceEntryController::class, 'store']);
+            Route::patch('entries/{entry}', [FinanceEntryController::class, 'update']);
+            Route::post('entries/{entry}/pay', [FinanceEntryController::class, 'pay']);
+            Route::delete('entries/{entry}', [FinanceEntryController::class, 'destroy']);
+            Route::post('generate', [FinanceEntryController::class, 'generate']);
+            Route::get('export.csv', [FinanceEntryController::class, 'csv']);
+            Route::get('summary', [FinanceReportController::class, 'summary']);
+            Route::get('report.pdf', [FinanceReportController::class, 'pdf']);
+            Route::get('recurrences', [FinanceSetupController::class, 'recurrences']);
+            Route::post('recurrences', [FinanceSetupController::class, 'storeRecurrence']);
+            Route::patch('recurrences/{recurrence}', [FinanceSetupController::class, 'updateRecurrence']);
+            Route::delete('recurrences/{recurrence}', [FinanceSetupController::class, 'destroyRecurrence']);
+            Route::post('categories', [FinanceSetupController::class, 'storeCategory']);
+            Route::delete('categories/{category}', [FinanceSetupController::class, 'destroyCategory']);
+        });
 
         Route::prefix('crm')->group(function () {
             Route::get('board', [LeadController::class, 'board']);

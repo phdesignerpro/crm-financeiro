@@ -12,6 +12,7 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
   { to: '/clientes', label: 'Clientes', icon: UserRound, permission: 'clients.view' },
   { to: '/crm', label: 'CRM comercial', icon: Target, permission: 'crm.view' },
   { to: '/projetos', label: 'Projetos', icon: FolderKanban, permission: 'projects.view' },
+  { to: '/financeiro', label: 'Financeiro', icon: Wallet, permission: 'finance.view' },
   { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
   { to: '/funcoes', label: 'Funções e permissões', icon: KeyRound, permission: 'roles.view' },
@@ -20,7 +21,6 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
 ]
 
 const upcoming: [string, LucideIcon, string][] = [
-  ['Financeiro', Wallet, '0.5'],
   ['Social media', CalendarDays, '0.6'],
   ['Tráfego pago', Megaphone, '0.7'],
   ['Sites', Globe, '0.8'],

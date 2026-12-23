@@ -37,6 +37,7 @@ export interface Contracted {
   name: string
   type: keyof typeof SERVICE_TYPES
   billing: keyof typeof BILLING
+  due_day: number | null
   status: keyof typeof SERVICE_STATUSES
   start_date: string
   end_date: string | null
@@ -55,5 +56,6 @@ export interface Dashboard {
   activities: (Omit<Activity, 'type'> & { client_id: number; client: string })[]
   crm?: { open_leads: number; sent_proposals: number; follow_ups_due: number }
   projects?: { open_tasks: number; overdue: number; deliveries: { id: number; project_id: number; title: string; project: string; due_date: string }[] }
+  finance?: { income: string; expense: string; profit: string; received: string; overdue: { count: number; amount: string } }
   financial?: { reference_date: string; monthly_recurring: string; one_time_in_period: string; by_service_type: { type: keyof typeof SERVICE_TYPES; total: string }[] }
 }

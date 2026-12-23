@@ -8,15 +8,16 @@ Protótipo visual aprovado: link no briefing original do projeto (não publicado
 Processo: uma versão por vez; só avançar após aprovação do responsável.
 
 ## Estado
-0.2.0 e 0.3.0 aprovadas. Produção na Hostinger (app.phgrowth.com.br) atualizada para a 0.3.0 com `atualizar.sh`.
-Pendências em produção: SMTP não configurado; upload de 10 MB não testado.
-Versão 0.4.0 (projetos e tarefas) implementada, **aguardando homologação**. Não iniciar a 0.5 sem aprovação.
+0.2.0 a 0.4.0 aprovadas. Produção na Hostinger (app.phgrowth.com.br) atualizada para a 0.4.0 com `atualizar.sh`.
+Pendências em produção: SMTP não configurado; upload de 10 MB não confirmado; sem rotina de cópia dos backups para fora.
+Versão 0.5.0 (financeiro) implementada, **aguardando homologação**. Não iniciar a 0.6 sem aprovação.
 
-Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.4.md e SECURITY.md.
+Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.5.md e SECURITY.md.
 
 ## Próximos passos
-1. Atualizar a instalação para a 0.4 com `atualizar.sh` e homologar.
-2. Após aprovação, V0.5: receitas, despesas, mensalidades, fluxo de caixa, lucratividade.
+1. Atualizar a instalação para a 0.5 com `atualizar.sh` e homologar.
+2. Após aprovação, V0.6: social media (planejamento, biblioteca, aprovações; publicação via API oficial da Meta).
+3. Iniciar com antecedência o app no Meta for Developers e a verificação da empresa.
 
 ## Para continuar o desenvolvimento
 - Novo módulo: seguir a lista em "Isolamento entre organizações" (ARCHITECTURE.md).

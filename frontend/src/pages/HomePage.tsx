@@ -110,6 +110,18 @@ function Panel() {
             </Link>
           )}
 
+          {data.finance && (
+            <Link to="/financeiro" className="mt-4 block">
+              <Card title="Financeiro do mês">
+                <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {([['Receitas', data.finance.income], ['Recebido', data.finance.received], ['Despesas', data.finance.expense], ['Lucro previsto', data.finance.profit], [`Em atraso (${data.finance.overdue.count})`, data.finance.overdue.amount]] as const).map(([label, value]) => (
+                    <div key={label}><dt className="text-sm text-muted">{label}</dt><dd className="text-xl font-semibold tabular-nums">{money(value)}</dd></div>
+                  ))}
+                </dl>
+              </Card>
+            </Link>
+          )}
+
           {data.projects && (
             <Card title={`Tarefas: ${data.projects.open_tasks} abertas, ${data.projects.overdue} atrasadas`} description="Entregas atrasadas e dos próximos 14 dias" className="mt-4">
               {data.projects.deliveries.length === 0 ? <p className="text-sm text-muted">Nenhuma entrega no período.</p> : (

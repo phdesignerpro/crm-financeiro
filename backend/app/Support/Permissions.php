@@ -24,6 +24,8 @@ final class Permissions
         'projects.view' => ['Projetos', 'Ver projetos, tarefas e horas'],
         'projects.work' => ['Projetos', 'Atualizar tarefas, comentar, anexar e registrar horas'],
         'projects.manage' => ['Projetos', 'Criar, editar e excluir projetos, tarefas e modelos'],
+        'finance.view' => ['Financeiro', 'Ver receitas, despesas, lucro e relatórios'],
+        'finance.manage' => ['Financeiro', 'Lançar, baixar, editar e excluir lançamentos'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 

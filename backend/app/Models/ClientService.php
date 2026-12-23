@@ -10,13 +10,13 @@ class ClientService extends Model
 {
     use BelongsToOrganization;
 
-    protected $fillable = ['service_id', 'amount', 'billing', 'status', 'start_date', 'end_date', 'description'];
+    protected $fillable = ['service_id', 'amount', 'billing', 'due_day', 'status', 'start_date', 'end_date', 'description'];
 
     protected $attributes = ['status' => 'active'];
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'start_date' => 'date:Y-m-d', 'end_date' => 'date:Y-m-d'];
+        return ['amount' => 'decimal:2', 'due_day' => 'integer', 'start_date' => 'date:Y-m-d', 'end_date' => 'date:Y-m-d'];
     }
 
     public function service(): BelongsTo

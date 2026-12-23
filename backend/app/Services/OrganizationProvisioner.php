@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\FinanceCategory;
 use App\Models\Organization;
 use App\Models\PipelineStage;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\CrmOptions;
+use App\Support\FinanceOptions;
 use App\Support\Permissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -42,6 +44,10 @@ class OrganizationProvisioner
                 $organization->hasMany(PipelineStage::class)->make([
                     'name' => $stageName, 'kind' => $kind, 'probability' => $probability, 'position' => $position,
                 ])->save();
+            }
+
+            foreach (FinanceOptions::DEFAULT_CATEGORIES as [$kind, $categoryName]) {
+                $organization->hasMany(FinanceCategory::class)->make(['kind' => $kind, 'name' => $categoryName])->save();
             }
 
             $organization->memberships()->make(['user_id' => $owner->id, 'role_id' => $ownerRole->id])->save();

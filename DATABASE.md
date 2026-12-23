@@ -44,3 +44,9 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 - `task_dependencies`, `task_events` (comentários e histórico), `task_attachments`, `time_entries`.
 - `project_templates` (tarefas em JSON com prazo relativo) e `notices` (avisos por usuário).
 - Recorrência: a próxima tarefa é criada ao concluir a atual (`recurrence_spawned` impede duplicar).
+
+## Financeiro (V0.5)
+
+- `finance_entries` (`kind` = income, expense, ad_spend; exclusão lógica; `competence` = 1º dia do mês).
+- `finance_recurrences` (despesas fixas) e `finance_categories`; `client_services.due_day`.
+- Índices únicos (contrato, mês) e (despesa fixa, mês) impedem geração repetida.
