@@ -228,6 +228,15 @@ function PostForm({ post, client, onClose, onSaved }: { post?: Post; client?: st
   )
 }
 
+function Entry({ event: e, zone }: { event: Post['events'][number]; zone: string }) {
+  return (
+    <li className={e.type === 'system' ? '' : 'rounded-lg bg-canvas p-2'}>
+      <p className={e.type === 'system' ? 'text-muted [overflow-wrap:anywhere]' : 'whitespace-pre-wrap [overflow-wrap:anywhere]'}>{e.body}</p>
+      <p className="text-xs text-muted">{e.author ?? '—'} · {formatDateTime(e.created_at, zone)}</p>
+    </li>
+  )
+}
+
 function PostModal({ id, onClose }: { id: number; onClose: () => void }) {
   const { can, organization } = useSession()
   const refresh = useRefresh()
@@ -316,13 +325,16 @@ function PostModal({ id, onClose }: { id: number; onClose: () => void }) {
             </form>
           )}
           <ul className="space-y-2 text-sm">
-            {post.events.map((e) => (
-              <li key={e.id} className={e.type === 'system' ? '' : 'rounded-lg bg-canvas p-2'}>
-                <p className={e.type === 'system' ? 'break-words text-muted [overflow-wrap:anywhere]' : 'whitespace-pre-wrap'}>{e.body}</p>
-                <p className="text-xs text-muted">{e.author ?? '—'} · {formatDateTime(e.created_at, organization.timezone)}</p>
-              </li>
-            ))}
+            {post.events.filter((e) => e.type !== 'system').map((e) => <Entry key={e.id} event={e} zone={organization.timezone} />)}
           </ul>
+          {post.events.some((e) => e.type === 'system') && (
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer text-muted">Histórico ({post.events.filter((e) => e.type === 'system').length})</summary>
+              <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+                {post.events.filter((e) => e.type === 'system').map((e) => <Entry key={e.id} event={e} zone={organization.timezone} />)}
+              </ul>
+            </details>
+          )}
         </section>
       </div>
     </Modal>

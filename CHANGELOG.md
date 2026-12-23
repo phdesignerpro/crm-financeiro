@@ -2,6 +2,7 @@
 
 ## 0.10.5
 
+- O histórico do conteúdo fica recolhido; os comentários continuam visíveis.
 - "Publicar em" não aparece mais num conteúdo já publicado nas redes escolhidas.
 
 ## 0.10.4 — Apagar post das redes
