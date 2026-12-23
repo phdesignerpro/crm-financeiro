@@ -2,7 +2,7 @@
 
 ## Contexto
 PH Growth Studio: plataforma de gestão da agência PH Growth (uso interno, futuro SaaS). Domínio previsto
-`crm.phgrowth.com.br`, Hostinger Business. pt-BR, BRL, America/Sao_Paulo, DD/MM/AAAA, 24 h.
+`app.phgrowth.com.br`, Hostinger Business. pt-BR, BRL, America/Sao_Paulo, DD/MM/AAAA, 24 h.
 Restrições: sem WordPress, Supabase, VPS, Redis, Docker ou workers permanentes; priorizar solução própria.
 Protótipo visual aprovado: link no briefing original do projeto (não publicado aqui).
 Processo: uma versão por vez; só avançar após aprovação do responsável.

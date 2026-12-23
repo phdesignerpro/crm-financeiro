@@ -12,7 +12,7 @@ produção (que já traz `vendor/`). Node não é necessário no servidor.
 ## Estrutura no servidor
 
 ```
-domains/crm.phgrowth.com.br/
+domains/app.phgrowth.com.br/
   ph-app/        código, .env e storage (fora da web)
   public_html/   index.php, .htaccess e app/
 ```
@@ -23,12 +23,12 @@ apontar para uma pasta dentro do `public_html` do site principal, crie-o como si
 ## Primeira instalação
 
 1. hPanel: crie o subdomínio, ative o SSL, selecione PHP 8.3+, crie o banco e o usuário e uma caixa de e-mail.
-2. Envie `ph-growth-studio-vX.Y.Z-producao.zip` e extraia em `domains/crm.phgrowth.com.br/` (os arquivos ocultos,
+2. Envie `ph-growth-studio-vX.Y.Z-producao.zip` e extraia em `domains/app.phgrowth.com.br/` (os arquivos ocultos,
    como `.htaccess`, precisam ir junto).
 3. No SSH:
 
 ```bash
-cd ~/domains/crm.phgrowth.com.br/ph-app
+cd ~/domains/app.phgrowth.com.br/ph-app
 cp .env.production.example .env
 php artisan key:generate
 ```
@@ -45,7 +45,7 @@ php artisan app:install
 5. Cron Job (hPanel → Avançado → Cron Jobs), a cada minuto, ajustando usuário e caminho do PHP:
 
 ```
-/usr/bin/php /home/USUARIO/domains/crm.phgrowth.com.br/ph-app/artisan schedule:run >/dev/null 2>&1
+/usr/bin/php /home/USUARIO/domains/app.phgrowth.com.br/ph-app/artisan schedule:run >/dev/null 2>&1
 ```
 
 6. Após 2 minutos: `php artisan app:doctor`. Teste login e "Esqueci minha senha" (confere o e-mail) e ative o 2FA.
@@ -72,7 +72,7 @@ mysqldump --single-transaction --no-tablespaces -u USUARIO_DB -p NOME_DB | gzip 
 ```
 
 ```bash
-tar -czf ~/arquivos-$(date +%F).tar.gz -C ~/domains/crm.phgrowth.com.br/ph-app .env storage/app
+tar -czf ~/arquivos-$(date +%F).tar.gz -C ~/domains/app.phgrowth.com.br/ph-app .env storage/app
 ```
 
 Restauração: instale a mesma versão, devolva `.env` e `storage/app`, importe o dump com
