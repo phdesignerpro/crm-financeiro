@@ -43,6 +43,8 @@ export default function TrafficPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Resultados')
   const [client, setClient] = useState('')
   const [account, setAccount] = useState('')
+  // Fica aqui para o período não se perder ao trocar de aba.
+  const [period, setPeriod] = useState<Range>({ from: '', to: '' })
   const data = useAccounts()
   if (data.isPending) return <Loading />
   if (data.isError) return <Alert>{data.error.message}</Alert>
@@ -67,7 +69,7 @@ export default function TrafficPage() {
         </div>
       </div>
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
-      {tab === 'Resultados' && (data.data.accounts.length === 0 ? <Empty>Comece cadastrando uma conta na aba "Contas" e importe um relatório.</Empty> : <Results client={client} account={account} />)}
+      {tab === 'Resultados' && (data.data.accounts.length === 0 ? <Empty>Comece cadastrando uma conta na aba "Contas" e importe um relatório.</Empty> : <Results client={client} account={account} draft={period} setDraft={setPeriod} />)}
       {tab === 'Importar' && (selected ? <Import key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
       {tab === 'Otimizações' && (selected ? <Notes key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
       {tab === 'Contas' && <AccountList accounts={accounts} clients={data.data.clients} />}
@@ -90,8 +92,9 @@ function Stat({ label, value, now, before, lower }: { label: string; value: stri
   )
 }
 
-function Results({ client, account }: { client: string; account: string }) {
-  const [draft, setDraft] = useState({ from: '', to: '' })
+type Range = { from: string; to: string }
+
+function Results({ client, account, draft, setDraft }: { client: string; account: string; draft: Range; setDraft: (range: Range) => void }) {
   // Enquanto o ano é digitado o campo passa por datas como 0002: só consulta datas completas.
   const ready = (d: string) => (d >= '2000-01-01' ? d : '')
   const range = { from: ready(draft.from), to: ready(draft.to) }

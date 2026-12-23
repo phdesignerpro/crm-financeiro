@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2 — Período mantido no Tráfego
+
+- O período escolhido em Resultados não volta mais ao mês atual ao trocar de aba.
+
 ## 0.10.1 — Períodos antigos no Tráfego
 
 - "Buscar na Meta" permite escolher o período (até um ano por vez, últimos 37 meses).
