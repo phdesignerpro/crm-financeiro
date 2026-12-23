@@ -15,8 +15,10 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FinanceEntryController;
 use App\Http\Controllers\Api\FinanceReportController;
 use App\Http\Controllers\Api\FinanceSetupController;
+use App\Http\Controllers\Api\IntegrationController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\LeadController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\OrganizationController;
@@ -54,6 +56,10 @@ Route::prefix('api')->group(function () {
     Route::post('report-link/lookup', [PublicReportController::class, 'show'])->middleware('throttle:60,1,report-link');
     Route::get('report-link/{link}/pdf', [PublicReportController::class, 'pdf'])
         ->whereNumber('link')->middleware(['signed:relative', 'throttle:20,1,report-pdf'])->name('report-link.pdf');
+
+    // Arquivo que a Meta baixa para publicar: endereço assinado e temporário.
+    Route::get('media/{asset}/{name}', MediaController::class)->whereNumber('asset')->where('name', 'imagem\.jpg|video\.mp4')
+        ->middleware(['signed:relative', 'throttle:600,1,media'])->name('social.media');
 
     Route::middleware('throttle:20,1,invites')->group(function () {
         Route::post('invitations/lookup', [InvitationController::class, 'lookup']);
@@ -131,6 +137,8 @@ Route::prefix('api')->group(function () {
             Route::get('options', [SocialPostController::class, 'options']);
             Route::apiResource('posts', SocialPostController::class);
             Route::post('posts/{post}/status', [SocialPostController::class, 'status']);
+            Route::post('posts/{post}/schedule', [SocialPostController::class, 'schedule']);
+            Route::delete('posts/{post}/schedule', [SocialPostController::class, 'unschedule']);
             Route::post('posts/{post}/comments', [SocialPostController::class, 'comment']);
             Route::get('assets', [SocialAssetController::class, 'index']);
             Route::post('assets', [SocialAssetController::class, 'store']);
@@ -151,6 +159,7 @@ Route::prefix('api')->group(function () {
             Route::get('accounts/{account}/notes', 'notes');
             Route::post('accounts/{account}/notes', 'storeNote');
             Route::delete('notes/{note}', 'destroyNote');
+            Route::post('accounts/{account}/sync', 'sync')->middleware('throttle:10,1,meta-sync');
             Route::get('report', 'report');
         });
 
@@ -187,6 +196,16 @@ Route::prefix('api')->group(function () {
             Route::put('settings', 'update');
             Route::delete('settings', 'destroy');
             Route::post('models', 'models')->middleware('throttle:10,1,ai-models');
+        });
+
+        Route::prefix('integrations')->controller(IntegrationController::class)->group(function () {
+            Route::get('/', 'show');
+            Route::put('meta', 'connect')->middleware('throttle:10,1,meta');
+            Route::delete('meta', 'disconnect');
+            Route::get('meta/assets', 'assets')->middleware('throttle:20,1,meta-assets');
+            Route::put('meta/page', 'linkPage');
+            Route::delete('meta/page/{client}', 'unlinkPage')->whereNumber('client');
+            Route::put('meta/account', 'linkAccount');
         });
 
         Route::prefix('crm')->group(function () {

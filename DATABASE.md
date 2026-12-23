@@ -69,3 +69,8 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 
 - `reports` (fotografia dos números em JSON), `report_links` (só o hash do código).
 - `ai_settings` (chave cifrada com `APP_KEY`), `ai_analyses` (resultado, tokens, custo e erros).
+
+## Integração com a Meta (0.10.0)
+
+- `meta_settings`, `social_channels` (tokens cifrados) e `social_publications` (única por conteúdo e rede).
+- Novas colunas: `social_posts.auto_publish`, `ad_accounts.lead_event/synced_at/sync_error`, `ad_campaigns.external_id`.

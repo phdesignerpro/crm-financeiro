@@ -12,7 +12,8 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.6 | Social media: planejamento, biblioteca, aprovações (publicação via Meta depois da liberação do app) | Aprovada |
 | 0.7 | Tráfego pago: Meta Ads e Google Ads, sincronização, métricas | Aprovada (sincronização por API pendente de credenciais) |
 | 0.8 | Sites, landing pages, domínios, hospedagens, manutenções | Aprovada |
-| 0.9 | PH Growth Intelligence, benchmarks, relatórios, custos de IA | Em homologação |
+| 0.9 | PH Growth Intelligence, benchmarks, relatórios, custos de IA | Relatórios aprovados; IA sem teste com chave real |
+| 0.10 | Integração com a Meta (publicação e Meta Ads); Google Ads depois | Em homologação |
 | 1.0 | Portal do cliente, automações finais, revisão de segurança, desempenho, produção | — |
 
 ## Prazos externos a antecipar

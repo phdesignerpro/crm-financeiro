@@ -10,7 +10,7 @@ class AdCampaign extends Model
 {
     use BelongsToOrganization;
 
-    protected $fillable = ['account_id', 'name'];
+    protected $fillable = ['account_id', 'name', 'external_id'];
 
     public function account(): BelongsTo
     {

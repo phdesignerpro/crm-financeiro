@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 — Integração com a Meta (aguardando homologação)
+
+- Tela de Integrações: token da Meta cifrado, Página/Instagram e conta de anúncios por cliente.
+- Publicação automática no Instagram e Facebook de conteúdo aprovado, no horário agendado.
+- Resultados do Meta Ads por campanha e por dia, automáticos ou sob demanda.
+- Permissão nova: `integrations.manage` (proprietário e administrador).
+
+Atualização a partir da 0.9.0: uma migration nova.
+
 ## 0.9.0 — Relatórios e PH Growth Intelligence (aguardando homologação)
 
 - Relatório por cliente (tráfego, social media, entregas, manutenção) com versão do cliente e interna, em PDF.

@@ -1,4 +1,4 @@
-import { BarChart3, Briefcase, Building2, CalendarDays, FolderKanban, Globe, History, KeyRound, LayoutDashboard, LogOut, Menu, Megaphone, Moon, Sparkles, Sun, Target, UserRound, Users, Wallet, X, type LucideIcon } from 'lucide-react'
+import { BarChart3, Briefcase, Building2, CalendarDays, FolderKanban, Globe, History, KeyRound, LayoutDashboard, Plug, LogOut, Menu, Megaphone, Moon, Sparkles, Sun, Target, UserRound, Users, Wallet, X, type LucideIcon } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../lib/api'
@@ -18,6 +18,7 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
   { to: '/financeiro', label: 'Financeiro', icon: Wallet, permission: 'finance.view' },
   { to: '/relatorios', label: 'Relatórios', icon: BarChart3, permission: 'reports.view' },
   { to: '/inteligencia', label: 'Intelligence', icon: Sparkles, permission: 'ai.manage' },
+  { to: '/integracoes', label: 'Integrações', icon: Plug, permission: 'integrations.manage' },
   { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
   { to: '/funcoes', label: 'Funções e permissões', icon: KeyRound, permission: 'roles.view' },

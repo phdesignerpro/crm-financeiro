@@ -109,3 +109,8 @@ Consulta até 15 sites a cada 5 minutos, cada um a cada 30 minutos, o que atende
 Precisa de saída HTTPS para o provedor escolhido (`api.anthropic.com`, `api.openai.com` ou
 `generativelanguage.googleapis.com`). A análise é uma requisição de até 150 segundos.
 Trocar o `APP_KEY` invalida a chave salva: cadastre-a novamente.
+
+## Integração com a Meta
+
+- `APP_URL` precisa ser o endereço público com HTTPS: a Meta baixa os arquivos dele.
+- Saída HTTPS para `graph.facebook.com` e cron de um em um minuto (já usado).

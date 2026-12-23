@@ -36,6 +36,7 @@ final class Permissions
         'reports.manage' => ['Relatórios', 'Gerar, editar e compartilhar relatórios'],
         'ai.use' => ['Inteligência', 'Pedir análises à IA'],
         'ai.manage' => ['Inteligência', 'Configurar provedor, chave e limites da IA'],
+        'integrations.manage' => ['Integrações', 'Conectar a Meta e vincular contas e Páginas'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 

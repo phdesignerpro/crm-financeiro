@@ -10,6 +10,7 @@ import { ACCEPT, FORMATS, NETWORKS, SOCIAL_STATUSES, statusTone, when, type Asse
 import { formatDateTime, useSession } from '../lib/session'
 
 const TABS = ['Calendário', 'Conteúdos', 'Biblioteca'] as const
+const PUBLICATION = { pending: 'aguardando o horário', processing: 'a Meta está processando', publishing: 'publicando', done: 'publicado', failed: 'falhou' }
 
 function useRefresh() {
   const client = useQueryClient()
@@ -277,7 +278,22 @@ function PostModal({ id, onClose }: { id: number; onClose: () => void }) {
         )}
         {manage && (
           <>
-            {(post.status === 'approved' || post.status === 'scheduled') && <Field label="Link da publicação (opcional)" type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />}
+            {(post.status === 'approved' || post.status === 'scheduled') && (
+              <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
+                <p className="font-semibold">Publicação automática</p>
+                {post.publications.map((p) => (
+                  <p key={p.platform}>{NETWORKS[p.platform]}: {PUBLICATION[p.status]}{p.error && <span className="block text-xs text-muted">{p.error}</span>}{p.permalink && <> · <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="text-brand-ink underline">ver</a></>}</p>
+                ))}
+                {post.auto_problem && <p className="text-muted">{post.auto_problem}</p>}
+                <div className="flex flex-wrap gap-2">
+                  {!post.auto_problem && (!post.auto_publish || post.publications.some((p) => p.status === 'failed')) && (
+                    <Button onClick={() => void run(() => api(`/social/posts/${id}/schedule`, 'POST'))}>{post.publications.some((p) => p.status === 'failed') ? 'Tentar de novo' : `Publicar em ${when(post.scheduled_at)}`}</Button>
+                  )}
+                  {post.auto_publish && <Button variant="secondary" onClick={() => void run(() => api(`/social/posts/${id}/schedule`, 'DELETE'))}>Cancelar publicação automática</Button>}
+                </div>
+              </div>
+            )}
+            {(post.status === 'approved' || post.status === 'scheduled') && !post.auto_publish && <Field label="Link da publicação (opcional)" type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />}
             <div className="flex flex-wrap gap-2 border-t border-line pt-3">
               {next[post.status]?.map(([status, label], i) => <Button key={status} variant={i === 0 ? 'primary' : 'secondary'} onClick={() => void setStatus(status)}>{label}</Button>)}
               {post.status !== 'published' && <Button variant="secondary" onClick={() => setEditing(true)}>Editar</Button>}

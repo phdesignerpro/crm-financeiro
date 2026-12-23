@@ -10,7 +10,7 @@ import { useSession } from '../lib/session'
 
 const PLATFORMS = { meta: 'Meta Ads', google: 'Google Ads' } as const
 
-interface Account { id: number; client_id: number; client: string; platform: keyof typeof PLATFORMS; name: string; external_id: string | null; target_cpl: string | null }
+interface Account { id: number; client_id: number; client: string; platform: keyof typeof PLATFORMS; name: string; external_id: string | null; target_cpl: string | null; synced_at: string | null; sync_error: string | null }
 interface Accounts { clients: { id: number; name: string }[]; accounts: Account[] }
 interface Metrics {
   spend: number; impressions: number; clicks: number; leads: number; sales: number; revenue: number
@@ -51,7 +51,7 @@ export default function TrafficPage() {
 
   return (
     <>
-      <PageHeader title="Tráfego pago" description="Resultados de Meta Ads e Google Ads por cliente, a partir dos relatórios exportados." />
+      <PageHeader title="Tráfego pago" description="Resultados de Meta Ads e Google Ads por cliente, pela integração com a Meta ou por relatórios exportados." />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="min-w-52">
           <Select label="Cliente" value={client} onChange={(e) => { setClient(e.target.value); setAccount('') }}>
@@ -282,10 +282,22 @@ function AccountList({ accounts, clients }: { accounts: Account[]; clients: Acco
   const refresh = useRefresh()
   const manage = can('traffic.manage')
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
+  const [syncing, setSyncing] = useState(0)
+  const [message, setMessage] = useState('')
+  const sync = async (a: Account) => {
+    setSyncing(a.id); setMessage('')
+    try {
+      const { rows } = await api<{ rows: number }>(`/traffic/accounts/${a.id}/sync`, 'POST', { days: 30 })
+      setMessage(`${a.name}: ${rows} resultado(s) diário(s) dos últimos 30 dias.`)
+    } catch (e) { setMessage(problem(e)) }
+    setSyncing(0)
+    await refresh()
+  }
 
   return (
     <Card title="Contas de anúncios" description="A meta de CPL destaca as campanhas que estão custando caro.">
       {accounts.length === 0 && <Empty>Nenhuma conta.</Empty>}
+      {message && <p role="status" className="mb-2 text-sm">{message}</p>}
       <ul className="divide-y divide-line text-sm">
         {accounts.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 py-2">
@@ -293,6 +305,7 @@ function AccountList({ accounts, clients }: { accounts: Account[]; clients: Acco
             <span className="text-muted">{a.client} · {PLATFORMS[a.platform]}{a.external_id && ` · ${a.external_id}`}{a.target_cpl && ` · meta de CPL ${money(a.target_cpl)}`}</span>
             {manage && (
               <span className="ml-auto flex gap-1">
+                {a.platform === 'meta' && a.external_id && <Button disabled={syncing !== 0} onClick={() => void sync(a)}>{syncing === a.id ? 'Buscando…' : 'Buscar na Meta'}</Button>}
                 <Button variant="secondary" onClick={() => setEditing(a)}>Editar</Button>
                 <Button variant="danger" onClick={() => window.confirm(`Excluir "${a.name}" e todos os resultados dela?`) && void api(`/traffic/accounts/${a.id}`, 'DELETE').then(refresh)}>Excluir</Button>
               </span>

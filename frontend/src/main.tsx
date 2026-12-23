@@ -28,6 +28,7 @@ const SocialPage = lazy(() => import('./pages/SocialPage'))
 const TrafficPage = lazy(() => import('./pages/TrafficPage'))
 const SitesPage = lazy(() => import('./pages/SitesPage'))
 const ReportsPage = lazy(() => import('./pages/ReportsPage'))
+const IntegrationsPage = lazy(() => import('./pages/IntegrationsPage'))
 const IntelligencePage = lazy(() => import('./pages/IntelligencePage'))
 const PublicReportPage = lazy(() => import('./pages/PublicReportPage'))
 const ApprovalPage = lazy(() => import('./pages/ApprovalPage'))
@@ -98,6 +99,7 @@ const router = createBrowserRouter([
       { path: '/sites', element: <Can permission="sites.view"><SitesPage /></Can> },
       { path: '/relatorios', element: <Can permission="reports.view"><ReportsPage /></Can> },
       { path: '/inteligencia', element: <Can permission="ai.manage"><IntelligencePage /></Can> },
+      { path: '/integracoes', element: <Can permission="integrations.manage"><IntegrationsPage /></Can> },
       { path: '/perfil', element: <ProfilePage /> },
       { path: '/usuarios', element: <Can permission="users.view"><UsersPage /></Can> },
       { path: '/funcoes', element: <Can permission="roles.view"><RolesPage /></Can> },

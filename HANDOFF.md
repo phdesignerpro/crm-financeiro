@@ -14,7 +14,7 @@ Versão 0.9.0 (relatórios e IA) implementada, **aguardando homologação**. Nã
 IA ainda não testada com chave real; adaptadores OpenAI e Gemini testados apenas com respostas simuladas.
 Sincronização por API (Meta Ads, Google Ads) e publicação (Meta) pendentes: exigem app no Meta for Developers, verificação da empresa e developer token do Google Ads.
 
-Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.9.md e SECURITY.md.
+Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.10.md e SECURITY.md.
 
 ## Próximos passos
 1. Atualizar a instalação para a 0.9 com `atualizar.sh` e homologar (relatório real; IA se houver chave).
@@ -25,3 +25,9 @@ Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/
 - Nunca editar migrations já aplicadas; atualizar CHANGELOG, API, DATABASE e este arquivo.
 - Antes de entregar: `php artisan test`, `vendor/bin/pint`, `npm run build`, `composer audit`, `npm audit`.
 - `legacy/meu-caixa/` é outro projeto; não misturar.
+
+## Integração com a Meta (0.10.0)
+
+Aguardando homologação; nunca testada contra a Meta real (só respostas simuladas).
+Endpoints e campos conferidos no SDK oficial `facebook/php-business-sdk` 27.0.1.
+Próximos: Google Ads e depois V1.0 (só com aprovação).

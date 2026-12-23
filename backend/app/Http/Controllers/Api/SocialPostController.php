@@ -8,6 +8,7 @@ use App\Models\Membership;
 use App\Models\SocialAsset;
 use App\Models\SocialPost;
 use App\Services\Audit;
+use App\Services\Meta\Publisher;
 use App\Services\SocialFlow;
 use App\Support\CurrentOrganization;
 use App\Support\SocialOptions;
@@ -98,6 +99,8 @@ class SocialPostController extends Controller
         Gate::authorize('social.manage');
         abort_if($post->status === 'published', 422, 'Conteúdo publicado não pode ser editado. Mude a situação primeiro.');
 
+        $this->guardPublishing($post);
+
         [$data, $assets] = $this->validated($request, $post);
 
         DB::transaction(function () use ($post, $data, $assets) {
@@ -131,6 +134,8 @@ class SocialPostController extends Controller
             'published_url' => ['nullable', 'url:https', 'max:500'],
         ]);
 
+        $this->guardPublishing($post);
+
         if ($data['status'] === 'scheduled' && ! $post->scheduled_at) {
             throw ValidationException::withMessages(['status' => 'Defina data e hora antes de agendar.']);
         }
@@ -143,6 +148,48 @@ class SocialPostController extends Controller
         $post->save();
 
         return $this->present($post);
+    }
+
+    /** Agenda a publicação automática de um conteúdo já aprovado; também serve para tentar de novo. */
+    public function schedule(SocialPost $post, Publisher $publisher)
+    {
+        Gate::authorize('social.manage');
+        $this->guardPublishing($post);
+        abort_unless(in_array($post->status, ['approved', 'scheduled'], true) && $post->approved_at, 422, 'Só conteúdo aprovado pode ser publicado automaticamente.');
+        abort_if($problem = $publisher->problem($post->load('assets')), 422, $problem);
+        abort_if($post->scheduled_at->lt(now()->subMinutes(5)), 422, 'A data já passou. Ajuste para agora ou depois.');
+
+        $done = $post->publications()->where('status', 'done')->pluck('platform')->all();
+        abort_if(array_diff(array_intersect($post->platforms, Publisher::PLATFORMS), $done) === [], 422, 'Este conteúdo já foi publicado nessas redes. Duplique-o para publicar de novo.');
+
+        DB::transaction(function () use ($post) {
+            $post->publications()->where('status', 'failed')->delete();
+            foreach (array_intersect($post->platforms, Publisher::PLATFORMS) as $platform) {
+                $post->publications()->firstOrCreate(['platform' => $platform]);
+            }
+            $post->forceFill(['auto_publish' => true])->save();
+            $this->flow->setStatus($post, 'scheduled');
+            $post->log('Publicação automática agendada.');
+        });
+
+        return $this->present($post);
+    }
+
+    public function unschedule(SocialPost $post)
+    {
+        Gate::authorize('social.manage');
+        $this->guardPublishing($post);
+        abort_unless($post->auto_publish, 422, 'Este conteúdo não tem publicação automática.');
+
+        $this->flow->setStatus($post, 'approved', auth()->user()->name);
+
+        return $this->present($post);
+    }
+
+    /** Durante o envio à Meta, nada muda. */
+    private function guardPublishing(SocialPost $post): void
+    {
+        abort_if($post->publications()->whereIn('status', ['publishing', 'processing'])->exists(), 422, 'Publicação em andamento. Aguarde alguns minutos.');
     }
 
     public function comment(Request $request, SocialPost $post)
@@ -159,6 +206,7 @@ class SocialPostController extends Controller
     public function destroy(SocialPost $post)
     {
         Gate::authorize('social.manage');
+        $this->guardPublishing($post);
 
         $post->delete();
         Audit::record('social.deleted', $post, ['conteudo' => $post->title]);
@@ -226,10 +274,15 @@ class SocialPostController extends Controller
 
     private function present(SocialPost $post): array
     {
-        $post->load(['client', 'assignee.user', 'assets', 'events']);
+        $post->load(['client', 'assignee.user', 'assets', 'events', 'publications']);
+        $publisher = app(Publisher::class);
 
         return $this->card($post) + $post->only('caption', 'media_url', 'published_url', 'assignee_id', 'approved_by') + [
             'approved_at' => $post->approved_at?->toIso8601String(),
+            'auto_publish' => $post->auto_publish,
+            // null = pode agendar a publicação automática.
+            'auto_problem' => $publisher->problem($post),
+            'publications' => $post->publications->map->only('platform', 'status', 'error', 'permalink')->values(),
             'assets' => $post->assets->map(fn ($a) => SocialAssetController::present($a))->values(),
             'events' => $post->events->sortByDesc('id')->values()->map(fn ($e) => $e->only('id', 'type', 'body', 'author') + ['created_at' => $e->created_at->toIso8601String()]),
         ];

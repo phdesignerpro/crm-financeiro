@@ -9,12 +9,14 @@ use App\Models\AdMetric;
 use App\Models\AdNote;
 use App\Models\Client;
 use App\Services\AdCsv;
+use App\Services\AdImporter;
 use App\Services\Audit;
+use App\Services\Meta\AdSync;
+use App\Services\Meta\MetaException;
 use App\Services\TrafficReport;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
@@ -146,7 +148,7 @@ class TrafficController extends Controller
         }
 
         abort_if($rows->isEmpty(), 422, 'Nada para importar. Confira as colunas.');
-        $this->save($account, $rows->all());
+        app(AdImporter::class)->save($account, $rows->all());
         Audit::record('traffic.imported', $account, ['conta' => $account->name, 'linhas' => $rows->count()]);
 
         return $preview;
@@ -163,6 +165,22 @@ class TrafficController extends Controller
         Audit::record('traffic.cleared', $account, ['conta' => $account->name, 'linhas' => $deleted]);
 
         return ['deleted' => $deleted];
+    }
+
+    /** Busca os resultados na API da Meta. */
+    public function sync(Request $request, AdAccount $account, AdSync $sync)
+    {
+        Gate::authorize('traffic.manage');
+        $days = (int) ($request->validate(['days' => ['nullable', Rule::in([7, 30, 90])]])['days'] ?? 7);
+        @set_time_limit(180);
+
+        try {
+            $rows = $sync->account($account, $days);
+        } catch (MetaException $e) {
+            abort(422, $e->getMessage());
+        }
+
+        return ['rows' => $rows];
     }
 
     public function notes(AdAccount $account)
@@ -191,30 +209,6 @@ class TrafficController extends Controller
         return response()->noContent();
     }
 
-    private function save(AdAccount $account, array $rows): void
-    {
-        DB::transaction(function () use ($account, $rows) {
-            // Serializa importações da mesma conta.
-            AdAccount::whereKey($account->id)->lockForUpdate()->first();
-            $campaigns = AdCampaign::where('account_id', $account->id)->get()->keyBy(fn ($c) => mb_strtolower($c->name));
-            $records = [];
-            $now = now();
-
-            foreach ($rows as $row) {
-                $key = mb_strtolower($row['campaign']);
-                $campaigns[$key] ??= AdCampaign::create(['account_id' => $account->id, 'name' => $row['campaign']]);
-                $records[] = collect($row)->except('campaign')->all() + [
-                    'organization_id' => $account->organization_id, 'campaign_id' => $campaigns[$key]->id, 'created_at' => $now, 'updated_at' => $now,
-                ];
-            }
-
-            // Mesmo dia e campanha é substituído, nunca somado.
-            foreach (array_chunk($records, 500) as $chunk) {
-                AdMetric::query()->upsert($chunk, ['campaign_id', 'date'], ['spend', 'impressions', 'clicks', 'leads', 'sales', 'revenue', 'updated_at']);
-            }
-        });
-    }
-
     private function accountData(Request $request, ?AdAccount $account = null): array
     {
         $client = Client::findOrFail($request->validate(['client_id' => ['required', 'integer']])['client_id']);
@@ -229,6 +223,6 @@ class TrafficController extends Controller
 
     private function account(AdAccount $a): array
     {
-        return $a->only('id', 'client_id', 'platform', 'name', 'external_id', 'target_cpl') + ['client' => $a->client()->withTrashed()->value('trade_name')];
+        return $a->only('id', 'client_id', 'platform', 'name', 'external_id', 'target_cpl', 'synced_at', 'sync_error') + ['client' => $a->client()->withTrashed()->value('trade_name')];
     }
 }

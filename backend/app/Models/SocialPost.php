@@ -19,7 +19,7 @@ class SocialPost extends Model
 
     protected function casts(): array
     {
-        return ['platforms' => 'array', 'scheduled_at' => 'datetime', 'published_at' => 'datetime', 'approved_at' => 'datetime'];
+        return ['platforms' => 'array', 'scheduled_at' => 'datetime', 'published_at' => 'datetime', 'approved_at' => 'datetime', 'auto_publish' => 'boolean'];
     }
 
     public function client(): BelongsTo
@@ -40,6 +40,11 @@ class SocialPost extends Model
     public function events(): HasMany
     {
         return $this->hasMany(SocialEvent::class, 'post_id');
+    }
+
+    public function publications(): HasMany
+    {
+        return $this->hasMany(SocialPublication::class, 'post_id');
     }
 
     public function log(string $body, string $type = 'system', ?string $author = null): SocialEvent

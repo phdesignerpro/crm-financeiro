@@ -121,3 +121,12 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | GET, PUT, DELETE, POST | `/api/ai/settings`, `/api/ai/models` | `ai.manage` |
 | POST | `/api/report-link/lookup` | público, pelo código do link |
 | GET | `/api/report-link/{link}/pdf` | URL assinada, válida por 1 hora |
+
+## Integrações (0.10.0)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET, PUT, DELETE | `/api/integrations`, `/api/integrations/meta…` | `integrations.manage` |
+| POST, DELETE | `/api/social/posts/{id}/schedule` | `social.manage` |
+| POST | `/api/traffic/accounts/{id}/sync` | `traffic.manage` |
+| GET | `/api/media/{asset}/{nome}` | público, URL assinada e temporária |

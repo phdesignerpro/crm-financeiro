@@ -14,7 +14,7 @@ class AdAccount extends Model
 
     protected function casts(): array
     {
-        return ['target_cpl' => 'decimal:2'];
+        return ['target_cpl' => 'decimal:2', 'synced_at' => 'datetime'];
     }
 
     public function client(): BelongsTo

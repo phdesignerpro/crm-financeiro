@@ -13,6 +13,8 @@ export interface PostCard {
 }
 export interface Post extends PostCard {
   caption: string | null; media_url: string | null; published_url: string | null; assignee_id: number | null; approved_by: string | null; approved_at: string | null
+  auto_publish: boolean; auto_problem: string | null
+  publications: { platform: keyof typeof NETWORKS; status: 'pending' | 'processing' | 'publishing' | 'done' | 'failed'; error: string | null; permalink: string | null }[]
   assets: Asset[]; events: { id: number; type: 'system' | 'comment' | 'client'; body: string; author: string | null; created_at: string }[]
 }
 export interface SocialOptions { clients: { id: number; name: string }[]; members: { id: number; name: string }[] }
