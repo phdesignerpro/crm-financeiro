@@ -18,6 +18,9 @@ final class Permissions
         'clients.manage' => ['Clientes', 'Cadastrar e editar clientes'],
         'clients.financial' => ['Clientes', 'Ver e editar valores e contratos'],
         'services.manage' => ['Clientes', 'Gerenciar o catálogo de serviços'],
+        'crm.view' => ['CRM', 'Ver leads, propostas e relatórios de vendas'],
+        'crm.manage' => ['CRM', 'Cadastrar e movimentar leads e propostas'],
+        'crm.settings' => ['CRM', 'Personalizar as etapas do funil'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 
@@ -32,6 +35,7 @@ final class Permissions
             'manager' => ['name' => 'Gestor', 'permissions' => [
                 'organization.view', 'users.view', 'roles.view',
                 'clients.view', 'clients.manage', 'clients.financial', 'services.manage',
+                'crm.view', 'crm.manage', 'crm.settings',
             ]],
             'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view']],
         ];

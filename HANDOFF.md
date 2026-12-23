@@ -8,15 +8,15 @@ Protótipo visual aprovado: link no briefing original do projeto (não publicado
 Processo: uma versão por vez; só avançar após aprovação do responsável.
 
 ## Estado
-Versão 0.2.0 implementada, **aguardando homologação**. Não iniciar a 0.3 sem aprovação.
-A 0.1 teve o visual aprovado (é a referência; não mudar sem autorização) e o responsável autorizou iniciar a 0.2;
-o checklist da 0.1 não foi marcado item a item.
+0.2.0 aprovada e instalada na Hostinger (app.phgrowth.com.br; `app:doctor` todo ok, inclusive cron).
+Na instalação: DNS do domínio em transição do Registro.br para a Hostinger; SMTP e upload de 10 MB ainda não testados.
+Versão 0.3.0 (CRM) implementada, **aguardando homologação**. Não iniciar a 0.4 sem aprovação.
 
-Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.2.md e SECURITY.md.
+Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.3.md e SECURITY.md.
 
 ## Próximos passos
-1. Homologar a 0.2 e testar a implantação em um subdomínio da Hostinger (ainda não feito).
-2. Após aprovação, V0.3: leads, funil Kanban, propostas em PDF, follow-up, conversão em cliente.
+1. Atualizar a instalação para a 0.3 com `atualizar.sh` e homologar.
+2. Após aprovação, V0.4: projetos, tarefas, checklists, templates, calendário, horas.
 
 ## Para continuar o desenvolvimento
 - Novo módulo: seguir a lista em "Isolamento entre organizações" (ARCHITECTURE.md).

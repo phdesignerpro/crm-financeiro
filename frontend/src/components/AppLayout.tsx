@@ -9,6 +9,7 @@ import { useTheme } from '../lib/theme'
 const links: { to: string; label: string; icon: LucideIcon; permission?: string }[] = [
   { to: '/', label: 'Visão geral', icon: LayoutDashboard },
   { to: '/clientes', label: 'Clientes', icon: UserRound, permission: 'clients.view' },
+  { to: '/crm', label: 'CRM comercial', icon: Target, permission: 'crm.view' },
   { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
   { to: '/funcoes', label: 'Funções e permissões', icon: KeyRound, permission: 'roles.view' },
@@ -17,7 +18,6 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
 ]
 
 const upcoming: [string, LucideIcon, string][] = [
-  ['CRM comercial', Target, '0.3'],
   ['Projetos', FolderKanban, '0.4'],
   ['Financeiro', Wallet, '0.5'],
   ['Social media', CalendarDays, '0.6'],
@@ -69,7 +69,7 @@ export default function AppLayout() {
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
           {links.filter((l) => !l.permission || can(l.permission)).map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end className={({ isActive }) => `${item} ${isActive ? 'bg-brand text-white' : 'hover:bg-white/5'}`}>
+            <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${item} ${isActive ? 'bg-brand text-white' : 'hover:bg-white/5'}`}>
               <Icon size={18} />{label}
             </NavLink>
           ))}
@@ -104,7 +104,7 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl p-4 sm:p-6"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+      <main className={`mx-auto p-4 sm:p-6 ${pathname === '/crm' ? 'max-w-none' : 'max-w-6xl'}`}><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
     </div>
   )
 }

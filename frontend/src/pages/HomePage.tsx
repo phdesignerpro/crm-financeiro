@@ -98,6 +98,18 @@ function Panel() {
             )}
           </div>
 
+          {data.crm && (
+            <Link to="/crm" className="mt-4 block">
+              <Card title="Comercial hoje">
+                <dl className="grid gap-3 sm:grid-cols-3">
+                  <div><dt className="text-sm text-muted">Leads em aberto</dt><dd className="text-2xl font-semibold">{data.crm.open_leads}</dd></div>
+                  <div><dt className="text-sm text-muted">Propostas aguardando resposta</dt><dd className="text-2xl font-semibold">{data.crm.sent_proposals}</dd></div>
+                  <div><dt className="text-sm text-muted">Follow-ups para hoje ou atrasados</dt><dd className="text-2xl font-semibold">{data.crm.follow_ups_due}</dd></div>
+                </dl>
+              </Card>
+            </Link>
+          )}
+
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
             <Card title="Novos clientes por mês" description="Pela data de início do contrato.">
               <Bars name="Novos clientes" format={(v) => String(v)} data={data.new_clients_by_month.map((m) => ({ label: monthLabel(m.month), value: m.count }))} />

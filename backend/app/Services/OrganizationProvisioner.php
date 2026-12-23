@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Organization;
+use App\Models\PipelineStage;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\CrmOptions;
 use App\Support\Permissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -34,6 +36,12 @@ class OrganizationProvisioner
                 $created->is_system = true;
                 $created->save();
                 $ownerRole = $key === Permissions::OWNER ? $created : $ownerRole;
+            }
+
+            foreach (CrmOptions::DEFAULT_STAGES as $position => [$stageName, $kind, $probability]) {
+                $organization->hasMany(PipelineStage::class)->make([
+                    'name' => $stageName, 'kind' => $kind, 'probability' => $probability, 'position' => $position,
+                ])->save();
             }
 
             $organization->memberships()->make(['user_id' => $owner->id, 'role_id' => $ownerRole->id])->save();

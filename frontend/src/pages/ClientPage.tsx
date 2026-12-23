@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import ClientForm from '../components/ClientForm'
+import Tabs from '../components/Tabs'
 import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Pager, Select, TextArea, useSubmit } from '../components/ui'
 import { api } from '../lib/api'
 import { ACTIVITY_TYPES, BILLING, PLATFORMS, SERVICE_STATUSES, STATUSES, STATUS_TONES, type Activity, type CatalogService, type Client, type ClientDocument, type Contact, type Contracted } from '../lib/clients'
@@ -50,14 +51,7 @@ export default function ClientPage() {
           </div>} />
       </div>
 
-      <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((name) => (
-          <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}
-            className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${tab === name ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
-            {name}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === 'Visão geral' && <Overview client={client} />}
       {tab === 'Serviços' && <Services clientId={client.id} />}

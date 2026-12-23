@@ -8,12 +8,16 @@ use App\Http\Controllers\Api\ClientContactController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientDocumentController;
 use App\Http\Controllers\Api\ClientServiceController;
+use App\Http\Controllers\Api\CrmReportController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\OrganizationController;
+use App\Http\Controllers\Api\ProposalController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\StageController;
 use Illuminate\Support\Facades\Route;
 
 // API consumida pelo frontend (mesma origem): sessão em cookie + proteção CSRF do grupo "web".
@@ -49,6 +53,26 @@ Route::prefix('api')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index']);
 
         Route::get('dashboard', DashboardController::class);
+
+        Route::prefix('crm')->group(function () {
+            Route::get('board', [LeadController::class, 'board']);
+            Route::get('owners', [LeadController::class, 'owners']);
+            Route::get('report', CrmReportController::class);
+            Route::get('stages', [StageController::class, 'index']);
+            Route::post('stages', [StageController::class, 'store']);
+            Route::put('stages/order', [StageController::class, 'reorder']);
+            Route::patch('stages/{stage}', [StageController::class, 'update']);
+            Route::delete('stages/{stage}', [StageController::class, 'destroy']);
+        });
+        Route::apiResource('leads', LeadController::class)->except('index');
+        Route::post('leads/{lead}/move', [LeadController::class, 'move']);
+        Route::post('leads/{lead}/activities', [LeadController::class, 'activity']);
+        Route::post('leads/{lead}/convert', [LeadController::class, 'convert']);
+        Route::post('leads/{lead}/proposals', [ProposalController::class, 'store']);
+        Route::patch('proposals/{proposal}', [ProposalController::class, 'update']);
+        Route::post('proposals/{proposal}/status', [ProposalController::class, 'status']);
+        Route::delete('proposals/{proposal}', [ProposalController::class, 'destroy']);
+        Route::get('proposals/{proposal}/pdf', [ProposalController::class, 'pdf']);
         Route::get('services', [ServiceController::class, 'index']);
         Route::post('services', [ServiceController::class, 'store']);
         Route::patch('services/{service}', [ServiceController::class, 'update']);

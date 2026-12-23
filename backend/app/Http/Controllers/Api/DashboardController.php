@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\ClientActivity;
 use App\Models\ClientService;
+use App\Models\Lead;
+use App\Models\Proposal;
 use App\Support\ClientOptions;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
@@ -87,6 +89,15 @@ class DashboardController extends Controller
                     'body' => $a->body, 'user' => $a->user?->name, 'occurred_at' => $a->occurred_at->toIso8601String(),
                 ]),
         ];
+
+        if (Gate::allows('crm.view')) {
+            $open = fn () => Lead::query()->whereHas('stage', fn ($q) => $q->where('kind', 'open'));
+            $data['crm'] = [
+                'open_leads' => $open()->count(),
+                'sent_proposals' => Proposal::where('status', 'sent')->whereHas('lead')->count(),
+                'follow_ups_due' => $open()->whereNotNull('next_follow_up')->where('next_follow_up', '<=', $today->toDateString())->count(),
+            ];
+        }
 
         if (Gate::allows('clients.financial')) {
             $data['financial'] = $this->financial($services, $to);

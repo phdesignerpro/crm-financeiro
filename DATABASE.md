@@ -30,3 +30,10 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 - Alterações só por **novas** migrations; nunca editar uma já aplicada em produção.
 - Produção: `php artisan migrate --force`. Nunca usar `migrate:fresh`, `refresh`, `reset` ou o seeder.
 - Valores monetários futuros: `DECIMAL(14,2)` (nunca `FLOAT`).
+
+## CRM (V0.3)
+
+- `pipeline_stages`: etapas por organização (`kind` = open, won, lost; `probability` usada na previsão).
+- `leads`: exclusão lógica; `closed_at` marca ganho ou perda; `client_id` impede conversão repetida.
+- `lead_activities`: histórico de contatos e movimentações.
+- `proposals`: número sequencial único por organização; itens em JSON; totais calculados no servidor.

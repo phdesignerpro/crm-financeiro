@@ -19,6 +19,8 @@ const HomePage = lazy(() => import('./pages/HomePage'))
 const ClientsPage = lazy(() => import('./pages/ClientsPage'))
 const ClientPage = lazy(() => import('./pages/ClientPage'))
 const ServicesPage = lazy(() => import('./pages/ServicesPage'))
+const CrmPage = lazy(() => import('./pages/CrmPage'))
+const LeadPage = lazy(() => import('./pages/LeadPage'))
 
 // Sem polling e sem recarregar ao focar a janela: o usuário não gera consultas à toa.
 const client = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 30_000 } } })
@@ -74,6 +76,8 @@ const router = createBrowserRouter([
       { path: '/clientes', element: <Can permission="clients.view"><ClientsPage /></Can> },
       { path: '/clientes/:id', element: <Can permission="clients.view"><ClientPage /></Can> },
       { path: '/servicos', element: <Can permission="clients.view"><ServicesPage /></Can> },
+      { path: '/crm', element: <Can permission="crm.view"><CrmPage /></Can> },
+      { path: '/crm/leads/:id', element: <Can permission="crm.view"><LeadPage /></Can> },
       { path: '/perfil', element: <ProfilePage /> },
       { path: '/usuarios', element: <Can permission="users.view"><UsersPage /></Can> },
       { path: '/funcoes', element: <Can permission="roles.view"><RolesPage /></Can> },

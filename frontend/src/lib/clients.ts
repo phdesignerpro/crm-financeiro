@@ -53,5 +53,6 @@ export interface Dashboard {
   new_clients_by_month: { month: string; count: number }[]
   renewals: { id: number; name: string; date: string; overdue: boolean }[]
   activities: (Omit<Activity, 'type'> & { client_id: number; client: string })[]
+  crm?: { open_leads: number; sent_proposals: number; follow_ups_due: number }
   financial?: { reference_date: string; monthly_recurring: string; one_time_in_period: string; by_service_type: { type: keyof typeof SERVICE_TYPES; total: string }[] }
 }

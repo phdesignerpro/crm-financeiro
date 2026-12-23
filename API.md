@@ -54,3 +54,17 @@ integrações externas nesta versão.
 | GET `/clients/{id}/documents[/{id}]` | `clients.view` (contratos: `clients.financial`) |
 | POST, DELETE `/clients/{id}/documents[/{id}]` (multipart `title`, `category`, `file`) | `clients.manage` |
 | GET, POST `/clients/{id}/activities` (`type`, `body`) | `clients.view`; `clients.manage` |
+
+## CRM (V0.3)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/crm/board`, `/crm/owners`, `/crm/report`, `/crm/stages` | `crm.view` |
+| POST, PATCH, PUT, DELETE | `/api/crm/stages…` | `crm.settings` |
+| POST, PATCH, DELETE | `/api/leads…` (`move`, `activities`, `proposals`) | `crm.manage` |
+| POST | `/api/leads/{id}/convert` | `crm.manage` e `clients.manage` (mais `clients.financial` para criar o serviço) |
+| GET | `/api/leads/{id}` | `crm.view` |
+| PATCH, DELETE, POST | `/api/proposals/{id}`, `/proposals/{id}/status` | `crm.manage` |
+| GET | `/api/proposals/{id}/pdf` | `crm.view` |
+
+Valores de leads e propostas são visíveis a quem tem `crm.view`.

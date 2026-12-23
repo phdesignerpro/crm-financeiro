@@ -19,7 +19,7 @@ mkdir -p "$WORK/ph-app" "$WORK/public_html"
     --exclude='./storage/framework/testing/*' --exclude='./bootstrap/cache/*.php' .) | tar -xf - -C "$WORK/ph-app"
 (cd backend/public && tar -cf - .) | tar -xf - -C "$WORK/public_html"
 (cd "$WORK/ph-app" && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction)
-cp VERSION DEPLOYMENT.md CHANGELOG.md "$WORK/"
+cp VERSION DEPLOYMENT.md CHANGELOG.md scripts/atualizar.sh "$WORK/"
 
 rm -f "dist/$NAME-producao.zip" "dist/$NAME-codigo-fonte.zip"
 (cd "$WORK" && zip -qr - .) > "dist/$NAME-producao.zip"

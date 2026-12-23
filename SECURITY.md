@@ -36,3 +36,8 @@ e não deve ser declarado "totalmente seguro".
 - Dados tratados (LGPD): usuários (nome, e-mail, IP, navegador) e clientes (CPF/CNPJ, contatos, documentos). Retenção da auditoria:
   `AUDIT_RETENTION_DAYS` (padrão 365).
 - Vulnerabilidades: reporte de forma privada ao responsável pelo projeto, sem abrir issue pública.
+
+## CRM (V0.3)
+
+- Mesmo isolamento por organização; etapa, serviço, responsável e proposta de outra agência são recusados.
+- PDF gerado no servidor com acesso remoto, PHP e JavaScript desligados; textos do usuário são escapados.

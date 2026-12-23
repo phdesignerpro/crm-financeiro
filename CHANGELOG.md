@@ -1,6 +1,21 @@
 # Changelog
 
-## 0.2.0 — Clientes e dashboard (aguardando homologação)
+## 0.3.0 — CRM comercial (aguardando homologação)
+
+- Funil Kanban com arrastar e soltar (e seletor de etapa para toque e teclado), busca e filtro por responsável.
+- Leads com origem, valor, serviço de interesse, responsável, histórico de contatos e follow-up.
+- Motivo obrigatório ao marcar uma perda; etapas do funil personalizáveis.
+- Propostas com itens mensais e avulsos, numeração por agência e PDF gerado no servidor.
+- Conversão do lead fechado em cliente, com contato e serviço contratado.
+- Relatório de conversão, vendas fechadas, previsão ponderada, origens e motivos de perda.
+- Indicadores comerciais no painel.
+- Permissões novas: `crm.view`, `crm.manage`, `crm.settings` (Proprietário, Administrador e Gerente).
+- Script `atualizar.sh`: atualização com backup em um comando.
+- Dependência nova: `dompdf/dompdf`.
+
+Atualização a partir da 0.2.0: uma migration nova, sem alterar dados existentes.
+
+## 0.2.0 — Clientes e dashboard
 
 - Cadastro de clientes com CPF/CNPJ (inclusive alfanumérico), status, datas, responsáveis e anotações.
 - Contatos, contas vinculadas, documentos privados (contratos restritos) e histórico de atividades.

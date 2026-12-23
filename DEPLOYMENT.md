@@ -52,13 +52,18 @@ php artisan app:install
 
 ## Atualização
 
-1. Faça backup (abaixo).
-2. `php artisan down`
-3. Extraia o novo ZIP de produção por cima. `.env` e `storage` não vêm no pacote com dados e são preservados.
-4. `php artisan config:clear && php artisan route:clear && php artisan migrate --force && php artisan config:cache && php artisan route:cache`
-5. `php artisan up && php artisan app:doctor`
+Envie o ZIP de produção para a pasta inicial da conta (`~`) e rode no SSH:
+
+```bash
+unzip -p ~/ph-growth-studio-vX.Y.Z-producao.zip atualizar.sh > ~/atualizar.sh && bash ~/atualizar.sh ~/ph-growth-studio-vX.Y.Z-producao.zip
+```
+
+O script grava o backup do banco, do `.env` e dos arquivos em `~/backups/`, coloca o sistema em manutenção,
+copia a versão nova, aplica as migrations e roda o `app:doctor`. Se algo falhar, o sistema fica em manutenção:
+não rode `php artisan up` antes de entender o erro.
 
 Para voltar atrás: reinstale o ZIP anterior e, se a versão nova alterou o banco, restaure o backup.
+Os backups ficam no mesmo servidor: copie-os periodicamente para fora e apague os antigos.
 
 Anexos de até 10 MB dependem de `upload_max_filesize` ≥ 12M e `post_max_size` ≥ 14M. O pacote traz
 `public_html/.user.ini` com esses valores; confirme em hPanel → Configuração PHP.
