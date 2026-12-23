@@ -98,3 +98,8 @@ Teste uma restauração antes de confiar no backup. Os backups do próprio hPane
 | "Frontend não compilado" (503) | `public_html/app/index.html` existe? |
 | "A página expirou" no login | `APP_URL` correto e acesso por HTTPS |
 | E-mails não chegam | SMTP no `.env`, Cron ativo (os e-mails saem pela fila), SPF/DKIM do domínio |
+
+## Monitoramento de sites
+
+Usa o mesmo cron de `schedule:run` e a extensão `curl`; precisa de saída HTTP/HTTPS liberada no servidor.
+Consulta até 15 sites a cada 5 minutos, cada um a cada 30 minutos, o que atende cerca de 90 sites.

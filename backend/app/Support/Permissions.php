@@ -30,6 +30,8 @@ final class Permissions
         'social.manage' => ['Social media', 'Criar, editar, enviar para aprovação e publicar conteúdos'],
         'traffic.view' => ['Tráfego pago', 'Ver contas, campanhas e resultados'],
         'traffic.manage' => ['Tráfego pago', 'Cadastrar contas, importar resultados e anotar otimizações'],
+        'sites.view' => ['Sites', 'Ver sites, vencimentos e monitoramento'],
+        'sites.manage' => ['Sites', 'Cadastrar sites, vencimentos e manutenções'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 
@@ -47,8 +49,9 @@ final class Permissions
                 'crm.view', 'crm.manage', 'crm.settings',
                 'projects.view', 'projects.work', 'projects.manage', 'social.view', 'social.manage',
                 'traffic.view', 'traffic.manage',
+                'sites.view', 'sites.manage',
             ]],
-            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work', 'social.view', 'social.manage', 'traffic.view', 'traffic.manage']],
+            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work', 'social.view', 'social.manage', 'traffic.view', 'traffic.manage', 'sites.view', 'sites.manage']],
         ];
     }
 

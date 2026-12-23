@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\ProjectTemplateController;
 use App\Http\Controllers\Api\ProposalController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\SocialAssetController;
 use App\Http\Controllers\Api\SocialLinkController;
 use App\Http\Controllers\Api\SocialPostController;
@@ -143,6 +144,22 @@ Route::prefix('api')->group(function () {
             Route::post('accounts/{account}/notes', 'storeNote');
             Route::delete('notes/{note}', 'destroyNote');
             Route::get('report', 'report');
+        });
+
+        Route::prefix('sites')->controller(SiteController::class)->group(function () {
+            Route::get('options', 'options');
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::get('{site}', 'show')->whereNumber('site');
+            Route::patch('{site}', 'update')->whereNumber('site');
+            Route::delete('{site}', 'destroy')->whereNumber('site');
+            Route::post('{site}/check', 'check')->whereNumber('site')->middleware('throttle:10,1,site-check');
+            Route::post('{site}/renewals', 'storeRenewal')->whereNumber('site');
+            Route::post('{site}/logs', 'storeLog')->whereNumber('site');
+            Route::patch('renewals/{renewal}', 'updateRenewal');
+            Route::post('renewals/{renewal}/renew', 'renew');
+            Route::delete('renewals/{renewal}', 'destroyRenewal');
+            Route::delete('logs/{log}', 'destroyLog');
         });
 
         Route::prefix('crm')->group(function () {

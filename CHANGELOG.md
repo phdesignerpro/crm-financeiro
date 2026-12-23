@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.7.0 — Tráfego pago (aguardando homologação)
+## 0.8.0 — Sites e landing pages (aguardando homologação)
+
+- Cadastro de sites por cliente, com plataforma, hospedagem, responsável e local do acesso (sem senhas).
+- Vencimentos de domínio, hospedagem e serviços, com avisos a 30 dias, 7 dias e no dia.
+- Monitoramento pelo cron: no ar ou fora do ar (alerta após duas falhas) e validade do certificado SSL.
+- Histórico de manutenções; alertas no painel e no sino.
+- Permissões novas: `sites.view`, `sites.manage` (todas as funções padrão).
+
+Atualização a partir da 0.7.0: uma migration nova. Nenhuma mudança no cron da hospedagem.
+
+## 0.7.0 — Tráfego pago
 
 - Contas de anúncios (Meta Ads e Google Ads) por cliente, com meta de custo por lead.
 - Importação de relatórios CSV com prévia e escolha de colunas; reimportar não duplica; é possível apagar um período.

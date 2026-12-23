@@ -102,3 +102,11 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | POST, PATCH, DELETE | `/api/traffic/accounts…`, `notes/{id}` | `traffic.manage` |
 | POST | `/api/traffic/accounts/{id}/import` (multipart: `file`, `dry_run`, `mapping`, `format`) | `traffic.manage` |
 | DELETE | `/api/traffic/accounts/{id}/metrics` (`from`, `to`) | `traffic.manage` |
+
+## Sites (V0.8)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/sites/options`, `/api/sites`, `/api/sites/{id}` | `sites.view` |
+| POST, PATCH, DELETE | `/api/sites…`, `renewals/{id}`, `renewals/{id}/renew`, `logs/{id}` | `sites.manage` |
+| POST | `/api/sites/{id}/check` (10 por minuto) | `sites.manage` |

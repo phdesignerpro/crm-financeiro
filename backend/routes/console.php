@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\FinanceGenerator;
+use App\Services\SiteMonitor;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,13 @@ Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true
 // Mensalidades e despesas fixas do mês. Idempotente: pode rodar várias vezes.
 Schedule::call(fn () => app(FinanceGenerator::class)->currentMonthForAll())
     ->dailyAt('04:11')->timezone('America/Sao_Paulo')->name('finance')->withoutOverlapping();
+
+// Sites monitorados (lote pequeno para caber na hospedagem compartilhada) e avisos de vencimento.
+Schedule::call(fn () => app(SiteMonitor::class)->checkDue())
+    ->everyFiveMinutes()->name('sites')->withoutOverlapping(10);
+
+Schedule::call(fn () => app(SiteMonitor::class)->reminders())
+    ->dailyAt('08:07')->timezone('America/Sao_Paulo')->name('site-reminders')->withoutOverlapping();
 
 Schedule::call(function () {
     $days = (int) config('app.audit_retention_days');

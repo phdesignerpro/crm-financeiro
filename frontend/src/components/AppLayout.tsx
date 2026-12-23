@@ -14,6 +14,7 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
   { to: '/projetos', label: 'Projetos', icon: FolderKanban, permission: 'projects.view' },
   { to: '/social', label: 'Social media', icon: CalendarDays, permission: 'social.view' },
   { to: '/trafego', label: 'Tráfego pago', icon: Megaphone, permission: 'traffic.view' },
+  { to: '/sites', label: 'Sites', icon: Globe, permission: 'sites.view' },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet, permission: 'finance.view' },
   { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
@@ -23,7 +24,6 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
 ]
 
 const upcoming: [string, LucideIcon, string][] = [
-  ['Sites', Globe, '0.8'],
   ['Intelligence', Sparkles, '0.9'],
   ['Relatórios', BarChart3, '0.9'],
 ]

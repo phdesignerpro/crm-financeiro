@@ -26,6 +26,7 @@ const ProjectPage = lazy(() => import('./pages/ProjectPage'))
 const FinancePage = lazy(() => import('./pages/FinancePage'))
 const SocialPage = lazy(() => import('./pages/SocialPage'))
 const TrafficPage = lazy(() => import('./pages/TrafficPage'))
+const SitesPage = lazy(() => import('./pages/SitesPage'))
 const ApprovalPage = lazy(() => import('./pages/ApprovalPage'))
 
 // Sem polling e sem recarregar ao focar a janela: o usuário não gera consultas à toa.
@@ -90,6 +91,7 @@ const router = createBrowserRouter([
       { path: '/financeiro', element: <Can permission="finance.view"><FinancePage /></Can> },
       { path: '/social', element: <Can permission="social.view"><SocialPage /></Can> },
       { path: '/trafego', element: <Can permission="traffic.view"><TrafficPage /></Can> },
+      { path: '/sites', element: <Can permission="sites.view"><SitesPage /></Can> },
       { path: '/perfil', element: <ProfilePage /> },
       { path: '/usuarios', element: <Can permission="users.view"><UsersPage /></Can> },
       { path: '/funcoes', element: <Can permission="roles.view"><RolesPage /></Can> },

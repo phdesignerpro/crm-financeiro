@@ -9,12 +9,15 @@ use App\Models\ClientActivity;
 use App\Models\ClientService;
 use App\Models\Lead;
 use App\Models\Proposal;
+use App\Models\Site;
+use App\Models\SiteRenewal;
 use App\Models\SocialPost;
 use App\Models\Task;
 use App\Services\FinanceReport;
 use App\Services\TrafficReport;
 use App\Support\ClientOptions;
 use App\Support\CurrentOrganization;
+use App\Support\SiteOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -119,6 +122,16 @@ class DashboardController extends Controller
             $report = app(TrafficReport::class);
             $accounts = AdAccount::whereHas('client', fn ($q) => $q->whereNull('deleted_at'))->pluck('id')->all();
             $data['traffic'] = $report->metrics($report->rows($accounts, $today->startOfMonth(), $today));
+        }
+
+        if (Gate::allows('sites.view')) {
+            $live = fn ($q) => $q->whereHas('client', fn ($c) => $c->whereNull('deleted_at'));
+            $data['sites'] = [
+                'down' => Site::where($live)->whereNotNull('down_since')->count(),
+                'renewals' => SiteRenewal::with('site.client')->whereHas('site', $live)->where('due_date', '<=', $today->addDays(30))->orderBy('due_date')->limit(8)->get()
+                    ->map(fn ($r) => ['id' => $r->id, 'site_id' => $r->site_id, 'label' => ($r->description ?: SiteOptions::KINDS[$r->kind])." · {$r->site->name}", 'client' => $r->site->client->trade_name, 'due_date' => $r->due_date->toDateString()]),
+                'ssl' => Site::where($live)->where('monitor', true)->where('ssl_expires_on', '<=', $today->addDays(14))->count(),
+            ];
         }
 
         if (Gate::allows('social.view')) {

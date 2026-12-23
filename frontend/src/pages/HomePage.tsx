@@ -6,6 +6,7 @@ import Bars from '../components/charts'
 import { Alert, Card, Empty, Field, Loading, PageHeader, Select } from '../components/ui'
 import { api } from '../lib/api'
 import { SERVICE_TYPES, type ClientRow, type Dashboard } from '../lib/clients'
+import { daysUntil } from '../lib/sites'
 import { date, money, monthLabel } from '../lib/format'
 import { formatDateTime, useSession } from '../lib/session'
 import type { Paginated } from '../lib/types'
@@ -120,6 +121,24 @@ function Panel() {
                 </dl>
               </Card>
             </Link>
+          )}
+
+          {data.sites && (data.sites.down > 0 || data.sites.ssl > 0 || data.sites.renewals.length > 0) && (
+            <Card title="Sites e vencimentos" description="Fora do ar, certificados e renovações dos próximos 30 dias" className="mt-4">
+              <p className="mb-2 text-sm">
+                {data.sites.down > 0 && <Link to="/sites" className="mr-3 font-semibold text-red-600 underline dark:text-red-400">{data.sites.down} site(s) fora do ar</Link>}
+                {data.sites.ssl > 0 && <Link to="/sites" className="font-semibold text-amber-700 underline dark:text-amber-400">{data.sites.ssl} certificado(s) SSL perto do fim</Link>}
+              </p>
+              <ul className="divide-y divide-line text-sm">
+                {data.sites.renewals.map((r) => (
+                  <li key={r.id} className="flex flex-wrap gap-x-3 py-1.5">
+                    <span className={daysUntil(r.due_date) <= 7 ? 'font-semibold text-red-600 dark:text-red-400' : 'text-muted'}>{date(r.due_date)}{daysUntil(r.due_date) < 0 && ' (vencido)'}</span>
+                    <Link to={`/sites?site=${r.site_id}`} className="hover:underline">{r.label}</Link>
+                    <span className="text-muted">{r.client}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
 
           {data.traffic && (

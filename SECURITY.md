@@ -65,3 +65,10 @@ e não deve ser declarado "totalmente seguro".
 
 - CSV de até 5 MB e 20 mil linhas, lido em memória e não armazenado.
 - Nenhuma credencial de plataforma de anúncios é pedida ou guardada nesta versão.
+
+## Monitoramento de sites (V0.8)
+
+- Como o endereço é digitado pelo usuário, a consulta só conecta em IPs públicos, portas 80 e 443,
+  com o IP resolvido fixado na conexão e sem seguir redirecionamentos (contra SSRF).
+- O corpo da resposta é descartado. Endereços com usuário e senha são recusados.
+- O sistema não guarda senhas de hospedagem ou painéis, apenas onde o acesso está.

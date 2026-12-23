@@ -60,3 +60,7 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 
 - `ad_accounts`, `ad_campaigns`, `ad_metrics` (uma linha por campanha e dia, única), `ad_notes`.
 - Indicadores (CTR, CPL, ROAS etc.) não são gravados: são calculados na consulta.
+
+## Sites (V0.8)
+
+- `sites` (cadastro e último resultado do monitoramento), `site_renewals`, `site_logs`.

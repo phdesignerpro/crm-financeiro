@@ -59,5 +59,6 @@ export interface Dashboard {
   finance?: { income: string; expense: string; profit: string; received: string; overdue: { count: number; amount: string } }
   social?: { awaiting: number; changes: number; next_week: number; late: number }
   traffic?: { spend: number; leads: number; cpl: number | null }
+  sites?: { down: number; ssl: number; renewals: { id: number; site_id: number; label: string; client: string; due_date: string }[] }
   financial?: { reference_date: string; monthly_recurring: string; one_time_in_period: string; by_service_type: { type: keyof typeof SERVICE_TYPES; total: string }[] }
 }

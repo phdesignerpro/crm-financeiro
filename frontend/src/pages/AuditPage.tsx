@@ -53,6 +53,7 @@ const ACTIONS: Record<string, string> = {
   'traffic.imported': 'Importou resultados de anúncios',
   'traffic.cleared': 'Apagou resultados de anúncios',
   'traffic.account_deleted': 'Excluiu uma conta de anúncios',
+  'site.deleted': 'Excluiu um site',
   'service.created': 'Criou um serviço no catálogo',
   'service.updated': 'Alterou um serviço do catálogo',
   'role.created': 'Criou uma função',
