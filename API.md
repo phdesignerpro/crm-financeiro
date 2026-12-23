@@ -84,3 +84,12 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 |---|---|---|
 | GET | `/api/finance/options`, `entries`, `summary`, `recurrences`, `export.csv`, `report.pdf` | `finance.view` |
 | POST, PATCH, DELETE | `/api/finance/entries…`, `generate`, `recurrences…`, `categories…` | `finance.manage` |
+
+## Social media (V0.6)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/social/options`, `posts…`, `assets…`, `links` | `social.view` |
+| POST, PATCH, DELETE | `/api/social/posts…`, `assets…`, `links…` | `social.manage` |
+| POST | `/api/approval/lookup`, `/approval/decide` | público, pelo código do link |
+| GET | `/api/approval/{link}/assets/{asset}` | URL assinada, válida por 2 horas |

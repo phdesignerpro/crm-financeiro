@@ -19,7 +19,11 @@ use Illuminate\Validation\ValidationException;
 
 class FinanceEntryController extends Controller
 {
-    public function __construct(private CurrentOrganization $context) {}
+    /** Lido a cada uso: a instância do controlador pode sobreviver a mais de uma requisição. */
+    private function context(): CurrentOrganization
+    {
+        return app(CurrentOrganization::class);
+    }
 
     public function options()
     {
@@ -161,7 +165,7 @@ class FinanceEntryController extends Controller
 
     private function today(): string
     {
-        return now($this->context->get()->timezone)->toDateString();
+        return now($this->context()->get()->timezone)->toDateString();
     }
 
     private function validated(Request $request): array

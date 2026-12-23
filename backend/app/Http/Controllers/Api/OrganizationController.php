@@ -13,13 +13,17 @@ use Illuminate\Validation\ValidationException;
 
 class OrganizationController extends Controller
 {
-    public function __construct(private CurrentOrganization $context) {}
+    /** Lido a cada uso: a instância do controlador pode sobreviver a mais de uma requisição. */
+    private function context(): CurrentOrganization
+    {
+        return app(CurrentOrganization::class);
+    }
 
     public function show()
     {
         Gate::authorize('organization.view');
 
-        return $this->context->get()->toPublicArray();
+        return $this->context()->get()->toPublicArray();
     }
 
     public function update(Request $request)
@@ -32,7 +36,7 @@ class OrganizationController extends Controller
             'timezone' => ['required', 'timezone:all'],
         ]);
 
-        $organization = $this->context->get();
+        $organization = $this->context()->get();
         $organization->fill($data);
         $changed = array_keys($organization->getDirty());
         $organization->save();
@@ -44,7 +48,7 @@ class OrganizationController extends Controller
 
     public function logo()
     {
-        $path = $this->context->get()->logo_path;
+        $path = $this->context()->get()->logo_path;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->response($path, 'logo.png', ['Content-Type' => 'image/png']);
@@ -74,7 +78,7 @@ class OrganizationController extends Controller
         imagepng($image);
         $png = ob_get_clean();
 
-        $organization = $this->context->get();
+        $organization = $this->context()->get();
         $path = "organizations/{$organization->id}/logo.png";
         Storage::disk('local')->put($path, $png);
 
@@ -91,7 +95,7 @@ class OrganizationController extends Controller
     {
         Gate::authorize('organization.manage');
 
-        $organization = $this->context->get();
+        $organization = $this->context()->get();
 
         if ($organization->logo_path) {
             Storage::disk('local')->delete($organization->logo_path);

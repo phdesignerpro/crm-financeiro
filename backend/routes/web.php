@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\ClientAccountController;
 use App\Http\Controllers\Api\ClientActivityController;
@@ -23,6 +24,9 @@ use App\Http\Controllers\Api\ProjectTemplateController;
 use App\Http\Controllers\Api\ProposalController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\SocialAssetController;
+use App\Http\Controllers\Api\SocialLinkController;
+use App\Http\Controllers\Api\SocialPostController;
 use App\Http\Controllers\Api\StageController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TaskWorkController;
@@ -32,6 +36,14 @@ use Illuminate\Support\Facades\Route;
 // As rotas de autenticação (/api/auth/*) são registradas pelo Laravel Fortify.
 Route::prefix('api')->group(function () {
     Route::get('csrf', fn () => response()->noContent());
+
+    // Aprovação pelo cliente: sem login, pelo código do link.
+    Route::middleware('throttle:60,1,approval')->group(function () {
+        Route::post('approval/lookup', [ApprovalController::class, 'show']);
+        Route::post('approval/decide', [ApprovalController::class, 'decide']);
+    });
+    Route::get('approval/{link}/assets/{asset}', [ApprovalController::class, 'asset'])
+        ->whereNumber(['link', 'asset'])->middleware(['signed:relative', 'throttle:300,1,approval-files'])->name('approval.asset');
 
     Route::middleware('throttle:20,1,invites')->group(function () {
         Route::post('invitations/lookup', [InvitationController::class, 'lookup']);
@@ -103,6 +115,20 @@ Route::prefix('api')->group(function () {
             Route::delete('recurrences/{recurrence}', [FinanceSetupController::class, 'destroyRecurrence']);
             Route::post('categories', [FinanceSetupController::class, 'storeCategory']);
             Route::delete('categories/{category}', [FinanceSetupController::class, 'destroyCategory']);
+        });
+
+        Route::prefix('social')->group(function () {
+            Route::get('options', [SocialPostController::class, 'options']);
+            Route::apiResource('posts', SocialPostController::class);
+            Route::post('posts/{post}/status', [SocialPostController::class, 'status']);
+            Route::post('posts/{post}/comments', [SocialPostController::class, 'comment']);
+            Route::get('assets', [SocialAssetController::class, 'index']);
+            Route::post('assets', [SocialAssetController::class, 'store']);
+            Route::get('assets/{asset}/file', [SocialAssetController::class, 'file']);
+            Route::delete('assets/{asset}', [SocialAssetController::class, 'destroy']);
+            Route::get('links', [SocialLinkController::class, 'index']);
+            Route::post('links', [SocialLinkController::class, 'store']);
+            Route::delete('links/{link}', [SocialLinkController::class, 'destroy']);
         });
 
         Route::prefix('crm')->group(function () {

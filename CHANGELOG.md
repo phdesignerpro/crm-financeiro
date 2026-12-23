@@ -1,6 +1,17 @@
 # Changelog
 
-## 0.5.0 — Financeiro (aguardando homologação)
+## 0.6.0 — Social media (aguardando homologação)
+
+- Calendário e lista de conteúdos por cliente; redes, formato, data, responsável e legenda.
+- Fluxo: rascunho, revisão, com o cliente, ajustes, aprovado, agendado, publicado.
+- Link de aprovação para o cliente, sem login, com validade e cancelamento.
+- Biblioteca de arquivos por cliente (imagem, MP4 e PDF até 10 MB, ou link externo para vídeo).
+- Avisos de aprovação e ajuste; indicadores no painel.
+- Permissões novas: `social.view`, `social.manage` (todas as funções padrão).
+
+Publicação automática via Meta não faz parte desta versão. Atualização a partir da 0.5.0: uma migration nova.
+
+## 0.5.0 — Financeiro
 
 - Receitas e despesas com categorias, vencimento, baixa, estorno e atraso.
 - Mensalidades geradas dos serviços contratados e despesas fixas, sem duplicar (cron diário e botão).

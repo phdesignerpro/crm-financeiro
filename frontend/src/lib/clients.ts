@@ -57,5 +57,6 @@ export interface Dashboard {
   crm?: { open_leads: number; sent_proposals: number; follow_ups_due: number }
   projects?: { open_tasks: number; overdue: number; deliveries: { id: number; project_id: number; title: string; project: string; due_date: string }[] }
   finance?: { income: string; expense: string; profit: string; received: string; overdue: { count: number; amount: string } }
+  social?: { awaiting: number; changes: number; next_week: number; late: number }
   financial?: { reference_date: string; monthly_recurring: string; one_time_in_period: string; by_service_type: { type: keyof typeof SERVICE_TYPES; total: string }[] }
 }

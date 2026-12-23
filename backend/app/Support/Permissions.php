@@ -26,6 +26,8 @@ final class Permissions
         'projects.manage' => ['Projetos', 'Criar, editar e excluir projetos, tarefas e modelos'],
         'finance.view' => ['Financeiro', 'Ver receitas, despesas, lucro e relatórios'],
         'finance.manage' => ['Financeiro', 'Lançar, baixar, editar e excluir lançamentos'],
+        'social.view' => ['Social media', 'Ver conteúdos, biblioteca e links de aprovação'],
+        'social.manage' => ['Social media', 'Criar, editar, enviar para aprovação e publicar conteúdos'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 
@@ -41,9 +43,9 @@ final class Permissions
                 'organization.view', 'users.view', 'roles.view',
                 'clients.view', 'clients.manage', 'clients.financial', 'services.manage',
                 'crm.view', 'crm.manage', 'crm.settings',
-                'projects.view', 'projects.work', 'projects.manage',
+                'projects.view', 'projects.work', 'projects.manage', 'social.view', 'social.manage',
             ]],
-            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work']],
+            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work', 'social.view', 'social.manage']],
         ];
     }
 

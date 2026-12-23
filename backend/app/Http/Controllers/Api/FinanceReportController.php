@@ -13,7 +13,13 @@ use Illuminate\Support\Facades\Gate;
 
 class FinanceReportController extends Controller
 {
-    public function __construct(private CurrentOrganization $context, private FinanceReport $report) {}
+    public function __construct(private FinanceReport $report) {}
+
+    /** Lido a cada uso: a instância do controlador pode sobreviver a mais de uma requisição. */
+    private function context(): CurrentOrganization
+    {
+        return app(CurrentOrganization::class);
+    }
 
     public function summary(Request $request)
     {
@@ -26,7 +32,7 @@ class FinanceReportController extends Controller
     {
         Gate::authorize('finance.view');
 
-        $html = view('pdf.finance', ['report' => $this->build($request), 'organization' => $this->context->get()])->render();
+        $html = view('pdf.finance', ['report' => $this->build($request), 'organization' => $this->context()->get()])->render();
         Audit::record('finance.exported', null, ['relatorio' => 'PDF']);
 
         return response($pdf->fromHtml($html), 200, [
@@ -37,7 +43,7 @@ class FinanceReportController extends Controller
 
     private function build(Request $request): array
     {
-        $today = CarbonImmutable::now($this->context->get()->timezone);
+        $today = CarbonImmutable::now($this->context()->get()->timezone);
         $filters = $request->validate(['from' => ['nullable', 'date_format:Y-m'], 'to' => ['nullable', 'date_format:Y-m', 'after_or_equal:from']]);
         $to = CarbonImmutable::parse(($filters['to'] ?? $today->format('Y-m')).'-01');
         $from = CarbonImmutable::parse(($filters['from'] ?? $to->subMonthsNoOverflow(5)->format('Y-m')).'-01');

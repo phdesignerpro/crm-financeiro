@@ -53,3 +53,10 @@ e não deve ser declarado "totalmente seguro".
 - Acesso restrito a `finance.view`/`finance.manage`; lançamentos, baixas, exclusões e exportações são auditados.
 - CSV neutraliza textos que poderiam virar fórmulas na planilha.
 - Recomendado: 2FA para quem tem acesso financeiro e cópia periódica dos backups para fora do servidor.
+
+## Social media e link do cliente (V0.6)
+
+- O código do link fica no fragmento (`#`) do endereço, que não vai para os logs; o banco guarda só o hash.
+- O link dá acesso apenas aos conteúdos visíveis daquele cliente, nunca a rascunhos ou comentários internos.
+- Quem tiver o link pode aprovar em nome do cliente: o nome informado não é verificado. Use validade curta e cancele links vazados.
+- Limite de requisições no acesso público; arquivos só por URL assinada e com o link ainda ativo.

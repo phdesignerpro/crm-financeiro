@@ -8,6 +8,7 @@ use App\Models\ClientActivity;
 use App\Models\ClientService;
 use App\Models\Lead;
 use App\Models\Proposal;
+use App\Models\SocialPost;
 use App\Models\Task;
 use App\Services\FinanceReport;
 use App\Support\ClientOptions;
@@ -109,6 +110,16 @@ class DashboardController extends Controller
                 'deliveries' => $open()->with('project')->where('is_delivery', true)->whereNotNull('due_date')
                     ->where('due_date', '<=', $today->addDays(14)->toDateString())->orderBy('due_date')->limit(8)->get()
                     ->map(fn (Task $t) => ['id' => $t->id, 'project_id' => $t->project_id, 'title' => $t->title, 'project' => $t->project->name, 'due_date' => $t->due_date->toDateString()]),
+            ];
+        }
+
+        if (Gate::allows('social.view')) {
+            $open = fn () => SocialPost::query()->whereHas('client', fn ($q) => $q->whereNull('deleted_at'));
+            $data['social'] = [
+                'awaiting' => $open()->where('status', 'client')->count(),
+                'changes' => $open()->where('status', 'changes')->count(),
+                'next_week' => $open()->where('status', '!=', 'published')->whereBetween('scheduled_at', [now(), now()->addDays(7)])->count(),
+                'late' => $open()->where('status', '!=', 'published')->where('scheduled_at', '<', now())->count(),
             ];
         }
 

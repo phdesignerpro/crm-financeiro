@@ -8,8 +8,8 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.2 | Clientes, dashboard, serviços contratados, histórico | Aprovada |
 | 0.3 | CRM: leads, Kanban, propostas em PDF, follow-up, conversão | Aprovada |
 | 0.4 | Projetos, tarefas, checklists, templates, calendário, horas | Aprovada |
-| 0.5 | Financeiro: receitas, despesas, mensalidades, fluxo de caixa, lucratividade | Em homologação |
-| 0.6 | Social media: planejamento, biblioteca, aprovações, publicação via Meta | — |
+| 0.5 | Financeiro: receitas, despesas, mensalidades, fluxo de caixa, lucratividade | Aprovada |
+| 0.6 | Social media: planejamento, biblioteca, aprovações (publicação via Meta depois da liberação do app) | Em homologação |
 | 0.7 | Tráfego pago: Meta Ads e Google Ads, sincronização, métricas | — |
 | 0.8 | Sites, landing pages, domínios, hospedagens, manutenções | — |
 | 0.9 | PH Growth Intelligence, benchmarks, relatórios, custos de IA | — |

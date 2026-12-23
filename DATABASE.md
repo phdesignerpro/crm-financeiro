@@ -50,3 +50,8 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 - `finance_entries` (`kind` = income, expense, ad_spend; exclusão lógica; `competence` = 1º dia do mês).
 - `finance_recurrences` (despesas fixas) e `finance_categories`; `client_services.due_day`.
 - Índices únicos (contrato, mês) e (despesa fixa, mês) impedem geração repetida.
+
+## Social media (V0.6)
+
+- `social_posts` (exclusão lógica; datas em UTC), `social_assets`, `social_post_assets`, `social_events`.
+- `social_approval_links`: guarda só o SHA-256 do código, com validade e cancelamento.
