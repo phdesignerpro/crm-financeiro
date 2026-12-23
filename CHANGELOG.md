@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.6
+
+- Janelas fecham ao clicar fora (com aviso se houver algo digitado) e pela tecla Esc.
+
 ## 0.10.5
 
 - O histórico do conteúdo fica recolhido; os comentários continuam visíveis.

@@ -109,8 +109,26 @@ export const Loading = () => <p className="py-8 text-center text-sm text-muted">
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
+  const pressed = useRef(false)
+  const edited = useRef(new Set<HTMLInputElement>())
+  const outside = (e: { clientX: number; clientY: number }) => {
+    const box = ref.current!.getBoundingClientRect()
+    return e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom
+  }
+  // Clicar fora fecha; com algo digitado, pergunta antes para não perder o trabalho.
+  const closeFromOutside = () => {
+    const unsaved = [...edited.current].some((field) => field.isConnected && field.value !== '')
+    if (!unsaved || window.confirm('Fechar e descartar o que foi digitado?')) onClose()
+  }
   return (
-    <dialog ref={ref} onClose={onClose} className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50">
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onInput={(e) => edited.current.add(e.target as HTMLInputElement)}
+      // Só vale se o clique começar e terminar fora (arrastar para selecionar texto não fecha).
+      onMouseDown={(e) => { pressed.current = e.target === ref.current && outside(e) }}
+      onClick={(e) => { if (pressed.current && e.target === ref.current && outside(e)) closeFromOutside() }}
+      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{title}</h2>
         <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-lg p-1 text-muted hover:bg-canvas"><X size={18} /></button>
