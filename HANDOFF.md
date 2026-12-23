@@ -10,7 +10,7 @@ Processo: uma versão por vez; só avançar após aprovação do responsável.
 ## Estado
 0.2.0 a 0.10.6 em produção na Hostinger (app.phgrowth.com.br), atualizada com `atualizar.sh`; 0.2 a 0.9 aprovadas, integração com a Meta validada em uso real.
 Pendências em produção: SMTP não configurado; upload de 10 MB não confirmado; sem rotina de cópia dos backups para fora.
-Versões 0.12.0 (painel de campanhas) e 0.13.0 (relatório semanal, `app/Services/WeeklyReport.php`) **aguardando homologação**; 0.11.1 aprovada. Não iniciar a próxima sem aprovação. A análise de tráfego são regras em `app/Services/TrafficInsights.php`.
+Versões 0.12.0 (painel de campanhas) e 0.13.0/0.14.0 (relatório semanal com análise, `app/Services/WeeklyReport.php`) **aguardando homologação**; 0.11.1 aprovada. Não iniciar a próxima sem aprovação. A análise de tráfego são regras em `app/Services/TrafficInsights.php`.
 IA ainda não testada com chave real; adaptadores OpenAI e Gemini testados apenas com respostas simuladas.
 Google Ads por API ainda não existe (Meta Ads e publicação já funcionam).
 

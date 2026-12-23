@@ -163,6 +163,7 @@ Route::prefix('api')->group(function () {
             Route::post('accounts/{account}/sync', 'sync')->middleware('throttle:10,1,meta-sync');
             Route::get('report', 'report');
             Route::get('weekly', 'weekly');
+            Route::post('weekly/analysis', 'weeklyAnalysis')->middleware('throttle:5,1,ai');
         });
 
         Route::prefix('sites')->controller(SiteController::class)->group(function () {

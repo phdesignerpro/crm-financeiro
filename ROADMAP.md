@@ -17,6 +17,7 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.11 | Visual novo e análise de tráfego | Aprovada |
 | 0.12 | Painel de campanhas no Tráfego pago | Em homologação |
 | 0.13 | Relatório semanal para o cliente | Em homologação |
+| 0.14 | Análise do relatório semanal (IA e sugestões) | Em homologação |
 | 1.0 | Portal do cliente, automações finais, revisão de segurança, desempenho, produção | — |
 
 ## Prazos externos a antecipar

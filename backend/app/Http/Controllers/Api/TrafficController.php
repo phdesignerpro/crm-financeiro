@@ -10,6 +10,8 @@ use App\Models\AdNote;
 use App\Models\Client;
 use App\Services\AdCsv;
 use App\Services\AdImporter;
+use App\Services\Ai\AiException;
+use App\Services\Ai\Intelligence;
 use App\Services\Audit;
 use App\Services\Meta\AdSync;
 use App\Services\Meta\MetaException;
@@ -131,7 +133,59 @@ class TrafficController extends Controller
     public function weekly(Request $request, TrafficReport $report, WeeklyReport $writer)
     {
         Gate::authorize('traffic.view');
+        $week = $this->week($request, $report);
+        $zone = app(CurrentOrganization::class)->get()->timezone;
 
+        // Conta da Meta sincronizada antes do fim do período pode estar com dias faltando.
+        $end = CarbonImmutable::parse($week['to']->toDateString(), $zone)->addDay();
+        $meta = $week['accounts']->filter(fn ($a) => $a->platform === 'meta' && $a->external_id);
+
+        return [
+            'period' => ['from' => $week['from']->toDateString(), 'to' => $week['to']->toDateString()],
+            'text' => $week['sections'] ? $writer->text($week['sections'], $week['from'], $week['to']) : null,
+            'stale' => $meta->filter(fn ($a) => ! $a->synced_at || CarbonImmutable::parse($a->synced_at)->lt($end))->pluck('name')->values(),
+            'sync' => $meta->pluck('id')->values(),
+        ];
+    }
+
+    /** A mesma mensagem, com a análise escrita pela IA configurada em Intelligence. */
+    public function weeklyAnalysis(Request $request, TrafficReport $report, WeeklyReport $writer, Intelligence $intelligence)
+    {
+        Gate::authorize('traffic.view');
+        Gate::authorize('ai.use');
+        $notes = $request->validate(['notes' => ['nullable', 'string', 'max:1000']])['notes'] ?? null;
+        $week = $this->week($request, $report);
+        abort_if(! $week['sections'], 422, 'Sem resultados neste período para analisar.');
+        @set_time_limit(200);
+
+        $pick = fn (array $m) => array_intersect_key($m, array_flip(['spend', 'impressions', 'clicks', 'leads', 'ctr', 'cpc', 'cpl', 'conversion']));
+        $platforms = array_map(fn ($s) => [
+            'canal' => self::PLATFORMS[$s['platform']],
+            'o_que_e_lead' => AdSync::LEAD_EVENTS[$s['kind']]['label'],
+            'periodo_atual' => $pick($s['totals']),
+            'periodo_anterior' => $pick($s['previous']),
+            'campanhas_atual' => array_map(fn ($c) => ['nome' => $c['name']] + $pick($c), $s['campaigns']),
+            'campanhas_anterior' => array_map(fn ($c) => ['nome' => $c['name']] + $pick($c), $s['previous_campaigns']),
+        ], $week['sections']);
+        $ids = $week['accounts']->pluck('id');
+
+        try {
+            $analysis = $intelligence->weekly([
+                'periodo' => [$week['from']->toDateString(), $week['to']->toDateString()],
+                'canais' => $platforms,
+                'meta_de_custo_por_lead' => $week['accounts']->whereNotNull('target_cpl')->pluck('target_cpl', 'name'),
+                'otimizacoes' => AdNote::whereIn('account_id', $ids)->whereBetween('date', [$week['from']->toDateString(), $week['to']->toDateString()])->pluck('body'),
+                'observacoes' => $notes,
+            ], $request->user()->id);
+        } catch (AiException $e) {
+            abort(422, $e->getMessage());
+        }
+
+        return ['text' => $writer->text($week['sections'], $week['from'], $week['to'], $analysis->result)];
+    }
+
+    private function week(Request $request, TrafficReport $report): array
+    {
         $zone = app(CurrentOrganization::class)->get()->timezone;
         $filters = $request->validate([
             'client_id' => ['required', 'integer'],
@@ -149,6 +203,7 @@ class TrafficController extends Controller
         $ids = $accounts->pluck('id')->all();
         $rows = $report->rows($ids, $from, $to);
         $previous = $report->rows($ids, $from->subDays($days), $from->subDay());
+        $campaigns = fn ($set) => $set->groupBy('campaign_id')->map(fn ($g) => ['name' => $g->first()->campaign] + $report->metrics($g))->values()->all();
 
         $sections = [];
         foreach ($accounts->groupBy('platform')->sortKeysDesc() as $platform => $group) {
@@ -164,20 +219,12 @@ class TrafficController extends Controller
                 'kind' => $kinds->count() === 1 ? $kinds->first() : 'both',
                 'totals' => $report->metrics($now),
                 'previous' => $report->metrics($old),
-                'campaigns' => $now->groupBy('campaign_id')->map(fn ($g) => ['name' => $g->first()->campaign] + $report->metrics($g))->values()->all(),
+                'campaigns' => $campaigns($now),
+                'previous_campaigns' => $campaigns($old),
             ];
         }
 
-        // Conta da Meta sincronizada antes do fim do período pode estar com dias faltando.
-        $end = CarbonImmutable::parse($to->toDateString(), $zone)->addDay();
-        $stale = $accounts->filter(fn ($a) => $a->platform === 'meta' && $a->external_id && (! $a->synced_at || CarbonImmutable::parse($a->synced_at)->lt($end)));
-
-        return [
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
-            'text' => $sections ? $writer->text($sections, $from, $to) : null,
-            'stale' => $stale->pluck('name')->values(),
-            'sync' => $accounts->filter(fn ($a) => $a->platform === 'meta' && $a->external_id)->pluck('id')->values(),
-        ];
+        return compact('from', 'to', 'accounts', 'sections');
     }
 
     /** Com `dry_run`, apenas mostra o que seria importado. */

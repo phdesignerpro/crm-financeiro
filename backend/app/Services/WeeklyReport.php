@@ -20,8 +20,9 @@ class WeeklyReport
 
     /**
      * @param  list<array{platform: string, kind: string, totals: array, previous: array, campaigns: list<array>}>  $sections
+     * @param  array{analise: string, proximos_passos: list<string>}|null  $ai  substitui a análise por regras
      */
-    public function text(array $sections, CarbonImmutable $from, CarbonImmutable $to): string
+    public function text(array $sections, CarbonImmutable $from, CarbonImmutable $to, ?array $ai = null): string
     {
         $days = (int) $from->diffInDays($to) + 1;
         $before = $days === 7 ? 'semana anterior' : 'período anterior';
@@ -44,7 +45,10 @@ class WeeklyReport
                 "📉 {$kind['cost']}: ".($now['cpl'] === null ? '—' : $this->money($now['cpl'])), '');
 
             if ($old['spend'] <= 0) {
-                array_push($lines, "📝 *Análise:* não há dados da {$before} para comparar.", '');
+                array_push($lines, "Ainda não há dados da {$before} para comparar.", '');
+                if (! $ai) {
+                    array_push($lines, ...$this->message($s, $kind, $before));
+                }
 
                 continue;
             }
@@ -55,56 +59,89 @@ class WeeklyReport
             if ($old['cpl'] !== null && $now['cpl'] !== null) {
                 $lines[] = "📉 Custo por {$kind['one']}: ".$this->compare($old['cpl'], $now['cpl'], true);
             }
-            array_push($lines, '', '📝 *Análise:* '.$this->analysis($s, $kind, $before), '');
+            $lines[] = '';
+            if (! $ai) {
+                array_push($lines, ...$this->message($s, $kind, $before));
+            }
+        }
+        if ($ai) {
+            array_push($lines, ...$this->block($ai['analise'], $ai['proximos_passos']));
         }
 
         return trim(implode("\n", $lines));
     }
 
-    private function analysis(array $section, array $kind, string $before): string
+    /** @return list<string> */
+    private function block(string $analysis, array $steps): array
+    {
+        $lines = ["📝 *Análise:* {$analysis}", ''];
+        if ($steps) {
+            array_push($lines, '🔧 *Próximos passos:*', ...array_map(fn ($step) => "• {$step}", $steps));
+            $lines[] = '';
+        }
+
+        return $lines;
+    }
+
+    /** Análise por regras: como está o resultado e o que fazer, a partir das campanhas. @return list<string> */
+    private function message(array $section, array $kind, string $before): array
     {
         $now = $section['totals'];
         $old = $section['previous'];
-        $change = fn (string $key) => $old[$key] > 0 && $now[$key] !== null ? ($now[$key] - $old[$key]) / $old[$key] * 100 : 0.0;
-        [$spend, $leads, $cost] = [$change('spend'), $change('leads'), $change('cpl')];
+        $change = fn (string $key) => ($old[$key] ?? 0) > 0 && ($now[$key] ?? null) !== null ? ($now[$key] - $old[$key]) / $old[$key] * 100 : null;
+        [$spend, $leads, $cost, $ctr] = [$change('spend'), $change('leads'), $change('cpl'), $change('ctr')];
+        $percent = fn (float $v) => number_format(abs($v), 0, ',', '.').'%';
 
         if ($now['spend'] <= 0) {
-            return 'Não houve investimento em anúncios neste período.';
+            return $this->block('Não houve investimento em anúncios neste período.', []);
         }
-        if ($now['leads'] == 0) {
-            $text = "Neste período não registramos {$kind['many']}. Vamos revisar os anúncios, o público e o caminho até o contato.";
-        } elseif ($old['leads'] == 0) {
-            $text = "Voltamos a gerar {$kind['many']}: foram {$this->integer($now['leads'])} no período.";
-        } elseif (abs($leads) < 5 && abs($cost) < 5) {
-            $text = "Resultados estáveis em relação à {$before}.";
-        } else {
-            $difference = $this->integer(abs($now['leads'] - $old['leads']));
-            $many = abs($now['leads'] - $old['leads']) == 1 ? $kind['one'] : $kind['many'];
-            $more = $now['leads'] >= $old['leads'];
-            $cheaper = $cost <= 0;
-            $text = match (true) {
-                $now['leads'] == $old['leads'] => "Mesmo volume de {$kind['many']}, com custo ".($cheaper ? 'menor' : 'maior').' por resultado.',
-                $more && $cheaper => "Ótimo resultado: foram {$difference} {$many} a mais, e cada uma saiu mais barata.",
-                $more => "Geramos {$difference} {$many} a mais, com um custo um pouco maior por resultado.",
-                $cheaper => "Tivemos {$difference} {$many} a menos, mas cada uma saiu mais barata.",
-                default => "Tivemos {$difference} {$many} a menos e o custo por resultado subiu. Vamos ajustar anúncios e públicos.",
-            };
-            // "lead" e "contato" são masculinos.
-            if ($kind['one'] !== 'conversa') {
-                $text = str_replace('cada uma', 'cada um', $text);
+        $worse = $now['leads'] == 0 || ($cost !== null && $cost >= 5) || ($leads !== null && $leads <= -10 && ($cost === null || $cost > -5));
+
+        $text = match (true) {
+            $now['leads'] == 0 => "Neste período não tivemos {$kind['many']}, e já estou olhando o motivo.",
+            $old['spend'] <= 0 => "Foram {$this->integer($now['leads'])} ".($now['leads'] == 1 ? $kind['one'] : $kind['many']).' neste primeiro período acompanhado.',
+            $cost !== null && $cost <= -5 => "Tivemos uma melhora no custo por {$kind['one']}: caiu {$percent($cost)} em relação à {$before}.",
+            $cost !== null && $cost >= 5 => "O custo por {$kind['one']} subiu {$percent($cost)} em relação à {$before}.",
+            $leads !== null && abs($leads) >= 10 => ucfirst($kind['many']).($leads > 0 ? ' aumentaram ' : ' diminuíram ').$percent($leads)." em relação à {$before}.",
+            default => "Os resultados ficaram estáveis em relação à {$before}.",
+        };
+        if ($old['leads'] > 0 && $now['leads'] > $old['leads']) {
+            $difference = $now['leads'] - $old['leads'];
+            $text .= ' '.($difference == 1 ? 'Foi 1 '.$kind['one'] : "Foram {$this->integer($difference)} {$kind['many']}").' a mais.';
+        } elseif ($now['leads'] > 0 && $old['leads'] > $now['leads']) {
+            $difference = $old['leads'] - $now['leads'];
+            $text .= ' '.($difference == 1 ? 'Foi 1 '.$kind['one'] : "Foram {$this->integer($difference)} {$kind['many']}").' a menos.';
+        }
+        if ($spend !== null && abs($spend) >= 15) {
+            $text .= " O investimento foi {$percent($spend)} ".($spend > 0 ? 'maior' : 'menor').', o que influencia o volume.';
+        }
+
+        $campaigns = collect($section['campaigns']);
+        $best = $campaigns->filter(fn ($c) => $c['leads'] > 0)->sortBy('cpl')->first();
+        $steps = [];
+        if ($worse) {
+            $empty = $campaigns->filter(fn ($c) => $c['leads'] == 0 && $c['spend'] >= max(20, $now['cpl'] ?? 0))->sortByDesc('spend')->first();
+            if ($empty) {
+                $steps[] = "Revisar a campanha \"{$empty['name']}\", que investiu {$this->money($empty['spend'])} sem gerar {$kind['many']}; se não reagir, pausar.";
             }
-        }
-        if (abs($spend) >= 15) {
-            $text .= ' O investimento foi '.number_format(abs($spend), 0, ',', '.').'% '.($spend > 0 ? 'maior' : 'menor').', o que influencia o volume de resultados.';
+            $costly = $campaigns->filter(fn ($c) => $now['cpl'] !== null && $c['leads'] > 0 && $c['cpl'] >= $now['cpl'] * 1.3)->sortByDesc('cpl')->first();
+            if ($costly && $best && $costly['name'] !== $best['name']) {
+                $steps[] = "Passar parte da verba de \"{$costly['name']}\" ({$this->money($costly['cpl'])} por {$kind['one']}) para \"{$best['name']}\" ({$this->money($best['cpl'])}).";
+            }
+            if (($ctr !== null && $ctr <= -10) || (($now['ctr'] ?? null) !== null && $now['ctr'] < 1)) {
+                $steps[] = 'Testar novos criativos e chamadas, porque menos pessoas estão clicando nos anúncios.';
+            } elseif (($now['clicks'] ?? 0) >= 50 && $now['leads'] / $now['clicks'] < 0.05) {
+                $steps[] = "Ajustar a chamada e o público: há cliques, mas poucos viram {$kind['one']}.";
+            }
+            $steps = array_slice($steps ?: ['Testar um novo público e novos criativos e acompanhar os próximos dias.'], 0, 3);
+        } else {
+            if ($best && $campaigns->count() > 1) {
+                $steps[] = "Priorizar \"{$best['name']}\", a campanha com melhor custo ({$this->money($best['cpl'])} por {$kind['one']}).";
+            }
+            $steps[] = 'Sigo otimizando para melhorar ainda mais o custo, testando novos criativos e públicos.';
         }
 
-        $best = collect($section['campaigns'])->filter(fn ($c) => $c['leads'] > 0);
-        if ($best->count() > 1) {
-            $top = $best->sortBy('cpl')->first();
-            $text .= "\n🏆 Destaque: campanha \"{$top['name']}\", com {$this->integer($top['leads'])} ".($top['leads'] == 1 ? $kind['one'] : $kind['many'])." a {$this->money($top['cpl'])}.";
-        }
-
-        return $text;
+        return $this->block($text, $steps);
     }
 
     private function compare(float|int $old, float|int $new, bool $money): string

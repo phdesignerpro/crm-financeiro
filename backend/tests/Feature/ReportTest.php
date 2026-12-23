@@ -80,6 +80,26 @@ class ReportTest extends TestCase
         $this->getJson('/api/ai/settings')->assertJsonPath('used', 2)->assertJsonPath('history.1.cost', 0.03);
     }
 
+    public function test_relatorio_semanal_com_ia_usa_os_dados_das_campanhas_sem_nome_do_cliente(): void
+    {
+        [, $owner] = $this->agency();
+        $this->actingAs($owner);
+        $client = $this->postJson('/api/clients', ['trade_name' => 'Ótica Segredo', 'status' => 'active'])->json('id');
+        $account = $this->postJson('/api/traffic/accounts', ['client_id' => $client, 'platform' => 'meta', 'name' => 'Conta'])->assertCreated()->json('id');
+        $campaign = DB::table('ad_campaigns')->insertGetId(['organization_id' => DB::table('ad_accounts')->value('organization_id'), 'account_id' => $account, 'name' => 'Campanha Verao']);
+        DB::table('ad_metrics')->insert(['organization_id' => DB::table('ad_accounts')->value('organization_id'), 'campaign_id' => $campaign, 'date' => '2026-12-02', 'spend' => 100, 'impressions' => 5000, 'clicks' => 60, 'leads' => 10]);
+        $this->configure();
+        $body = ['client_id' => $client, 'from' => '2026-12-01', 'to' => '2026-12-07', 'notes' => 'Troquei o criativo.'];
+
+        $answer = ['analise' => 'Semana boa.', 'proximos_passos' => ['Testar público.']];
+        Http::fake(['api.openai.com/*' => Http::response(['model' => 'modelo-x', 'choices' => [['finish_reason' => 'stop', 'message' => ['content' => json_encode($answer)]]], 'usage' => ['prompt_tokens' => 100, 'completion_tokens' => 50]])]);
+
+        $text = $this->postJson('/api/traffic/weekly/analysis', $body)->assertOk()->json('text');
+        $this->assertStringContainsString('Valor Investido: R$ 100,00', $text);
+        $this->assertStringContainsString('• Testar público.', $text);
+        Http::assertSent(fn (Request $r) => str_contains($r->body(), 'Campanha Verao') && str_contains($r->body(), 'Troquei o criativo') && ! str_contains($r->body(), 'Segredo'));
+    }
+
     public function test_adaptadores_leem_a_resposta_dos_tres_provedores(): void
     {
         Http::fake([

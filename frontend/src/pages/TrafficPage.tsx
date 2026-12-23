@@ -224,6 +224,12 @@ function Weekly({ client }: { client: string }) {
     for (const id of ids) await api(`/traffic/accounts/${id}/sync`, 'POST', { from, to: period.to })
     await refresh()
   })
+  const [notes, setNotes] = useState('')
+  const ai = useSubmit(async () => {
+    const { period, text } = query.data!
+    const result = await api<{ text: string }>('/traffic/weekly/analysis', 'POST', { client_id: Number(client), ...period, notes })
+    setEdit({ base: text ?? '', value: result.text })
+  })
   if (query.isPending) return <Loading />
   if (query.isError) return <div className="space-y-3"><Alert>{problem(query.error)}</Alert><Button variant="secondary" onClick={() => setDates({ from: '', to: '' })}>Voltar à última semana</Button></div>
   const { period, text, stale, sync: meta } = query.data
@@ -237,7 +243,7 @@ function Weekly({ client }: { client: string }) {
   }
 
   return (
-    <Card title="Relatório para o cliente" description="Vem com a última semana completa (segunda a domingo). Revise o texto antes de enviar; dá para editar.">
+    <Card title="Relatório para o cliente" description="Vem com a última semana completa (segunda a domingo). Os próximos passos são sugestões: apague o que não for fazer antes de enviar.">
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Field label="De" type="date" value={dates.from || period.from} onChange={(e) => setDates({ to: dates.to || period.to, from: e.target.value })} />
         <Field label="Até" type="date" value={dates.to || period.to} onChange={(e) => setDates({ from: dates.from || period.from, to: e.target.value })} />
@@ -248,6 +254,13 @@ function Weekly({ client }: { client: string }) {
         {stale.length > 0 && <Alert tone="info">Os dados podem estar incompletos neste período ({stale.join(', ')}). Clique em "Atualizar dados da Meta" antes de enviar.</Alert>}
         {!text ? <Empty>Sem resultados deste cliente no período nem no anterior.</Empty> : (
           <>
+            {can('ai.use') && (
+              <div className="space-y-3 rounded-xl border border-line bg-canvas p-3">
+                <TextArea label="O que você fez ou quer contar nesta semana (opcional)" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
+                <Button variant="secondary" disabled={ai.busy} onClick={() => ai.submit()}>{ai.busy ? 'A IA está escrevendo…' : 'Gerar análise com IA'}</Button>
+                <Alert>{ai.error && problem(ai.error)}</Alert>
+              </div>
+            )}
             <textarea aria-label="Texto do relatório" value={value} onChange={(e) => setEdit({ base, value: e.target.value })} rows={Math.min(32, value.split('\n').length + 3)} className="w-full rounded-lg border border-line bg-surface p-3 text-sm leading-relaxed" />
             <div className="flex flex-wrap gap-3">
               <Button onClick={copy}>{copied ? 'Copiado!' : 'Copiar texto'}</Button>

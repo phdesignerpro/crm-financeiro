@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 — Análise do relatório semanal (aguardando homologação)
+
+- Botão "Gerar análise com IA": escreve a análise e os próximos passos a partir das campanhas do período e do anterior, das otimizações registradas e de uma observação opcional. Não envia o nome do cliente; usa o provedor, a chave e o limite do Intelligence. Ainda não testado com chave real.
+- A análise automática (sem IA) agora diz como está o resultado e sugere próximos passos com base nas campanhas.
+- Sem migração de banco.
+
 ## 0.13.0 — Relatório semanal para o cliente (aguardando homologação)
 
 - Aba "Relatório semanal" no Tráfego pago: mensagem pronta no formato da agência, com comparação com a semana anterior e análise por regras (sem IA), editável, com copiar e abrir no WhatsApp.
