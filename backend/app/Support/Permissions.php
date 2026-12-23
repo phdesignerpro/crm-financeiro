@@ -21,6 +21,9 @@ final class Permissions
         'crm.view' => ['CRM', 'Ver leads, propostas e relatórios de vendas'],
         'crm.manage' => ['CRM', 'Cadastrar e movimentar leads e propostas'],
         'crm.settings' => ['CRM', 'Personalizar as etapas do funil'],
+        'projects.view' => ['Projetos', 'Ver projetos, tarefas e horas'],
+        'projects.work' => ['Projetos', 'Atualizar tarefas, comentar, anexar e registrar horas'],
+        'projects.manage' => ['Projetos', 'Criar, editar e excluir projetos, tarefas e modelos'],
         'audit.view' => ['Auditoria', 'Consultar os registros de auditoria'],
     ];
 
@@ -36,8 +39,9 @@ final class Permissions
                 'organization.view', 'users.view', 'roles.view',
                 'clients.view', 'clients.manage', 'clients.financial', 'services.manage',
                 'crm.view', 'crm.manage', 'crm.settings',
+                'projects.view', 'projects.work', 'projects.manage',
             ]],
-            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view']],
+            'member' => ['name' => 'Colaborador', 'permissions' => ['organization.view', 'clients.view', 'projects.view', 'projects.work']],
         ];
     }
 

@@ -41,3 +41,9 @@ e não deve ser declarado "totalmente seguro".
 
 - Mesmo isolamento por organização; etapa, serviço, responsável e proposta de outra agência são recusados.
 - PDF gerado no servidor com acesso remoto, PHP e JavaScript desligados; textos do usuário são escapados.
+
+## Projetos (V0.4)
+
+- Mesmo isolamento por organização; responsável, cliente, dependência e anexo de outra agência são recusados.
+- Anexos fora da pasta pública, com tipo e tamanho validados, entregues só como download.
+- `projects.view` mostra todos os projetos da agência, inclusive o nome do cliente; não há visibilidade por projeto.

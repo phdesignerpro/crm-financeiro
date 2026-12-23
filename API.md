@@ -68,3 +68,12 @@ integrações externas nesta versão.
 | GET | `/api/proposals/{id}/pdf` | `crm.view` |
 
 Valores de leads e propostas são visíveis a quem tem `crm.view`.
+
+## Projetos e tarefas (V0.4)
+
+| Método | Rota | Permissão |
+|---|---|---|
+| GET | `/api/projects…`, `/projects/options`, `/tasks…`, `/project-templates`, `/attachments/{id}`, `/timer` | `projects.view` |
+| POST, PUT, DELETE | `/api/tasks/{id}/status`, `checklist`, `comments`, `attachments`, `time`, `timer`; `/timer/stop`, `/time/{id}` | `projects.work` |
+| POST, PATCH, DELETE | `/api/projects…`, `/tasks/{id}`, `/project-templates…` | `projects.manage` |
+| GET, POST | `/api/notices`, `/notices/read` | próprios avisos |

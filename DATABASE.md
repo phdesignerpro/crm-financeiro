@@ -37,3 +37,10 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 - `leads`: exclusão lógica; `closed_at` marca ganho ou perda; `client_id` impede conversão repetida.
 - `lead_activities`: histórico de contatos e movimentações.
 - `proposals`: número sequencial único por organização; itens em JSON; totais calculados no servidor.
+
+## Projetos e tarefas (V0.4)
+
+- `projects` e `tasks` (exclusão lógica; um nível de subtarefa em `parent_id`; checklist em JSON).
+- `task_dependencies`, `task_events` (comentários e histórico), `task_attachments`, `time_entries`.
+- `project_templates` (tarefas em JSON com prazo relativo) e `notices` (avisos por usuário).
+- Recorrência: a próxima tarefa é criada ao concluir a atual (`recurrence_spawned` impede duplicar).

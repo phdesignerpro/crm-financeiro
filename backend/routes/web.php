@@ -13,11 +13,16 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\MemberController;
+use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\OrganizationController;
+use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectTemplateController;
 use App\Http\Controllers\Api\ProposalController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\StageController;
+use App\Http\Controllers\Api\TaskController;
+use App\Http\Controllers\Api\TaskWorkController;
 use Illuminate\Support\Facades\Route;
 
 // API consumida pelo frontend (mesma origem): sessão em cookie + proteção CSRF do grupo "web".
@@ -53,6 +58,30 @@ Route::prefix('api')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index']);
 
         Route::get('dashboard', DashboardController::class);
+
+        Route::get('notices', [NoticeController::class, 'index']);
+        Route::post('notices/read', [NoticeController::class, 'read']);
+
+        Route::get('projects/options', [ProjectController::class, 'options']);
+        Route::apiResource('projects', ProjectController::class);
+        Route::post('projects/{project}/tasks', [TaskController::class, 'store']);
+        Route::post('projects/{project}/template', [ProjectTemplateController::class, 'fromProject']);
+        Route::apiResource('project-templates', ProjectTemplateController::class)->parameters(['project-templates' => 'template'])->except('show');
+        Route::get('tasks', [TaskController::class, 'index']);
+        Route::get('tasks/{task}', [TaskController::class, 'show']);
+        Route::patch('tasks/{task}', [TaskController::class, 'update']);
+        Route::delete('tasks/{task}', [TaskController::class, 'destroy']);
+        Route::post('tasks/{task}/status', [TaskController::class, 'status']);
+        Route::put('tasks/{task}/checklist', [TaskController::class, 'checklist']);
+        Route::post('tasks/{task}/comments', [TaskWorkController::class, 'comment']);
+        Route::post('tasks/{task}/attachments', [TaskWorkController::class, 'attach']);
+        Route::get('attachments/{attachment}', [TaskWorkController::class, 'download']);
+        Route::delete('attachments/{attachment}', [TaskWorkController::class, 'detach']);
+        Route::post('tasks/{task}/time', [TaskWorkController::class, 'addTime']);
+        Route::post('tasks/{task}/timer', [TaskWorkController::class, 'startTimer']);
+        Route::get('timer', [TaskWorkController::class, 'running']);
+        Route::post('timer/stop', [TaskWorkController::class, 'stopTimer']);
+        Route::delete('time/{entry}', [TaskWorkController::class, 'removeTime']);
 
         Route::prefix('crm')->group(function () {
             Route::get('board', [LeadController::class, 'board']);

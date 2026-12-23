@@ -8,6 +8,7 @@ use App\Models\ClientActivity;
 use App\Models\ClientService;
 use App\Models\Lead;
 use App\Models\Proposal;
+use App\Models\Task;
 use App\Support\ClientOptions;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
@@ -96,6 +97,17 @@ class DashboardController extends Controller
                 'open_leads' => $open()->count(),
                 'sent_proposals' => Proposal::where('status', 'sent')->whereHas('lead')->count(),
                 'follow_ups_due' => $open()->whereNotNull('next_follow_up')->where('next_follow_up', '<=', $today->toDateString())->count(),
+            ];
+        }
+
+        if (Gate::allows('projects.view')) {
+            $open = fn () => Task::query()->whereHas('project')->where('status', '!=', 'done');
+            $data['projects'] = [
+                'open_tasks' => $open()->count(),
+                'overdue' => $open()->where('due_date', '<', $today->toDateString())->count(),
+                'deliveries' => $open()->with('project')->where('is_delivery', true)->whereNotNull('due_date')
+                    ->where('due_date', '<=', $today->addDays(14)->toDateString())->orderBy('due_date')->limit(8)->get()
+                    ->map(fn (Task $t) => ['id' => $t->id, 'project_id' => $t->project_id, 'title' => $t->title, 'project' => $t->project->name, 'due_date' => $t->due_date->toDateString()]),
             ];
         }
 

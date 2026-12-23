@@ -110,6 +110,22 @@ function Panel() {
             </Link>
           )}
 
+          {data.projects && (
+            <Card title={`Tarefas: ${data.projects.open_tasks} abertas, ${data.projects.overdue} atrasadas`} description="Entregas atrasadas e dos próximos 14 dias" className="mt-4">
+              {data.projects.deliveries.length === 0 ? <p className="text-sm text-muted">Nenhuma entrega no período.</p> : (
+                <ul className="divide-y divide-line text-sm">
+                  {data.projects.deliveries.map((t) => (
+                    <li key={t.id} className="flex flex-wrap gap-x-3 py-2">
+                      <Link to={`/projetos/${t.project_id}?tarefa=${t.id}`} className="font-medium text-brand-ink hover:underline">{t.title}</Link>
+                      <span className="text-muted">{t.project}</span>
+                      <span className="ml-auto tabular-nums text-muted">{date(t.due_date)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+
           <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
             <Card title="Novos clientes por mês" description="Pela data de início do contrato.">
               <Bars name="Novos clientes" format={(v) => String(v)} data={data.new_clients_by_month.map((m) => ({ label: monthLabel(m.month), value: m.count }))} />

@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.3.0 — CRM comercial (aguardando homologação)
+## 0.4.0 — Projetos e tarefas (aguardando homologação)
+
+- Projetos ligados a clientes (ou internos), com responsável, prazo, percentual de conclusão e modelos reutilizáveis.
+- Tarefas em quadro, lista e calendário; prioridade, subtarefas, checklist, dependências, recorrência e entregas.
+- Comentários, anexos privados, histórico e horas (lançamento manual ou cronômetro).
+- Avisos no sistema (atribuição e comentários) e entregas próximas no painel.
+- Permissões novas: `projects.view`, `projects.work`, `projects.manage`. A função Colaborador ganha ver e atualizar.
+
+Atualização a partir da 0.3.0: uma migration nova, sem alterar dados existentes.
+
+## 0.3.0 — CRM comercial
 
 - Funil Kanban com arrastar e soltar (e seletor de etapa para toque e teclado), busca e filtro por responsável.
 - Leads com origem, valor, serviço de interesse, responsável, histórico de contatos e follow-up.

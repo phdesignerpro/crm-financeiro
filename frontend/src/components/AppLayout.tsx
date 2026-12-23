@@ -2,6 +2,7 @@ import { BarChart3, Briefcase, Building2, CalendarDays, FolderKanban, Globe, His
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../lib/api'
+import HeaderTools from './HeaderTools'
 import { Loading } from './ui'
 import { useResetSession, useSession } from '../lib/session'
 import { useTheme } from '../lib/theme'
@@ -10,6 +11,7 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
   { to: '/', label: 'Visão geral', icon: LayoutDashboard },
   { to: '/clientes', label: 'Clientes', icon: UserRound, permission: 'clients.view' },
   { to: '/crm', label: 'CRM comercial', icon: Target, permission: 'crm.view' },
+  { to: '/projetos', label: 'Projetos', icon: FolderKanban, permission: 'projects.view' },
   { to: '/servicos', label: 'Serviços', icon: Briefcase, permission: 'clients.view' },
   { to: '/usuarios', label: 'Usuários', icon: Users, permission: 'users.view' },
   { to: '/funcoes', label: 'Funções e permissões', icon: KeyRound, permission: 'roles.view' },
@@ -18,7 +20,6 @@ const links: { to: string; label: string; icon: LucideIcon; permission?: string 
 ]
 
 const upcoming: [string, LucideIcon, string][] = [
-  ['Projetos', FolderKanban, '0.4'],
   ['Financeiro', Wallet, '0.5'],
   ['Social media', CalendarDays, '0.6'],
   ['Tráfego pago', Megaphone, '0.7'],
@@ -90,6 +91,7 @@ export default function AppLayout() {
           </select>
         )}
         <div className="ml-auto flex items-center gap-1">
+          <HeaderTools />
           <button type="button" onClick={toggle} className="rounded-lg p-2 hover:bg-canvas" aria-label={dark ? 'Usar modo claro' : 'Usar modo escuro'}>
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
@@ -104,7 +106,7 @@ export default function AppLayout() {
         </div>
       </header>
 
-      <main className={`mx-auto p-4 sm:p-6 ${pathname === '/crm' ? 'max-w-none' : 'max-w-6xl'}`}><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+      <main className={`mx-auto p-4 sm:p-6 ${pathname === '/crm' || pathname.startsWith('/projetos') ? 'max-w-none' : 'max-w-6xl'}`}><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
     </div>
   )
 }

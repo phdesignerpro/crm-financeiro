@@ -6,8 +6,8 @@ Cada versão só começa depois da aprovação da anterior.
 |---|---|---|
 | 0.1 | Fundação: arquitetura, autenticação, organizações, permissões, layout | Entregue; visual aprovado |
 | 0.2 | Clientes, dashboard, serviços contratados, histórico | Aprovada |
-| 0.3 | CRM: leads, Kanban, propostas em PDF, follow-up, conversão | Em homologação |
-| 0.4 | Projetos, tarefas, checklists, templates, calendário, horas | — |
+| 0.3 | CRM: leads, Kanban, propostas em PDF, follow-up, conversão | Aprovada |
+| 0.4 | Projetos, tarefas, checklists, templates, calendário, horas | Em homologação |
 | 0.5 | Financeiro: receitas, despesas, mensalidades, fluxo de caixa, lucratividade | — |
 | 0.6 | Social media: planejamento, biblioteca, aprovações, publicação via Meta | — |
 | 0.7 | Tráfego pago: Meta Ads e Google Ads, sincronização, métricas | — |

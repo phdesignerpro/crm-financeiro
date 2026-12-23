@@ -38,6 +38,8 @@ const ACTIONS: Record<string, string> = {
   'crm.stage_created': 'Criou uma etapa do funil',
   'crm.stage_updated': 'Alterou uma etapa do funil',
   'crm.stage_deleted': 'Excluiu uma etapa do funil',
+  'project.created': 'Criou um projeto',
+  'project.deleted': 'Excluiu um projeto',
   'service.created': 'Criou um serviço no catálogo',
   'service.updated': 'Alterou um serviço do catálogo',
   'role.created': 'Criou uma função',
