@@ -13,7 +13,7 @@ Versão 0.1.0 implementada, **aguardando homologação**. Não iniciar a 0.2 sem
 Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.1.md e SECURITY.md.
 
 ## Próximos passos
-1. Comparar o visual com o protótipo e ajustar (tokens em `frontend/src/index.css`).
+1. Visual atual **aprovado** pelo responsável: é a referência (tokens em `frontend/src/index.css`); não mudar sem autorização.
 2. Homologar localmente e testar a implantação em subdomínio de teste.
 3. Após aprovação, V0.2: clientes, serviços contratados, dashboard, histórico.
 
