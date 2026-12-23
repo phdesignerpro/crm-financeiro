@@ -2,6 +2,7 @@
 
 namespace App\Services\Meta;
 
+use App\Http\Controllers\Api\MediaController;
 use App\Models\MetaSetting;
 use App\Models\Organization;
 use App\Models\SocialChannel;
@@ -10,7 +11,6 @@ use App\Models\SocialPublication;
 use App\Services\SocialFlow;
 use App\Support\CurrentOrganization;
 use App\Support\SocialOptions;
-use Illuminate\Support\Facades\URL;
 
 /**
  * Publica no Instagram e no Facebook os conteúdos aprovados e agendados.
@@ -199,9 +199,8 @@ class Publisher
     {
         $items = $post->assets->map(function ($asset) {
             $type = str_starts_with($asset->mime, 'image/') ? 'image' : (str_starts_with($asset->mime, 'video/') ? 'video' : 'other');
-            $path = URL::temporarySignedRoute('social.media', now()->addHours(3), ['asset' => $asset->id, 'name' => $type === 'video' ? 'video.mp4' : 'imagem.jpg'], absolute: false);
 
-            return ['type' => $type, 'url' => rtrim(config('app.url'), '/').$path];
+            return ['type' => $type, 'url' => MediaController::url($asset->id, $type === 'video' ? 'video.mp4' : 'imagem.jpg')];
         })->values()->all();
 
         // Vídeo grande hospedado fora: link direto informado no conteúdo.

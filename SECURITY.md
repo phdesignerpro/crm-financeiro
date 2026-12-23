@@ -85,6 +85,6 @@ e não deve ser declarado "totalmente seguro".
 ## Integração com a Meta (0.10.0)
 
 - Tokens e chave secreta cifrados com `APP_KEY`; nunca voltam ao navegador; chamadas usam `appsecret_proof` se a chave secreta for informada.
-- Arquivos ficam privados; a Meta os baixa por URL assinada, válida por 3 horas.
+- Arquivos ficam privados; a Meta os baixa por endereço com assinatura HMAC no caminho, válido por 3 horas.
 - A chamada que publica não é repetida automaticamente, para não postar duas vezes.
 - Somente leitura nos anúncios: nenhuma campanha ou orçamento é alterado.

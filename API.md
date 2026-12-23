@@ -129,4 +129,4 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | GET, PUT, DELETE | `/api/integrations`, `/api/integrations/meta…` | `integrations.manage` |
 | POST, DELETE | `/api/social/posts/{id}/schedule` | `social.manage` |
 | POST | `/api/traffic/accounts/{id}/sync` | `traffic.manage` |
-| GET | `/api/media/{asset}/{nome}` | público, URL assinada e temporária |
+| GET | `/api/media/{asset}/{validade}/{assinatura}/{nome}` | público, endereço temporário assinado |

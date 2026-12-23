@@ -282,7 +282,7 @@ function PostModal({ id, onClose }: { id: number; onClose: () => void }) {
               <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
                 <p className="font-semibold">Publicação automática</p>
                 {post.publications.map((p) => (
-                  <p key={p.platform}>{NETWORKS[p.platform]}: {PUBLICATION[p.status]}{p.error && <span className="block text-xs text-muted">{p.error}</span>}{p.permalink && <> · <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="text-brand-ink underline">ver</a></>}</p>
+                  <p key={p.platform}>{NETWORKS[p.platform]}: {PUBLICATION[p.status]}{p.error && <span className="block break-all text-xs text-muted">{p.error}</span>}{p.permalink && <> · <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="text-brand-ink underline">ver</a></>}</p>
                 ))}
                 {post.auto_problem && <p className="text-muted">{post.auto_problem}</p>}
                 <div className="flex flex-wrap gap-2">
@@ -312,7 +312,7 @@ function PostModal({ id, onClose }: { id: number; onClose: () => void }) {
           <ul className="space-y-2 text-sm">
             {post.events.map((e) => (
               <li key={e.id} className={e.type === 'system' ? '' : 'rounded-lg bg-canvas p-2'}>
-                <p className={e.type === 'system' ? 'text-muted' : 'whitespace-pre-wrap'}>{e.body}</p>
+                <p className={e.type === 'system' ? 'break-words text-muted [overflow-wrap:anywhere]' : 'whitespace-pre-wrap'}>{e.body}</p>
                 <p className="text-xs text-muted">{e.author ?? '—'} · {formatDateTime(e.created_at, organization.timezone)}</p>
               </li>
             ))}

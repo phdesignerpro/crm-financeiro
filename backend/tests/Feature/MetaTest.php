@@ -141,9 +141,14 @@ class MetaTest extends TestCase
         // O arquivo enviado à Meta vai como JPEG, por endereço assinado.
         $url = collect(Http::recorded())->map(fn ($pair) => $pair[0])->first(fn ($r) => str_ends_with($r->url(), '222/media'))['image_url'];
         auth()->logout();
-        $path = parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY);
-        $this->get($path)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
-        $this->get(parse_url($url, PHP_URL_PATH))->assertForbidden();
+        $this->assertNull(parse_url($url, PHP_URL_QUERY));
+        $path = parse_url($url, PHP_URL_PATH);
+        // Parâmetros acrescentados pela CDN não invalidam o endereço.
+        $this->get($path.'?w=100')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get(str_replace('/imagem.jpg', '0/imagem.jpg', $path))->assertNotFound();
+        $this->get(preg_replace('#/media/(\d+)/#', '/media/999/', $path))->assertForbidden();
+        $this->travel(4)->hours();
+        $this->get($path)->assertForbidden();
     }
 
     public function test_falha_nao_repete_e_edicao_cancela(): void

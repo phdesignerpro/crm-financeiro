@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.3 — Imagem da publicação automática
+
+- O link que a Meta usa para baixar imagens e vídeos passa a levar a assinatura no caminho (na Hostinger, o formato anterior respondia 403).
+- Mensagens de erro longas não alargam mais a janela do conteúdo.
+
 ## 0.10.2 — Período mantido no Tráfego
 
 - O período escolhido em Resultados não volta mais ao mês atual ao trocar de aba.

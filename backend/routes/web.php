@@ -57,9 +57,9 @@ Route::prefix('api')->group(function () {
     Route::get('report-link/{link}/pdf', [PublicReportController::class, 'pdf'])
         ->whereNumber('link')->middleware(['signed:relative', 'throttle:20,1,report-pdf'])->name('report-link.pdf');
 
-    // Arquivo que a Meta baixa para publicar: endereço assinado e temporário.
-    Route::get('media/{asset}/{name}', MediaController::class)->whereNumber('asset')->where('name', 'imagem\.jpg|video\.mp4')
-        ->middleware(['signed:relative', 'throttle:600,1,media'])->name('social.media');
+    // Arquivo que a Meta baixa para publicar: endereço temporário, assinado no caminho.
+    Route::get('media/{asset}/{expires}/{signature}/{name}', MediaController::class)->whereNumber(['asset', 'expires'])
+        ->where(['signature' => '[a-f0-9]{64}', 'name' => 'imagem\.jpg|video\.mp4'])->middleware('throttle:600,1,media');
 
     Route::middleware('throttle:20,1,invites')->group(function () {
         Route::post('invitations/lookup', [InvitationController::class, 'lookup']);
