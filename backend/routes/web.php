@@ -139,6 +139,7 @@ Route::prefix('api')->group(function () {
             Route::post('posts/{post}/status', [SocialPostController::class, 'status']);
             Route::post('posts/{post}/schedule', [SocialPostController::class, 'schedule']);
             Route::delete('posts/{post}/schedule', [SocialPostController::class, 'unschedule']);
+            Route::delete('posts/{post}/publications', [SocialPostController::class, 'unpublish']);
             Route::post('posts/{post}/comments', [SocialPostController::class, 'comment']);
             Route::get('assets', [SocialAssetController::class, 'index']);
             Route::post('assets', [SocialAssetController::class, 'store']);

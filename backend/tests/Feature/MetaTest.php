@@ -151,6 +151,30 @@ class MetaTest extends TestCase
         $this->get($path)->assertForbidden();
     }
 
+    public function test_apaga_das_redes_e_mantem_o_que_falhou(): void
+    {
+        [, , $client] = $this->scenario();
+        $this->graph([
+            'graph.facebook.com/v27.0/111_5*' => Http::response(['success' => true]),
+            'graph.facebook.com/v27.0/ig-1*' => Http::sequence()->push(['error' => ['message' => 'Sem permissão', 'code' => 10]], 403)->push(['success' => true]),
+        ]);
+        $this->connect($client);
+        $post = $this->approvedPost($client);
+        $post->forceFill(['status' => 'published', 'published_url' => 'https://www.facebook.com/111_5'])->save();
+        foreach (['facebook' => '111_5', 'instagram' => 'ig-1'] as $platform => $id) {
+            SocialPublication::create(['post_id' => $post->id, 'platform' => $platform, 'status' => 'done', 'external_id' => $id]);
+        }
+
+        $this->deleteJson("/api/social/posts/{$post->id}/publications")->assertUnprocessable();
+        $this->assertSame(['instagram'], SocialPublication::pluck('platform')->all());
+        $this->assertSame('published', $post->refresh()->status);
+
+        $this->deleteJson("/api/social/posts/{$post->id}/publications")->assertOk()->assertJsonPath('status', 'approved')->assertJsonPath('published_url', null);
+        $this->assertSame(0, SocialPublication::count());
+        Http::assertSent(fn ($r) => $r->method() === 'DELETE' && str_contains($r->url(), 'access_token=PAGETOKEN-secreto'));
+        $this->deleteJson("/api/social/posts/{$post->id}/publications")->assertUnprocessable();
+    }
+
     public function test_falha_nao_repete_e_edicao_cancela(): void
     {
         [, , $client] = $this->scenario();

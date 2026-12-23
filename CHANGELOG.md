@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.4 — Apagar post das redes
+
+- Botão "Apagar das redes" para o que o próprio sistema publicou (Instagram exige a permissão `instagram_manage_contents`).
+
 ## 0.10.3 — Imagem da publicação automática
 
 - O link que a Meta usa para baixar imagens e vídeos passa a levar a assinatura no caminho (na Hostinger, o formato anterior respondia 403).

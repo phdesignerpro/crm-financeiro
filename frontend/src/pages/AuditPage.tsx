@@ -59,6 +59,7 @@ const ACTIONS: Record<string, string> = {
   'report.link_revoked': 'Cancelou um link de relatório',
   'ai.configured': 'Configurou a inteligência artificial',
   'ai.removed': 'Removeu a chave de IA',
+  'social.unpublished': 'Apagou post das redes',
   'integration.connected': 'Integração conectada',
   'integration.removed': 'Integração removida',
   'integration.page_linked': 'Página vinculada a cliente',

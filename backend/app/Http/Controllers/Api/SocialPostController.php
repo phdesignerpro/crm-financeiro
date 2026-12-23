@@ -186,6 +186,20 @@ class SocialPostController extends Controller
         return $this->present($post);
     }
 
+    /** Apaga o post no Instagram e no Facebook. Não tem volta. */
+    public function unpublish(SocialPost $post, Publisher $publisher)
+    {
+        Gate::authorize('social.manage');
+        $this->guardPublishing($post);
+        abort_unless($post->publications()->where('status', 'done')->whereNotNull('external_id')->exists(), 422, 'Não há publicação feita por este sistema para apagar.');
+
+        $errors = $publisher->remove($post);
+        Audit::record('social.unpublished', $post, ['conteudo' => $post->title, 'erros' => count($errors)]);
+        abort_if($errors !== [], 422, implode(' | ', $errors));
+
+        return $this->present($post->refresh());
+    }
+
     /** Durante o envio à Meta, nada muda. */
     private function guardPublishing(SocialPost $post): void
     {

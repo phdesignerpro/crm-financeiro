@@ -66,7 +66,7 @@ function Connection({ data }: { data: Integrations }) {
         <ol className="mt-2 list-decimal space-y-1 pl-5">
           <li>Em business.facebook.com, abra as configurações do portfólio empresarial da agência.</li>
           <li>Em "Usuários do sistema", crie um e atribua a ele o app, as contas de anúncios e as Páginas (com o Instagram) dos clientes.</li>
-          <li>Gere o token com: ads_read, business_management, pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic e instagram_content_publish.</li>
+          <li>Gere o token com: ads_read, business_management, pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish e instagram_manage_contents (para apagar posts do Instagram).</li>
           <li>A chave secreta está no painel do app, em Configurações &gt; Básico.</li>
         </ol>
         <p className="mt-2">Os nomes dos menus podem mudar. A Meta pode exigir verificação da empresa e análise do app.</p>

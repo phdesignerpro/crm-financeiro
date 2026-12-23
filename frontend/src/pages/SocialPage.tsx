@@ -276,6 +276,12 @@ function PostModal({ id, onClose }: { id: number; onClose: () => void }) {
         {post.caption && (
           <Button variant="secondary" onClick={() => void navigator.clipboard.writeText(post.caption!).then(() => setCopied(true))}><Copy size={14} />{copied ? 'Legenda copiada' : 'Copiar legenda'}</Button>
         )}
+        {manage && post.publications.some((p) => p.status === 'done') && (
+          <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
+            <p>Publicado por este sistema: {post.publications.filter((p) => p.status === 'done').map((p) => NETWORKS[p.platform]).join(' e ')}.</p>
+            <Button variant="danger" onClick={() => window.confirm('Apagar o post das redes? Curtidas e comentários também são perdidos e não há como desfazer.') && void run(() => api(`/social/posts/${id}/publications`, 'DELETE'))}>Apagar das redes</Button>
+          </div>
+        )}
         {manage && (
           <>
             {(post.status === 'approved' || post.status === 'scheduled') && (

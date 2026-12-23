@@ -130,3 +130,5 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | POST, DELETE | `/api/social/posts/{id}/schedule` | `social.manage` |
 | POST | `/api/traffic/accounts/{id}/sync` | `traffic.manage` |
 | GET | `/api/media/{asset}/{validade}/{assinatura}/{nome}` | público, endereço temporário assinado |
+
+Desde a 0.10.4: `DELETE /api/social/posts/{id}/publications` (`social.manage`) apaga o post das redes.

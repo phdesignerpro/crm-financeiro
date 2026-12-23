@@ -49,6 +49,40 @@ class Publisher
         };
     }
 
+    /**
+     * Apaga das redes o que este sistema publicou.
+     *
+     * @return list<string> erros; o que deu certo já fica registrado
+     */
+    public function remove(SocialPost $post): array
+    {
+        $channel = SocialChannel::where('client_id', $post->client_id)->first();
+        $secret = MetaSetting::first()?->app_secret;
+        $errors = [];
+
+        foreach (SocialPublication::where('post_id', $post->id)->where('status', 'done')->whereNotNull('external_id')->get() as $publication) {
+            $network = SocialOptions::PLATFORMS[$publication->platform];
+            try {
+                if (! $channel) {
+                    throw new MetaException('A Página do cliente não está mais vinculada.');
+                }
+                $this->graph->delete($publication->external_id, $channel->page_token, $secret);
+                $publication->delete();
+                $post->log("Apagado do {$network}.");
+            } catch (MetaException $e) {
+                $errors[] = "{$network}: {$e->getMessage()}";
+            }
+        }
+
+        if (! SocialPublication::where('post_id', $post->id)->where('status', 'done')->exists()) {
+            $post->published_url = null;
+            $this->flow->setStatus($post, 'approved');
+            $post->save();
+        }
+
+        return $errors;
+    }
+
     /** Cron de um em um minuto. */
     public function publishDue(): void
     {

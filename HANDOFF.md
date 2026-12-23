@@ -28,6 +28,6 @@ Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/
 
 ## Integração com a Meta (0.10.0)
 
-Aguardando homologação; nunca testada contra a Meta real (só respostas simuladas).
+Conexão, anúncios e publicação de imagem confirmados em produção. Carrossel, Reels e exclusão ainda não testados na Meta real.
 Endpoints e campos conferidos no SDK oficial `facebook/php-business-sdk` 27.0.1.
 Próximos: Google Ads e depois V1.0 (só com aprovação).
