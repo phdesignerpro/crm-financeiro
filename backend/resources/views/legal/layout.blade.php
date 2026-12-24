@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') · PH Growth Studio</title>
+    <link rel="icon" href="/app/icone-phgrowth.png" type="image/png">
     <style>
         body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6; color: #1c1b29; background: #f6f7fb; margin: 0; padding: 24px 16px; }
         main { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 28px; }

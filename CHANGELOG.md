@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.1
+
+- Ícone da aba com o foguete da PH Growth, em arquivo novo para o navegador não mostrar o antigo.
+- Sem migração de banco.
+
 ## 0.20.0 — Identidade PH Growth
 
 - Logo da PH Growth no menu, nas telas de acesso e no ícone da aba; menu preto, destaques em vermelho e modo escuro neutro.
