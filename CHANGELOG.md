@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1
+
+- Entradas recorrentes para clientes fixos: "Repetir todo mês" no lançamento (vale também para despesa). A aba "Despesas fixas" virou "Recorrentes", com entradas e saídas, cliente e nota fiscal.
+- Aviso quando o cliente já tem mensalidade no contrato, para não cobrar em dobro.
+- Com migração de banco.
+
 ## 0.18.0 — Saúde da empresa
 
 - Financeiro → Saúde da empresa: entradas, imposto, custos fixos e variáveis, pró-labore, INSS, lucro, total para o dono, mínimo a faturar, caixa hoje e previsto.

@@ -22,8 +22,8 @@ interface Entry {
   payment_method: keyof typeof METHODS | null; notes: string | null; status: keyof typeof STATUS; tax_rate: number | null; tax_estimate: boolean
 }
 interface EntryPage { data: Entry[]; last_page: number; total: number; totals: { income: string; expense: string; ad_spend: string } }
-interface Options { clients: { id: number; name: string }[]; categories: { id: number; name: string; kind: 'income' | 'expense'; cost_group: string | null }[]; cost_groups: Record<string, string>; tax_rate: number }
-interface Recurrence { id: number; description: string; category_id: number | null; category: string | null; amount: string; due_day: number; start_month: string; is_active: boolean; frequency: 'monthly' | 'yearly' }
+interface Options { clients: { id: number; name: string }[]; categories: { id: number; name: string; kind: 'income' | 'expense'; cost_group: string | null }[]; cost_groups: Record<string, string>; tax_rate: number; contracted: number[] }
+interface Recurrence { id: number; description: string; category_id: number | null; category: string | null; amount: string; due_day: number; start_month: string; is_active: boolean; frequency: 'monthly' | 'yearly'; kind: 'income' | 'expense'; client_id: number | null; client: string | null; tax_rate: number | null }
 interface Summary {
   period: { from: string; to: string }
   totals: { income: string; expense: string; profit: string; to_receive: string; to_pay: string; ad_spend: string }
@@ -43,7 +43,7 @@ function useRefresh() {
 }
 const useOptions = () => useQuery({ queryKey: ['finance-options'], queryFn: () => api<Options>('/finance/options') })
 
-const TABS = ['Saúde da empresa', 'Lançamentos', 'Resumo', 'Verba de anúncios', 'Despesas fixas', 'Categorias'] as const
+const TABS = ['Saúde da empresa', 'Lançamentos', 'Resumo', 'Verba de anúncios', 'Recorrentes', 'Categorias'] as const
 
 export default function FinancePage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Saúde da empresa')
@@ -55,7 +55,7 @@ export default function FinancePage() {
       {tab === 'Resumo' && <Overview />}
       {tab === 'Lançamentos' && <Entries key="main" />}
       {tab === 'Verba de anúncios' && <Entries key="ads" adSpend />}
-      {tab === 'Despesas fixas' && <Recurrences />}
+      {tab === 'Recorrentes' && <Recurrences />}
       {tab === 'Categorias' && <Categories />}
     </>
   )
@@ -160,7 +160,7 @@ function Entries({ adSpend }: { adSpend?: boolean }) {
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
         {manage && <Button onClick={() => setEditing('new')}>{adSpend ? 'Lançar verba' : 'Novo lançamento'}</Button>}
-        {manage && !adSpend && filters.month && <Button variant="secondary" onClick={generate}>Gerar mensalidades e despesas fixas</Button>}
+        {manage && !adSpend && filters.month && <Button variant="secondary" onClick={generate}>Gerar mensalidades e recorrentes</Button>}
         <a className={link} href={`/api/finance/export.csv?${params}`} download><Download size={16} />CSV</a>
       </div>
       <Alert>{error}</Alert>
@@ -245,6 +245,7 @@ function EntryModal({ entry, adSpend, month, onClose }: { entry: Entry | null; a
   const [invoice, setInvoice] = useState(entry ? entry.tax_rate !== null : true)
   const [rate, setRate] = useState(entry?.tax_rate != null ? comma(String(entry.tax_rate)) : '')
   const defaultRate = comma(String(options.data?.tax_rate ?? 6))
+  const [repeat, setRepeat] = useState(false)
   const [invalid, setInvalid] = useState('')
   const form = useSubmit(async () => {
     const amount = parseAmount(data.amount)
@@ -253,7 +254,7 @@ function EntryModal({ entry, adSpend, month, onClose }: { entry: Entry | null; a
     if (data.kind === 'income' && invoice && taxRate === null) return setInvalid('Informe a alíquota, como 6.')
     setInvalid('')
     await api(entry ? `/finance/entries/${entry.id}` : '/finance/entries', entry ? 'PATCH' : 'POST', {
-      ...data, tax_rate: taxRate, amount, category_id: data.category_id || null, client_id: data.client_id || null, paid_at: data.paid_at || null, payment_method: entry?.payment_method ?? null,
+      ...data, tax_rate: taxRate, amount, repeat: !entry && !adSpend && repeat, category_id: data.category_id || null, client_id: data.client_id || null, paid_at: data.paid_at || null, payment_method: entry?.payment_method ?? null,
     })
     await refresh()
     onClose()
@@ -293,6 +294,13 @@ function EntryModal({ entry, adSpend, month, onClose }: { entry: Entry | null; a
             )}
           </div>
         )}
+        {!entry && !adSpend && (
+          <div className="text-sm">
+            <label className="flex items-center gap-2"><input type="checkbox" className="accent-brand" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />Repetir todo mês ({data.kind === 'income' ? 'cliente fixo' : 'despesa fixa'})</label>
+            {repeat && <p className="mt-1 text-xs text-muted">Os próximos meses são lançados sozinhos, no dia {Number(data.due_date.slice(8))}. Para mudar o valor ou parar, use a aba Recorrentes.</p>}
+            {repeat && data.kind === 'income' && options.data?.contracted.includes(Number(data.client_id)) && <p className="mt-1 text-xs font-medium text-amber-600">Este cliente já tem mensalidade cadastrada no contrato, que é lançada sozinha. Marcar aqui cobraria em dobro.</p>}
+          </div>
+        )}
         <TextArea label="Observações" {...bind('notes')} />
         <Button type="submit" disabled={form.busy}>Salvar</Button>
       </form>
@@ -315,13 +323,14 @@ function Recurrences() {
   if (query.isPending) return <Loading />
 
   return (
-    <Card title="Despesas fixas" description="Pró-labore, INSS, contador, internet, assinaturas: viram lançamentos automaticamente (ou pelo botão em Lançamentos). Alterar aqui não muda o que já foi gerado.">
-      {query.data?.length === 0 && <Empty>Nenhuma despesa fixa.</Empty>}
+    <Card title="Recorrentes" description="Clientes fixos, pró-labore, INSS, contador, assinaturas: viram lançamentos automaticamente (ou pelo botão em Lançamentos). Alterar aqui não muda o que já foi gerado.">
+      {query.data?.length === 0 && <Empty>Nada recorrente ainda.</Empty>}
       <ul className="divide-y divide-line text-sm">
         {query.data?.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
+            <Badge tone={r.kind === 'income' ? 'good' : 'neutral'}>{r.kind === 'income' ? 'Entrada' : 'Saída'}</Badge>
             <span className="font-medium">{r.description}</span>
-            <span className="text-muted">{money(r.amount)} · dia {r.due_day} · {r.frequency === 'yearly' ? `anual (${r.start_month.slice(5)})` : 'mensal'}{r.category && ` · ${r.category}`}</span>
+            <span className="text-muted">{money(r.amount)} · dia {r.due_day} · {r.frequency === 'yearly' ? `anual (${r.start_month.slice(5)})` : 'mensal'}{r.client && ` · ${r.client}`}{r.category && ` · ${r.category}`}</span>
             {!r.is_active && <Badge>Inativa</Badge>}
             {manage && (
               <span className="ml-auto flex gap-1">
@@ -332,7 +341,7 @@ function Recurrences() {
           </li>
         ))}
       </ul>
-      {manage && <Button variant="secondary" className="mt-3" onClick={() => setEditing('new')}>Nova despesa fixa</Button>}
+      {manage && <Button variant="secondary" className="mt-3" onClick={() => setEditing('new')}>Nova recorrência</Button>}
       {editing && <RecurrenceModal item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </Card>
   )
@@ -344,33 +353,49 @@ function RecurrenceModal({ item, onClose }: { item: Recurrence | null; onClose: 
   const [data, setData] = useState({
     description: item?.description ?? '', amount: item ? comma(item.amount) : '', category_id: String(item?.category_id ?? ''),
     due_day: String(item?.due_day ?? 10), start_month: item?.start_month ?? thisMonth(), is_active: item?.is_active ?? true, frequency: item?.frequency ?? 'monthly',
+    kind: item?.kind ?? 'expense', client_id: String(item?.client_id ?? ''), tax_rate: item ? comma(String(item.tax_rate ?? '')) : '',
   })
+  const [invoice, setInvoice] = useState(item ? item.tax_rate !== null : true)
   const [invalid, setInvalid] = useState('')
   const form = useSubmit(async () => {
     const amount = parseAmount(data.amount)
     if (amount === null) return setInvalid('Informe um valor como 1.500,00.')
+    const taxRate = data.kind === 'income' && invoice ? parseAmount(data.tax_rate || String(options.data?.tax_rate ?? 6).replace('.', ',')) : null
+    if (data.kind === 'income' && invoice && taxRate === null) return setInvalid('Informe a alíquota, como 6.')
     setInvalid('')
-    await api(item ? `/finance/recurrences/${item.id}` : '/finance/recurrences', item ? 'PATCH' : 'POST', { ...data, amount, category_id: data.category_id || null })
+    await api(item ? `/finance/recurrences/${item.id}` : '/finance/recurrences', item ? 'PATCH' : 'POST', { ...data, amount, category_id: data.category_id || null, client_id: data.client_id || null, tax_rate: taxRate })
     await refresh()
     onClose()
   })
-  const bind = (key: Exclude<keyof typeof data, 'is_active'>) => ({ value: data[key], onChange: (e: { target: { value: string } }) => setData({ ...data, [key]: e.target.value }), error: form.field(key) })
+  const bind = (key: Exclude<keyof typeof data, 'is_active'>) => ({ value: data[key], onChange: (e: { target: { value: string } }) => setData({ ...data, [key]: e.target.value, ...(key === 'kind' ? { category_id: '' } : {}) }), error: form.field(key) })
 
   return (
-    <Modal title={item ? 'Editar despesa fixa' : 'Nova despesa fixa'} onClose={onClose}>
+    <Modal title={item ? 'Editar recorrência' : 'Nova recorrência'} onClose={onClose}>
       <form onSubmit={form.submit} className="space-y-3">
         <Alert>{form.message}</Alert>
+        <Select label="Tipo" {...bind('kind')}><option value="expense">Saída (despesa)</option><option value="income">Entrada (receita)</option></Select>
         <Field label="Descrição" {...bind('description')} required />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Valor (R$)" inputMode="decimal" {...bind('amount')} error={invalid || form.field('amount')} required />
           <Select label="Categoria" {...bind('category_id')}>
             <option value="">Sem categoria</option>
-            {options.data?.categories.filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {options.data?.categories.filter((c) => c.kind === data.kind).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+          <Select label="Cliente" {...bind('client_id')}>
+            <option value="">Nenhum</option>
+            {options.data?.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
           <Select label="Repete" {...bind('frequency')}><option value="monthly">Todo mês</option><option value="yearly">Uma vez por ano, no mês de início</option></Select>
           <Field label="Dia do vencimento" type="number" min={1} max={31} {...bind('due_day')} required />
           <Field label="A partir de" type="month" {...bind('start_month')} required />
         </div>
+        {data.kind === 'income' && (
+          <>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand" checked={invoice} onChange={(e) => setInvoice(e.target.checked)} />Emite nota fiscal</label>
+            {invoice && <Field label="Imposto (%)" inputMode="decimal" {...bind('tax_rate')} placeholder={String(options.data?.tax_rate ?? 6)} />}
+            {options.data?.contracted.includes(Number(data.client_id)) && <p className="text-xs font-medium text-amber-600">Este cliente já tem mensalidade no contrato: criar aqui cobraria em dobro.</p>}
+          </>
+        )}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand" checked={data.is_active} onChange={(e) => setData({ ...data, is_active: e.target.checked })} />Ativa</label>
         <Button type="submit" disabled={form.busy}>Salvar</Button>
       </form>

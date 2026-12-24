@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Models\FinanceCategory;
 use App\Models\FinanceEntry;
 use App\Models\FinanceRecurrence;
@@ -14,14 +15,14 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** Categorias e despesas fixas. */
+/** Categorias e lançamentos recorrentes. */
 class FinanceSetupController extends Controller
 {
     public function recurrences()
     {
         Gate::authorize('finance.view');
 
-        return FinanceRecurrence::with('category')->orderBy('description')->get()->map(fn ($r) => $this->present($r));
+        return FinanceRecurrence::with(['category', 'client'])->orderBy('description')->get()->map(fn ($r) => $this->present($r));
     }
 
     public function storeRecurrence(Request $request)
@@ -82,6 +83,9 @@ class FinanceSetupController extends Controller
     private function recurrenceData(Request $request): array
     {
         $data = $request->validate([
+            'kind' => ['nullable', Rule::in(['income', 'expense'])],
+            'client_id' => ['nullable', 'integer'],
+            'tax_rate' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:50'],
             'description' => ['required', 'string', 'max:191'],
             'category_id' => ['nullable', 'integer'],
             'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999999.99'],
@@ -92,8 +96,15 @@ class FinanceSetupController extends Controller
         ]);
         $data['start_month'] .= '-01';
         $data['frequency'] ??= 'monthly';
+        $data['kind'] ??= 'expense';
+        if ($data['kind'] !== 'income') {
+            $data['tax_rate'] = null;
+        }
+        if (! empty($data['client_id'])) {
+            Client::findOrFail($data['client_id']);
+        }
 
-        if (! empty($data['category_id']) && ! FinanceCategory::whereKey($data['category_id'])->where('kind', 'expense')->exists()) {
+        if (! empty($data['category_id']) && ! FinanceCategory::whereKey($data['category_id'])->where('kind', $data['kind'])->exists()) {
             throw ValidationException::withMessages(['category_id' => 'Categoria inválida.']);
         }
 
@@ -102,7 +113,8 @@ class FinanceSetupController extends Controller
 
     private function present(FinanceRecurrence $r): array
     {
-        return $r->only('id', 'description', 'category_id', 'amount', 'due_day', 'is_active', 'frequency') + [
+        return $r->only('id', 'description', 'category_id', 'amount', 'due_day', 'is_active', 'frequency', 'kind', 'client_id', 'tax_rate') + [
+            'client' => $r->client?->trade_name,
             'category' => $r->category?->name,
             'start_month' => $r->start_month->format('Y-m'),
         ];

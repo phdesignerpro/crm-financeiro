@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Models\ClientService;
 use App\Models\FinanceCategory;
 use App\Models\FinanceEntry;
+use App\Models\FinanceRecurrence;
 use App\Models\FinanceSetting;
 use App\Services\Audit;
 use App\Services\FinanceGenerator;
@@ -15,6 +17,7 @@ use App\Support\FinanceOptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +39,8 @@ class FinanceEntryController extends Controller
             'categories' => FinanceCategory::orderBy('name')->get(['id', 'name', 'kind', 'cost_group']),
             'cost_groups' => FinanceOptions::COST_GROUPS,
             'tax_rate' => FinanceSetting::current()->tax_rate,
+            // Quem já tem mensalidade no contrato não precisa de recorrência: sairia em dobro.
+            'contracted' => ClientService::where('billing', 'monthly')->where('status', 'active')->where('amount', '>', 0)->distinct()->pluck('client_id'),
         ];
     }
 
@@ -59,7 +64,19 @@ class FinanceEntryController extends Controller
     {
         Gate::authorize('finance.manage');
 
-        $entry = FinanceEntry::create($this->validated($request));
+        $data = $this->validated($request);
+        $repeat = $request->validate(['repeat' => ['nullable', 'boolean']])['repeat'] ?? false;
+        $entry = DB::transaction(function () use ($data, $repeat) {
+            $entry = FinanceEntry::create($data);
+            if ($repeat && $entry->kind !== 'ad_spend') {
+                $recurrence = FinanceRecurrence::create($entry->only('kind', 'description', 'category_id', 'client_id', 'amount', 'tax_rate')
+                    + ['due_day' => $entry->due_date->day, 'start_month' => $entry->competence]);
+                // Ligado à recorrência, este mês não é gerado de novo.
+                $entry->forceFill(['recurrence_id' => $recurrence->id])->save();
+            }
+
+            return $entry;
+        });
         $this->taxes($entry);
         Audit::record('finance.created', $entry, ['lancamento' => $entry->description, 'valor' => $entry->amount]);
 

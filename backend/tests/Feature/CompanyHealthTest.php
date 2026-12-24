@@ -78,4 +78,20 @@ class CompanyHealthTest extends TestCase
         $this->postJson('/api/finance/invoice-month', ['month' => '2027-03'])->assertJsonPath('updated', 1);
         $this->assertEquals(60, (float) FinanceEntry::whereNotNull('tax_month')->sole()->amount);
     }
+
+    public function test_cliente_fixo_repete_todo_mes_sem_duplicar(): void
+    {
+        $this->login();
+        $client = $this->postJson('/api/clients', ['trade_name' => 'Ótica', 'status' => 'active'])->assertCreated()->json('id');
+        $this->entry('income', '1500', ['client_id' => $client, 'tax_rate' => 6, 'repeat' => true]);
+
+        $this->postJson('/api/finance/generate', ['month' => '2027-03'])->assertJsonPath('created', 0);
+        $this->postJson('/api/finance/generate', ['month' => '2027-04'])->assertJsonPath('created', 1);
+        $april = FinanceEntry::where('kind', 'income')->where('competence', '2027-04-01')->sole();
+        $this->assertSame([$client, '2027-04-15', 6.0], [$april->client_id, $april->due_date->toDateString(), $april->tax_rate]);
+        $this->assertSame(2, FinanceEntry::whereNotNull('tax_month')->count());
+
+        DB::table('clients')->update(['status' => 'paused']);
+        $this->postJson('/api/finance/generate', ['month' => '2027-05'])->assertJsonPath('created', 0);
+    }
 }

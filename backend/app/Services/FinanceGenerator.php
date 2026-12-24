@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Gera os lançamentos de um mês (mensalidades, serviços avulsos iniciados no mês e despesas fixas).
+ * Gera os lançamentos de um mês (mensalidades, serviços avulsos iniciados no mês e lançamentos recorrentes).
  * Idempotente: o que já foi gerado, mesmo que depois excluído, não é recriado.
  */
 class FinanceGenerator
@@ -63,14 +63,21 @@ class FinanceGenerator
 
             $doneFixed = FinanceEntry::withTrashed()->where('competence', $month->toDateString())->whereNotNull('recurrence_id')->pluck('recurrence_id')->flip();
 
-            foreach (FinanceRecurrence::where('is_active', true)->where('start_month', '<=', $month->toDateString())->get() as $fixed) {
+            $recurrences = FinanceRecurrence::where('is_active', true)->where('start_month', '<=', $month->toDateString())
+                // Cliente pausado, encerrado ou excluído não gera cobrança.
+                ->where(fn ($q) => $q->whereNull('client_id')->orWhereHas('client', fn ($c) => $c->whereNotIn('status', ['paused', 'ended'])))
+                ->get();
+
+            foreach ($recurrences as $fixed) {
                 // Anual entra só no mês do ano em que começou.
                 if ($doneFixed->has($fixed->id) || ($fixed->frequency === 'yearly' && $fixed->start_month->month !== $month->month)) {
                     continue;
                 }
 
                 $this->create([
-                    'kind' => 'expense',
+                    'kind' => $fixed->kind,
+                    'client_id' => $fixed->client_id,
+                    'tax_rate' => $fixed->tax_rate,
                     'description' => $fixed->description,
                     'category_id' => $fixed->category_id,
                     'competence' => $month,
