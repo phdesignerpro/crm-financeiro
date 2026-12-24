@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0 — Saúde da empresa
+
+- Financeiro → Saúde da empresa: entradas, imposto, custos fixos e variáveis, pró-labore, INSS, lucro, total para o dono, mínimo a faturar, caixa hoje e previsto.
+- Receita com "Emite nota fiscal" e alíquota (padrão 6%); o imposto do mês vira uma despesa estimada com vencimento no dia 20 seguinte, ajustável ao valor real da guia. Receitas de serviços contratados já saem com nota.
+- Despesas fixas anuais; categorias com grupo (fixo, variável, pró-labore, INSS, imposto) e novas categorias padrão.
+- Lançamentos antigos continuam sem nota; há um botão para marcar o mês inteiro.
+- Com migração de banco.
+
 ## 0.17.0 — Gestor de tráfego IA
 
 - Tráfego → Gestor IA: diagnóstico por área, plano de ação explicado, termos para negativar, textos para testar e glossário. Lê na hora palavras-chave, índice de qualidade, termos pesquisados, anúncios, orçamento e conversões (Google), criativos, públicos e posicionamentos (Meta) e o HTML da página de destino. Só sugere; nada é alterado nas plataformas.

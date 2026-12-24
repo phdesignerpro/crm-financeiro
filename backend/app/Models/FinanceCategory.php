@@ -9,5 +9,5 @@ class FinanceCategory extends Model
 {
     use BelongsToOrganization;
 
-    protected $fillable = ['name', 'kind'];
+    protected $fillable = ['name', 'kind', 'cost_group'];
 }

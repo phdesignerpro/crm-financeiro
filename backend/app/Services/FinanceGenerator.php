@@ -6,6 +6,7 @@ use App\Models\ClientService;
 use App\Models\FinanceCategory;
 use App\Models\FinanceEntry;
 use App\Models\FinanceRecurrence;
+use App\Models\FinanceSetting;
 use App\Models\Organization;
 use App\Support\CurrentOrganization;
 use App\Support\FinanceOptions;
@@ -24,7 +25,7 @@ class FinanceGenerator
         $end = $month->endOfMonth()->toDateString();
         $organization = app(CurrentOrganization::class)->id();
 
-        return DB::transaction(function () use ($month, $end, $organization) {
+        $created = DB::transaction(function () use ($month, $end, $organization) {
             // Serializa o cron e o botão na mesma agência.
             Organization::whereKey($organization)->lockForUpdate()->first();
             $created = 0;
@@ -54,6 +55,8 @@ class FinanceGenerator
                     'competence' => $month,
                     'due_date' => $due,
                     'amount' => $item->amount,
+                    // Serviço contratado sai com nota; dá para tirar no lançamento.
+                    'tax_rate' => FinanceSetting::current()->tax_rate,
                 ], ['client_service_id' => $item->id]);
                 $created++;
             }
@@ -61,7 +64,8 @@ class FinanceGenerator
             $doneFixed = FinanceEntry::withTrashed()->where('competence', $month->toDateString())->whereNotNull('recurrence_id')->pluck('recurrence_id')->flip();
 
             foreach (FinanceRecurrence::where('is_active', true)->where('start_month', '<=', $month->toDateString())->get() as $fixed) {
-                if ($doneFixed->has($fixed->id)) {
+                // Anual entra só no mês do ano em que começou.
+                if ($doneFixed->has($fixed->id) || ($fixed->frequency === 'yearly' && $fixed->start_month->month !== $month->month)) {
                     continue;
                 }
 
@@ -78,6 +82,9 @@ class FinanceGenerator
 
             return $created;
         });
+        app(TaxEstimate::class)->sync([$month]);
+
+        return $created;
     }
 
     /** Usado pelo cron: mês atual de todas as agências. */

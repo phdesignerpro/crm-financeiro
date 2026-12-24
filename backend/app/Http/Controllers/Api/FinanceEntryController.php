@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\FinanceCategory;
 use App\Models\FinanceEntry;
+use App\Models\FinanceSetting;
 use App\Services\Audit;
 use App\Services\FinanceGenerator;
+use App\Services\TaxEstimate;
 use App\Support\CurrentOrganization;
 use App\Support\FinanceOptions;
 use Carbon\CarbonImmutable;
@@ -31,7 +33,9 @@ class FinanceEntryController extends Controller
 
         return [
             'clients' => Client::orderBy('trade_name')->get(['id', 'trade_name'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->trade_name]),
-            'categories' => FinanceCategory::orderBy('name')->get(['id', 'name', 'kind']),
+            'categories' => FinanceCategory::orderBy('name')->get(['id', 'name', 'kind', 'cost_group']),
+            'cost_groups' => FinanceOptions::COST_GROUPS,
+            'tax_rate' => FinanceSetting::current()->tax_rate,
         ];
     }
 
@@ -56,6 +60,7 @@ class FinanceEntryController extends Controller
         Gate::authorize('finance.manage');
 
         $entry = FinanceEntry::create($this->validated($request));
+        $this->taxes($entry);
         Audit::record('finance.created', $entry, ['lancamento' => $entry->description, 'valor' => $entry->amount]);
 
         return response()->json($this->present($entry), 201);
@@ -65,7 +70,9 @@ class FinanceEntryController extends Controller
     {
         Gate::authorize('finance.manage');
 
+        $before = [$entry->competence, $entry->paid_at];
         $entry->update($this->validated($request));
+        $this->taxes($entry, $before);
         Audit::record('finance.updated', $entry, ['lancamento' => $entry->description, 'valor' => $entry->amount]);
 
         return $this->present($entry);
@@ -79,8 +86,14 @@ class FinanceEntryController extends Controller
         $data = $request->validate([
             'paid_at' => ['present', 'nullable', 'date_format:Y-m-d'],
             'payment_method' => ['nullable', Rule::in(array_keys(FinanceOptions::PAYMENT_METHODS))],
+            // Valor real, quando difere do previsto (guia de imposto, por exemplo).
+            'amount' => ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999999.99'],
         ]);
-        $entry->update(['paid_at' => $data['paid_at'], 'payment_method' => $data['paid_at'] ? ($data['payment_method'] ?? $entry->payment_method) : null]);
+        $before = [$entry->competence, $entry->paid_at];
+        $entry->update(['paid_at' => $data['paid_at'], 'payment_method' => $data['paid_at'] ? ($data['payment_method'] ?? $entry->payment_method) : null]
+            + (isset($data['amount']) && $data['paid_at'] ? ['amount' => $data['amount']] : []));
+        // Estorno da guia volta a ser estimativa.
+        $this->taxes($entry, $before);
         Audit::record($data['paid_at'] ? 'finance.paid' : 'finance.unpaid', $entry, ['lancamento' => $entry->description, 'valor' => $entry->amount]);
 
         return $this->present($entry);
@@ -91,6 +104,7 @@ class FinanceEntryController extends Controller
         Gate::authorize('finance.manage');
 
         $entry->delete();
+        $this->taxes($entry);
         Audit::record('finance.deleted', $entry, ['lancamento' => $entry->description, 'valor' => $entry->amount]);
 
         return response()->noContent();
@@ -137,6 +151,11 @@ class FinanceEntryController extends Controller
         ]);
     }
 
+    private function taxes(FinanceEntry $entry, array $before = []): void
+    {
+        app(TaxEstimate::class)->sync([...$before, $entry->competence, $entry->paid_at, $entry->tax_month]);
+    }
+
     private function filtered(Request $request): Builder
     {
         $filters = $request->validate([
@@ -181,8 +200,12 @@ class FinanceEntryController extends Controller
             'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999999.99'],
             'payment_method' => ['nullable', Rule::in(array_keys(FinanceOptions::PAYMENT_METHODS))],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'tax_rate' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:50'],
         ]);
         $data['competence'] .= '-01';
+        if ($data['kind'] !== 'income') {
+            $data['tax_rate'] = null;
+        }
 
         if (! empty($data['client_id'])) {
             Client::findOrFail($data['client_id']);
@@ -197,7 +220,8 @@ class FinanceEntryController extends Controller
 
     private function present(FinanceEntry $e): array
     {
-        return $e->only('id', 'kind', 'description', 'category_id', 'client_id', 'amount', 'payment_method', 'notes') + [
+        return $e->only('id', 'kind', 'description', 'category_id', 'client_id', 'amount', 'payment_method', 'notes', 'tax_rate') + [
+            'tax_estimate' => $e->tax_month !== null,
             'category' => $e->category?->name,
             'client' => $e->client?->trade_name,
             'competence' => $e->competence->format('Y-m'),

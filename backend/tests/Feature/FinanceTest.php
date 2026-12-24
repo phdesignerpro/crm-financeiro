@@ -38,7 +38,8 @@ class FinanceTest extends TestCase
         $this->postJson('/api/finance/generate', ['month' => '2027-02'])->assertOk()->assertJsonPath('created', 2);
         $this->postJson('/api/finance/generate', ['month' => '2027-02'])->assertJsonPath('created', 0);
         app(FinanceGenerator::class)->currentMonthForAll();
-        $this->assertDatabaseCount('finance_entries', 2);
+        // Mensalidade, aluguel e o imposto estimado da mensalidade.
+        $this->assertDatabaseCount('finance_entries', 3);
 
         $client = DB::table('clients')->value('id');
         $this->getJson("/api/clients/{$client}/services")->assertJsonPath('0.due_day', 31)->assertJsonPath('0.billing', 'monthly');
@@ -75,7 +76,7 @@ class FinanceTest extends TestCase
         $this->postJson('/api/finance/entries', ['kind' => 'ad_spend', 'description' => 'sem cliente', 'competence' => '2027-02', 'due_date' => '2027-02-01', 'amount' => '1'])->assertStatus(422);
 
         $this->getJson('/api/finance/summary?from=2027-02&to=2027-02')->assertOk()
-            ->assertJsonPath('totals.income', '1700.00')->assertJsonPath('totals.expense', '100.10')->assertJsonPath('totals.profit', '1599.90')
+            ->assertJsonPath('totals.income', '1700.00')->assertJsonPath('totals.expense', '190.10')->assertJsonPath('totals.profit', '1509.90')
             ->assertJsonPath('totals.ad_spend', '5000.00')->assertJsonPath('overdue.amount', '200.00')
             ->assertJsonPath('months.0.received', '0.00')->assertJsonPath('clients.0.profit', '1399.90');
 

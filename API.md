@@ -82,8 +82,8 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 
 | Método | Rota | Permissão |
 |---|---|---|
-| GET | `/api/finance/options`, `entries`, `summary`, `recurrences`, `export.csv`, `report.pdf` | `finance.view` |
-| POST, PATCH, DELETE | `/api/finance/entries…`, `generate`, `recurrences…`, `categories…` | `finance.manage` |
+| GET | `/api/finance/options`, `entries`, `summary`, `recurrences`, `export.csv`, `report.pdf`, `health` | `finance.view` |
+| POST, PATCH, DELETE | `/api/finance/entries…`, `generate`, `recurrences…`, `categories…`, `settings`, `invoice-month` | `finance.manage` |
 
 ## Social media (V0.6)
 

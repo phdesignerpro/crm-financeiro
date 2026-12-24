@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\CoachController;
 use App\Http\Controllers\Api\CrmReportController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FinanceEntryController;
+use App\Http\Controllers\Api\FinanceHealthController;
 use App\Http\Controllers\Api\FinanceReportController;
 use App\Http\Controllers\Api\FinanceSetupController;
 use App\Http\Controllers\Api\GoogleIntegrationController;
@@ -118,6 +119,9 @@ Route::prefix('api')->group(function () {
 
         Route::prefix('finance')->group(function () {
             Route::get('options', [FinanceEntryController::class, 'options']);
+            Route::get('health', [FinanceHealthController::class, 'show']);
+            Route::put('settings', [FinanceHealthController::class, 'save']);
+            Route::post('invoice-month', [FinanceHealthController::class, 'invoiceMonth']);
             Route::get('entries', [FinanceEntryController::class, 'index']);
             Route::post('entries', [FinanceEntryController::class, 'store']);
             Route::patch('entries/{entry}', [FinanceEntryController::class, 'update']);

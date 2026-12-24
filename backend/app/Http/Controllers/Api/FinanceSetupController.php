@@ -8,6 +8,7 @@ use App\Models\FinanceEntry;
 use App\Models\FinanceRecurrence;
 use App\Services\Audit;
 use App\Support\CurrentOrganization;
+use App\Support\FinanceOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -60,7 +61,10 @@ class FinanceSetupController extends Controller
         $name = $request->validate(['name' => ['required', 'string', 'max:80', Rule::unique('finance_categories', 'name')
             ->where('organization_id', $context->id())->where('kind', $kind)]])['name'];
 
-        return response()->json(FinanceCategory::create(compact('kind', 'name'))->only('id', 'name', 'kind'), 201);
+        $group = $request->validate(['cost_group' => ['nullable', Rule::in(array_keys(FinanceOptions::COST_GROUPS))]])['cost_group'] ?? null;
+        $cost_group = $kind === 'expense' ? ($group ?? 'variable') : null;
+
+        return response()->json(FinanceCategory::create(compact('kind', 'name', 'cost_group'))->only('id', 'name', 'kind', 'cost_group'), 201);
     }
 
     public function destroyCategory(FinanceCategory $category)
@@ -84,8 +88,10 @@ class FinanceSetupController extends Controller
             'due_day' => ['required', 'integer', 'min:1', 'max:31'],
             'start_month' => ['required', 'date_format:Y-m'],
             'is_active' => ['boolean'],
+            'frequency' => ['nullable', Rule::in(['monthly', 'yearly'])],
         ]);
         $data['start_month'] .= '-01';
+        $data['frequency'] ??= 'monthly';
 
         if (! empty($data['category_id']) && ! FinanceCategory::whereKey($data['category_id'])->where('kind', 'expense')->exists()) {
             throw ValidationException::withMessages(['category_id' => 'Categoria inválida.']);
@@ -96,7 +102,7 @@ class FinanceSetupController extends Controller
 
     private function present(FinanceRecurrence $r): array
     {
-        return $r->only('id', 'description', 'category_id', 'amount', 'due_day', 'is_active') + [
+        return $r->only('id', 'description', 'category_id', 'amount', 'due_day', 'is_active', 'frequency') + [
             'category' => $r->category?->name,
             'start_month' => $r->start_month->format('Y-m'),
         ];

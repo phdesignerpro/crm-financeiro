@@ -10,7 +10,7 @@ class FinanceRecurrence extends Model
 {
     use BelongsToOrganization;
 
-    protected $fillable = ['description', 'category_id', 'amount', 'due_day', 'start_month', 'is_active'];
+    protected $fillable = ['description', 'category_id', 'amount', 'due_day', 'start_month', 'is_active', 'frequency'];
 
     protected function casts(): array
     {

@@ -9,10 +9,15 @@ final class FinanceOptions
 
     public const PAYMENT_METHODS = ['pix' => 'Pix', 'boleto' => 'Boleto', 'card' => 'Cartão', 'transfer' => 'Transferência', 'cash' => 'Dinheiro', 'other' => 'Outro'];
 
+    /** Como cada despesa entra no painel de saúde da empresa. */
+    public const COST_GROUPS = ['fixed' => 'Custo fixo', 'variable' => 'Custo variável', 'prolabore' => 'Pró-labore', 'inss' => 'INSS', 'tax' => 'Imposto'];
+
     public const DEFAULT_CATEGORIES = [
-        ['income', 'Mensalidades'], ['income', 'Projetos avulsos'], ['income', 'Outras receitas'],
-        ['expense', 'Equipe e freelancers'], ['expense', 'Ferramentas e assinaturas'], ['expense', 'Impostos e taxas'],
-        ['expense', 'Marketing próprio'], ['expense', 'Estrutura'], ['expense', 'Outras despesas'],
+        ['income', 'Mensalidades', null], ['income', 'Projetos avulsos', null], ['income', 'Outras receitas', null],
+        ['expense', 'Pró-labore', 'prolabore'], ['expense', 'INSS', 'inss'], ['expense', 'Impostos e taxas', 'tax'],
+        ['expense', 'Contador', 'fixed'], ['expense', 'Internet e telefone', 'fixed'], ['expense', 'Ferramentas e assinaturas', 'fixed'],
+        ['expense', 'Inteligência artificial', 'fixed'], ['expense', 'Estrutura', 'fixed'],
+        ['expense', 'Equipe e freelancers', 'variable'], ['expense', 'Marketing próprio', 'variable'], ['expense', 'Outras despesas', 'variable'],
     ];
 
     public const DEFAULT_DUE_DAY = 10;

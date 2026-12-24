@@ -46,8 +46,8 @@ class OrganizationProvisioner
                 ])->save();
             }
 
-            foreach (FinanceOptions::DEFAULT_CATEGORIES as [$kind, $categoryName]) {
-                $organization->hasMany(FinanceCategory::class)->make(['kind' => $kind, 'name' => $categoryName])->save();
+            foreach (FinanceOptions::DEFAULT_CATEGORIES as [$kind, $categoryName, $group]) {
+                $organization->hasMany(FinanceCategory::class)->make(['kind' => $kind, 'name' => $categoryName, 'cost_group' => $group])->save();
             }
 
             $organization->memberships()->make(['user_id' => $owner->id, 'role_id' => $ownerRole->id])->save();

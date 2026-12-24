@@ -49,6 +49,7 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 
 - `finance_entries` (`kind` = income, expense, ad_spend; exclusão lógica; `competence` = 1º dia do mês).
 - `finance_recurrences` (despesas fixas) e `finance_categories`; `client_services.due_day`.
+- V0.18: `finance_settings` (alíquota, dia, base do imposto, saldo inicial); `finance_entries.tax_rate` e `tax_month` (a despesa estimada do mês, única por organização); `finance_categories.cost_group`; `finance_recurrences.frequency`.
 - Índices únicos (contrato, mês) e (despesa fixa, mês) impedem geração repetida.
 
 ## Social media (V0.6)

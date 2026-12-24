@@ -4,6 +4,7 @@ import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Bars from '../components/charts'
+import CompanyHealth from '../components/CompanyHealth'
 import Tabs from '../components/Tabs'
 import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Pager, Select, TextArea, useSubmit, Stat } from '../components/ui'
 import { api } from '../lib/api'
@@ -18,11 +19,11 @@ const STATUS = { paid: ['Pago', 'good'], pending: ['Pendente', 'neutral'], overd
 interface Entry {
   id: number; kind: keyof typeof KINDS; description: string; category_id: number | null; category: string | null
   client_id: number | null; client: string | null; amount: string; competence: string; due_date: string; paid_at: string | null
-  payment_method: keyof typeof METHODS | null; notes: string | null; status: keyof typeof STATUS
+  payment_method: keyof typeof METHODS | null; notes: string | null; status: keyof typeof STATUS; tax_rate: number | null; tax_estimate: boolean
 }
 interface EntryPage { data: Entry[]; last_page: number; total: number; totals: { income: string; expense: string; ad_spend: string } }
-interface Options { clients: { id: number; name: string }[]; categories: { id: number; name: string; kind: 'income' | 'expense' }[] }
-interface Recurrence { id: number; description: string; category_id: number | null; category: string | null; amount: string; due_day: number; start_month: string; is_active: boolean }
+interface Options { clients: { id: number; name: string }[]; categories: { id: number; name: string; kind: 'income' | 'expense'; cost_group: string | null }[]; cost_groups: Record<string, string>; tax_rate: number }
+interface Recurrence { id: number; description: string; category_id: number | null; category: string | null; amount: string; due_day: number; start_month: string; is_active: boolean; frequency: 'monthly' | 'yearly' }
 interface Summary {
   period: { from: string; to: string }
   totals: { income: string; expense: string; profit: string; to_receive: string; to_pay: string; ad_spend: string }
@@ -38,18 +39,19 @@ const comma = (v: string) => v.replace('.', ',')
 
 function useRefresh() {
   const client = useQueryClient()
-  return () => Promise.all(['entries', 'summary', 'recurrences', 'finance-options', 'dashboard'].map((key) => client.invalidateQueries({ queryKey: [key] })))
+  return () => Promise.all(['health', 'entries', 'summary', 'recurrences', 'finance-options', 'dashboard'].map((key) => client.invalidateQueries({ queryKey: [key] })))
 }
 const useOptions = () => useQuery({ queryKey: ['finance-options'], queryFn: () => api<Options>('/finance/options') })
 
-const TABS = ['Resumo', 'Lançamentos', 'Verba de anúncios', 'Despesas fixas', 'Categorias'] as const
+const TABS = ['Saúde da empresa', 'Lançamentos', 'Resumo', 'Verba de anúncios', 'Despesas fixas', 'Categorias'] as const
 
 export default function FinancePage() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Resumo')
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Saúde da empresa')
   return (
     <>
       <PageHeader title="Financeiro" description="Receitas e despesas da agência. A verba de anúncios dos clientes fica à parte." />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      {tab === 'Saúde da empresa' && <CompanyHealth />}
       {tab === 'Resumo' && <Overview />}
       {tab === 'Lançamentos' && <Entries key="main" />}
       {tab === 'Verba de anúncios' && <Entries key="ads" adSpend />}
@@ -186,8 +188,8 @@ function Entries({ adSpend }: { adSpend?: boolean }) {
                       {e.paid_at
                         ? <Button variant="secondary" onClick={() => window.confirm('Estornar a baixa?') && void run(() => api(`/finance/entries/${e.id}/pay`, 'POST', { paid_at: null }))}>Estornar</Button>
                         : <Button variant="secondary" onClick={() => setPaying(e)}>{e.kind === 'income' ? 'Receber' : 'Pagar'}</Button>}
-                      <Button variant="secondary" onClick={() => setEditing(e)}>Editar</Button>
-                      <Button variant="danger" onClick={() => window.confirm(`Excluir "${e.description}"?`) && void run(() => api(`/finance/entries/${e.id}`, 'DELETE'))}>Excluir</Button>
+                      {!e.tax_estimate && <Button variant="secondary" onClick={() => setEditing(e)}>Editar</Button>}
+                      <Button variant="danger" onClick={() => window.confirm(e.tax_estimate ? `Excluir "${e.description}"? A estimativa deste mês não volta.` : `Excluir "${e.description}"?`) && void run(() => api(`/finance/entries/${e.id}`, 'DELETE'))}>Excluir</Button>
                     </span>
                   )}
                 </li>
@@ -207,8 +209,13 @@ function PayModal({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const refresh = useRefresh()
   const [paidAt, setPaidAt] = useState(today)
   const [method, setMethod] = useState('pix')
+  const [value, setValue] = useState(comma(entry.amount))
+  const [invalid, setInvalid] = useState('')
   const form = useSubmit(async () => {
-    await api(`/finance/entries/${entry.id}/pay`, 'POST', { paid_at: paidAt, payment_method: method })
+    const amount = parseAmount(value)
+    if (amount === null) return setInvalid('Informe um valor como 1.500,00.')
+    setInvalid('')
+    await api(`/finance/entries/${entry.id}/pay`, 'POST', { paid_at: paidAt, payment_method: method, amount })
     await refresh()
     onClose()
   })
@@ -216,7 +223,8 @@ function PayModal({ entry, onClose }: { entry: Entry; onClose: () => void }) {
     <Modal title={entry.kind === 'income' ? 'Registrar recebimento' : 'Registrar pagamento'} onClose={onClose}>
       <form onSubmit={form.submit} className="space-y-3">
         <Alert>{form.message}</Alert>
-        <p className="text-sm">{entry.description}: <strong>{money(entry.amount)}</strong></p>
+        <p className="text-sm">{entry.description}: <strong>{money(entry.amount)}</strong>{entry.tax_estimate && ' (estimado)'}</p>
+        {entry.kind === 'expense' && <Field label="Valor pago (R$)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} error={invalid || form.field('amount')} required />}
         <Field label="Data" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} error={form.field('paid_at')} required />
         <Select label="Forma" value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(METHODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
         <Button type="submit" disabled={form.busy}>Confirmar</Button>
@@ -233,13 +241,19 @@ function EntryModal({ entry, adSpend, month, onClose }: { entry: Entry | null; a
     category_id: String(entry?.category_id ?? ''), client_id: String(entry?.client_id ?? ''), competence: entry?.competence ?? month,
     due_date: entry?.due_date ?? (month === thisMonth() ? today() : `${month}-10`), paid_at: entry?.paid_at ?? '', notes: entry?.notes ?? '',
   })
+  // Lançamento novo começa "com nota"; na edição, como está salvo.
+  const [invoice, setInvoice] = useState(entry ? entry.tax_rate !== null : true)
+  const [rate, setRate] = useState(entry?.tax_rate != null ? comma(String(entry.tax_rate)) : '')
+  const defaultRate = comma(String(options.data?.tax_rate ?? 6))
   const [invalid, setInvalid] = useState('')
   const form = useSubmit(async () => {
     const amount = parseAmount(data.amount)
     if (amount === null) return setInvalid('Informe um valor como 1.500,00.')
+    const taxRate = data.kind === 'income' && invoice ? parseAmount(rate || defaultRate) : null
+    if (data.kind === 'income' && invoice && taxRate === null) return setInvalid('Informe a alíquota, como 6.')
     setInvalid('')
     await api(entry ? `/finance/entries/${entry.id}` : '/finance/entries', entry ? 'PATCH' : 'POST', {
-      ...data, amount, category_id: data.category_id || null, client_id: data.client_id || null, paid_at: data.paid_at || null, payment_method: entry?.payment_method ?? null,
+      ...data, tax_rate: taxRate, amount, category_id: data.category_id || null, client_id: data.client_id || null, paid_at: data.paid_at || null, payment_method: entry?.payment_method ?? null,
     })
     await refresh()
     onClose()
@@ -268,11 +282,28 @@ function EntryModal({ entry, adSpend, month, onClose }: { entry: Entry | null; a
           <Field label="Vencimento" type="date" {...bind('due_date')} required />
           <Field label="Pago em (se já pago)" type="date" {...bind('paid_at')} />
         </div>
+        {data.kind === 'income' && (
+          <div className="space-y-2 rounded-xl border border-line bg-canvas p-3 text-sm">
+            <label className="flex items-center gap-2"><input type="checkbox" className="accent-brand" checked={invoice} onChange={(e) => setInvoice(e.target.checked)} />Emite nota fiscal</label>
+            {invoice && (
+              <>
+                <Field label="Imposto (%)" inputMode="decimal" value={rate || defaultRate} onChange={(e) => setRate(e.target.value)} error={form.field('tax_rate')} />
+                <TaxPreview amount={parseAmount(data.amount)} rate={parseAmount(rate || defaultRate)} />
+              </>
+            )}
+          </div>
+        )}
         <TextArea label="Observações" {...bind('notes')} />
         <Button type="submit" disabled={form.busy}>Salvar</Button>
       </form>
     </Modal>
   )
+}
+
+function TaxPreview({ amount, rate }: { amount: string | number | null; rate: string | number | null }) {
+  if (amount === null || rate === null) return null
+  const tax = Math.round(Number(amount) * Number(rate)) / 100
+  return <p className="text-muted">Imposto estimado: <strong>{money(tax.toFixed(2))}</strong> · Líquido: <strong>{money((Number(amount) - tax).toFixed(2))}</strong></p>
 }
 
 function Recurrences() {
@@ -284,13 +315,13 @@ function Recurrences() {
   if (query.isPending) return <Loading />
 
   return (
-    <Card title="Despesas fixas" description="Viram lançamentos automaticamente a cada mês (ou pelo botão em Lançamentos). Alterar aqui não muda o que já foi gerado.">
+    <Card title="Despesas fixas" description="Pró-labore, INSS, contador, internet, assinaturas: viram lançamentos automaticamente (ou pelo botão em Lançamentos). Alterar aqui não muda o que já foi gerado.">
       {query.data?.length === 0 && <Empty>Nenhuma despesa fixa.</Empty>}
       <ul className="divide-y divide-line text-sm">
         {query.data?.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
             <span className="font-medium">{r.description}</span>
-            <span className="text-muted">{money(r.amount)} · dia {r.due_day}{r.category && ` · ${r.category}`}</span>
+            <span className="text-muted">{money(r.amount)} · dia {r.due_day} · {r.frequency === 'yearly' ? `anual (${r.start_month.slice(5)})` : 'mensal'}{r.category && ` · ${r.category}`}</span>
             {!r.is_active && <Badge>Inativa</Badge>}
             {manage && (
               <span className="ml-auto flex gap-1">
@@ -312,7 +343,7 @@ function RecurrenceModal({ item, onClose }: { item: Recurrence | null; onClose: 
   const options = useOptions()
   const [data, setData] = useState({
     description: item?.description ?? '', amount: item ? comma(item.amount) : '', category_id: String(item?.category_id ?? ''),
-    due_day: String(item?.due_day ?? 10), start_month: item?.start_month ?? thisMonth(), is_active: item?.is_active ?? true,
+    due_day: String(item?.due_day ?? 10), start_month: item?.start_month ?? thisMonth(), is_active: item?.is_active ?? true, frequency: item?.frequency ?? 'monthly',
   })
   const [invalid, setInvalid] = useState('')
   const form = useSubmit(async () => {
@@ -331,11 +362,12 @@ function RecurrenceModal({ item, onClose }: { item: Recurrence | null; onClose: 
         <Alert>{form.message}</Alert>
         <Field label="Descrição" {...bind('description')} required />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Valor mensal (R$)" inputMode="decimal" {...bind('amount')} error={invalid || form.field('amount')} required />
+          <Field label="Valor (R$)" inputMode="decimal" {...bind('amount')} error={invalid || form.field('amount')} required />
           <Select label="Categoria" {...bind('category_id')}>
             <option value="">Sem categoria</option>
             {options.data?.categories.filter((c) => c.kind === 'expense').map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
+          <Select label="Repete" {...bind('frequency')}><option value="monthly">Todo mês</option><option value="yearly">Uma vez por ano, no mês de início</option></Select>
           <Field label="Dia do vencimento" type="number" min={1} max={31} {...bind('due_day')} required />
           <Field label="A partir de" type="month" {...bind('start_month')} required />
         </div>
@@ -352,9 +384,10 @@ function Categories() {
   const options = useOptions()
   const [name, setName] = useState('')
   const [kind, setKind] = useState('expense')
+  const [group, setGroup] = useState('fixed')
   const [error, setError] = useState('')
   const form = useSubmit(async () => {
-    await api('/finance/categories', 'POST', { name, kind })
+    await api('/finance/categories', 'POST', { name, kind, cost_group: kind === 'expense' ? group : null })
     setName('')
     await refresh()
   })
@@ -373,7 +406,7 @@ function Categories() {
             <h3 className="mb-2 text-sm font-semibold">{k === 'income' ? 'Receitas' : 'Despesas'}</h3>
             <ul className="divide-y divide-line text-sm">
               {options.data?.categories.filter((c) => c.kind === k).map((c) => (
-                <li key={c.id} className="flex items-center justify-between py-1.5">{c.name}
+                <li key={c.id} className="flex items-center justify-between py-1.5"><span>{c.name}{c.cost_group && <span className="ml-2 text-xs text-muted">{options.data?.cost_groups[c.cost_group]}</span>}</span>
                   {can('finance.manage') && <button type="button" className="text-xs text-muted hover:underline" onClick={() => window.confirm(`Excluir "${c.name}"?`) && void remove(c.id)}>Excluir</button>}
                 </li>
               ))}
@@ -385,6 +418,7 @@ function Categories() {
         <form onSubmit={form.submit} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
           <Field label="Nova categoria" value={name} onChange={(e) => setName(e.target.value)} error={form.field('name')} required />
           <Select label="Para" value={kind} onChange={(e) => setKind(e.target.value)}><option value="expense">Despesas</option><option value="income">Receitas</option></Select>
+          {kind === 'expense' && <Select label="Entra no painel como" value={group} onChange={(e) => setGroup(e.target.value)}>{Object.entries(options.data?.cost_groups ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}
           <Button type="submit" variant="secondary" disabled={form.busy}>Adicionar</Button>
         </form>
       )}
