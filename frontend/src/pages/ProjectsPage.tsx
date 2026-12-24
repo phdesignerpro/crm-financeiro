@@ -56,7 +56,7 @@ function ProjectList() {
       {!!query.data?.data.length && (
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="table-stack w-full text-left text-sm">
               <thead className="text-xs text-muted"><tr className="border-b border-line">{['Projeto', 'Cliente', 'Situação', 'Progresso', 'Prazo'].map((h) => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
               <tbody>
                 {query.data.data.map((p) => (
@@ -66,10 +66,10 @@ function ProjectList() {
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-ink"><Folder size={15} /></span>{p.name}
                       </Link>
                     </td>
-                    <td className="py-3 pr-4 text-muted">{p.client ?? 'Interno'}</td>
-                    <td className="py-3 pr-4"><Badge tone={p.status === 'done' ? 'good' : p.status === 'paused' ? 'warn' : 'brand'}>{PROJECT_STATUSES[p.status]}</Badge></td>
-                    <td className="py-3 pr-4"><div className="flex items-center gap-2"><span className="w-20"><Progress value={p.progress} /></span><span className="tabular-nums">{p.progress}%</span><span className="text-xs text-muted">({p.done_count}/{p.tasks_count})</span></div></td>
-                    <td className="py-3 tabular-nums text-muted">{p.due_date ? date(p.due_date) : '—'}</td>
+                    <td data-label="Cliente" className="py-3 pr-4 text-muted">{p.client ?? 'Interno'}</td>
+                    <td data-label="Situação" className="py-3 pr-4"><Badge tone={p.status === 'done' ? 'good' : p.status === 'paused' ? 'warn' : 'brand'}>{PROJECT_STATUSES[p.status]}</Badge></td>
+                    <td data-label="Progresso" className="py-3 pr-4"><div className="flex items-center gap-2"><span className="w-20"><Progress value={p.progress} /></span><span className="tabular-nums">{p.progress}%</span><span className="text-xs text-muted">({p.done_count}/{p.tasks_count})</span></div></td>
+                    <td data-label="Prazo" className="py-3 tabular-nums text-muted">{p.due_date ? date(p.due_date) : '—'}</td>
                   </tr>
                 ))}
               </tbody>

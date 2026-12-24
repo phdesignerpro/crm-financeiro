@@ -113,9 +113,9 @@ function Overview() {
 
 const Table = ({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) => (
   <div className="overflow-x-auto">
-    <table className="w-full text-sm">
+    <table className="table-stack w-full text-sm">
       <thead><tr className="text-left text-muted">{head.map((h) => <th key={h} className="whitespace-nowrap py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
-      <tbody>{rows.map((row, i) => <tr key={i} className="border-t border-line">{row.map((cell, j) => <td key={j} className="whitespace-nowrap py-2 pr-4 tabular-nums">{cell}</td>)}</tr>)}</tbody>
+      <tbody>{rows.map((row, i) => <tr key={i} className="border-t border-line">{row.map((cell, j) => <td key={j} data-label={j ? head[j] : undefined} className="whitespace-nowrap py-2 pr-4 tabular-nums">{cell}</td>)}</tr>)}</tbody>
     </table>
   </div>
 )

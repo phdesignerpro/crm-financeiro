@@ -132,7 +132,7 @@ export default function TaskModal({ id, onClose, onOpen }: { id: number; onClose
               {running
                 ? <Button variant="secondary" onClick={() => void run(() => api('/timer/stop', 'POST'))}><Square size={14} />Parar cronômetro</Button>
                 : <Button variant="secondary" onClick={() => void run(() => api(`/tasks/${id}/timer`, 'POST'))}><Play size={14} />Iniciar cronômetro</Button>}
-              <form className="grid grid-cols-[1fr_1fr_auto] items-end gap-2" onSubmit={(e) => { send(e, () => api(`/tasks/${id}/time`, 'POST', { work_date: workDate, minutes: Number(minutes) })); setMinutes('') }}>
+              <form className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto] [&>*]:min-w-0 [&>button]:col-span-2 sm:[&>button]:col-span-1" onSubmit={(e) => { send(e, () => api(`/tasks/${id}/time`, 'POST', { work_date: workDate, minutes: Number(minutes) })); setMinutes('') }}>
                 <Field label="Data" type="date" value={workDate} onChange={(e) => setWorkDate(e.target.value)} required />
                 <Field label="Minutos" type="number" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(e.target.value)} required />
                 <Button type="submit" variant="secondary">Lançar</Button>

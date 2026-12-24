@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0 — Celular
+
+- Tabelas de usuários, auditoria, projetos e financeiro viram cartões em telas pequenas.
+- Abas quebram em linhas em vez de ficarem escondidas; indicadores do CRM e da saúde da empresa em duas colunas; calendário de conteúdos compacto; logo no topo.
+- Campos com 16px no celular, para o iPhone não dar zoom; ajustes em Funções, Organização e na janela de tarefa.
+- Auditoria mostra o nome das ações do financeiro e das integrações.
+- Sem migração de banco.
+
 ## 0.20.1
 
 - Ícone da aba com o foguete da PH Growth, em arquivo novo para o navegador não mostrar o antigo.

@@ -46,7 +46,10 @@ const ACTIONS: Record<string, string> = {
   'finance.unpaid': 'Estornou uma baixa',
   'finance.deleted': 'Excluiu um lançamento',
   'finance.exported': 'Exportou dados financeiros',
-  'finance.recurrence_saved': 'Salvou uma despesa fixa',
+  'finance.recurrence_saved': 'Salvou um lançamento recorrente',
+  'finance.settings_saved': 'Alterou imposto e saldo inicial',
+  'finance.invoiced': 'Marcou receitas com nota',
+  'integration.configured': 'Integração configurada',
   'social.deleted': 'Excluiu um conteúdo',
   'social.link_created': 'Gerou um link de aprovação',
   'social.link_revoked': 'Cancelou um link de aprovação',
@@ -83,7 +86,7 @@ export default function AuditPage() {
         {query.isPending ? <Loading /> : query.isError ? <Alert>{query.error.message}</Alert> : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="table-stack w-full text-left text-sm">
                 <thead className="text-xs text-muted">
                   <tr className="border-b border-line">
                     <th className="py-2 pr-4 font-medium">Data</th><th className="py-2 pr-4 font-medium">Usuário</th><th className="py-2 pr-4 font-medium">Ação</th><th className="py-2 font-medium">IP</th>
@@ -93,12 +96,14 @@ export default function AuditPage() {
                   {query.data.data.map((log) => (
                     <tr key={log.id} className="border-b border-line align-top last:border-0">
                       <td className="whitespace-nowrap py-2 pr-4 text-muted">{formatDateTime(log.created_at, organization.timezone)}</td>
-                      <td className="py-2 pr-4">{log.user ?? '—'}</td>
-                      <td className="py-2 pr-4">
-                        {ACTIONS[log.action] ?? log.action}
-                        {log.details && <span className="block max-w-md truncate text-xs text-muted" title={JSON.stringify(log.details)}>{Object.values(log.details).flat().filter((v) => typeof v === 'string').join(' · ')}</span>}
+                      <td data-label="Usuário" className="py-2 pr-4">{log.user ?? '—'}</td>
+                      <td data-label="Ação" className="py-2 pr-4">
+                        <span className="min-w-0">
+                          {ACTIONS[log.action] ?? log.action}
+                          {log.details && <span className="block max-w-[13rem] truncate text-xs text-muted sm:max-w-md" title={JSON.stringify(log.details)}>{Object.values(log.details).flat().filter((v) => typeof v === 'string').join(' · ')}</span>}
+                        </span>
                       </td>
-                      <td className="py-2 text-muted">{log.ip_address}</td>
+                      <td data-label="IP" className="py-2 text-muted">{log.ip_address}</td>
                     </tr>
                   ))}
                 </tbody>

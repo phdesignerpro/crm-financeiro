@@ -121,6 +121,7 @@ export default function AppLayout() {
 
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 sm:px-8">
         <button type="button" className="rounded-lg p-2 hover:bg-canvas lg:hidden" onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu size={20} /></button>
+        <Link to="/" aria-label="Início" className="lg:hidden"><Logo className="h-9" /></Link>
         <p className="hidden text-sm text-muted md:block">Workspace <span className="mx-2">/</span><strong className="text-ink">{current}</strong></p>
         <div className="ml-auto flex items-center gap-2">
           <QuickSearch pages={pages} />

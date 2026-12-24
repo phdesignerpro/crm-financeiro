@@ -40,7 +40,7 @@ export default function UsersPage() {
         {members.isPending ? <Loading /> : members.isError ? <Alert>{members.error.message}</Alert> : (
           <>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="table-stack w-full text-left text-sm">
                 <thead className="text-xs text-muted">
                   <tr className="border-b border-line">
                     <th className="py-2 pr-4 font-medium">Usuário</th>
@@ -55,10 +55,10 @@ export default function UsersPage() {
                   {members.data.data.map((m) => (
                     <tr key={m.id} className="border-b border-line last:border-0">
                       <td className="py-2.5 pr-4"><p className="font-medium">{m.name}</p><p className="text-xs text-muted">{m.email}</p></td>
-                      <td className="py-2.5 pr-4"><Badge tone="brand">{m.role.name}</Badge></td>
-                      <td className="py-2.5 pr-4"><Badge tone={m.is_active ? 'good' : 'neutral'}>{m.is_active ? 'Ativo' : 'Desativado'}</Badge></td>
-                      <td className="py-2.5 pr-4"><Badge tone={m.two_factor_enabled ? 'good' : 'warn'}>{m.two_factor_enabled ? 'Ativo' : 'Inativo'}</Badge></td>
-                      <td className="whitespace-nowrap py-2.5 pr-4 text-muted">{formatDateTime(m.last_login_at, organization.timezone)}</td>
+                      <td data-label="Função" className="py-2.5 pr-4"><Badge tone="brand">{m.role.name}</Badge></td>
+                      <td data-label="Situação" className="py-2.5 pr-4"><Badge tone={m.is_active ? 'good' : 'neutral'}>{m.is_active ? 'Ativo' : 'Desativado'}</Badge></td>
+                      <td data-label="2FA" className="py-2.5 pr-4"><Badge tone={m.two_factor_enabled ? 'good' : 'warn'}>{m.two_factor_enabled ? 'Ativo' : 'Inativo'}</Badge></td>
+                      <td data-label="Último acesso" className="whitespace-nowrap py-2.5 pr-4 text-muted">{formatDateTime(m.last_login_at, organization.timezone)}</td>
                       <td className="py-2.5 text-right">
                         {can('users.manage') && m.email !== user.email && <Button variant="secondary" onClick={() => setEditing(m)}>Editar</Button>}
                       </td>

@@ -25,7 +25,7 @@ export default function RolesPage() {
               {role.is_system && <Badge>padrão</Badge>}
               <span className="ml-auto text-xs text-muted">{role.members_count} {role.members_count === 1 ? 'usuário' : 'usuários'}</span>
             </div>
-            <ul className="mt-3 flex flex-wrap gap-1.5">
+            <ul className="[&_span]:whitespace-normal mt-3 flex flex-wrap gap-1.5">
               {catalog.filter((p) => role.permissions.includes(p.key)).map((p) => <li key={p.key}><Badge tone="brand">{p.label}</Badge></li>)}
               {role.permissions.length === 0 && <li className="text-sm text-muted">Sem permissões administrativas.</li>}
             </ul>

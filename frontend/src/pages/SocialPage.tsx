@@ -91,7 +91,7 @@ function Calendar({ client, show }: ViewProps) {
           const day = `${month}-${String(i + 1).padStart(2, '0')}`
           const posts = query.data?.posts.filter((p) => p.scheduled_at?.startsWith(day)) ?? []
           return (
-            <li key={day} className={`min-h-28 min-w-0 border border-line p-1 ${posts.length ? '' : 'hidden sm:block'}`}>
+            <li key={day} className={`min-w-0 border border-line p-1 sm:min-h-28 ${posts.length ? '' : 'hidden sm:block'}`}>
               <span className="text-xs text-muted">{i + 1}</span>
               {posts.map((p) => (
                 <button key={p.id} type="button" onClick={() => show(p.id)} title={`${p.client}: ${p.title} (${SOCIAL_STATUSES[p.status]})`}

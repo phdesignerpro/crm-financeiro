@@ -76,12 +76,12 @@ export const Card = ({ title, description, children, className = '' }: { title?:
 
 /** Cartão de indicador: rótulo, valor grande, apoio e ícone. */
 export const Stat = ({ label, value, hint, icon: Icon, tone }: { label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; tone?: 'good' | 'bad' }) => (
-  <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+  <section className="min-w-0 rounded-2xl border border-line bg-surface p-3.5 shadow-sm sm:p-5">
     <div className="flex items-start justify-between gap-3">
       <p className="text-sm text-muted">{label}</p>
-      {Icon && <span className="-mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-ink"><Icon size={17} /></span>}
+      {Icon && <span className="-mt-1 hidden h-9 w-9 shrink-0 min-[420px]:grid place-items-center rounded-xl bg-brand-soft text-brand-ink"><Icon size={17} /></span>}
     </div>
-    <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+    <p className="mt-1 break-words text-lg font-bold tracking-tight tabular-nums sm:text-2xl">{value}</p>
     {hint && <p className={`mt-1 text-xs ${tone === 'good' ? 'text-emerald-700 dark:text-emerald-400' : tone === 'bad' ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}>{hint}</p>}
   </section>
 )

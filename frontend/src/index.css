@@ -65,3 +65,57 @@ body {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+input[type='color'] {
+  height: 2.5rem;
+  padding: 0.25rem;
+}
+
+/* Celular. */
+@media (max-width: 639px) {
+  /* Menos de 16px faz o iPhone dar zoom ao tocar no campo. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Tabela vira uma lista de cartões; o rótulo de cada valor vem de data-label. */
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td {
+    display: block;
+    width: 100%;
+  }
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack tr {
+    padding: 0.75rem 0;
+  }
+  .table-stack td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.2rem 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  /* A primeira célula é o título do cartão. */
+  .table-stack td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+    font-weight: 600;
+  }
+  .table-stack td:empty {
+    display: none;
+  }
+}
