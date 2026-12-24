@@ -98,7 +98,7 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 
 | Método | Rota | Permissão |
 |---|---|---|
-| GET | `/api/traffic/accounts`, `accounts/{id}/notes`, `report?client_id&account_id&from&to` | `traffic.view` |
+| GET | `/api/traffic/accounts`, `accounts/{id}/notes`, `report?client_id&account_id&from&to&compare_from&compare_to`, `weekly` (mesmos parâmetros) | `traffic.view` |
 | POST, PATCH, DELETE | `/api/traffic/accounts…`, `notes/{id}` | `traffic.manage` |
 | POST | `/api/traffic/accounts/{id}/import` (multipart: `file`, `dry_run`, `mapping`, `format`) | `traffic.manage` |
 | DELETE | `/api/traffic/accounts/{id}/metrics` (`from`, `to`) | `traffic.manage` |
@@ -116,6 +116,7 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | Método | Rota | Permissão |
 |---|---|---|
 | GET | `/api/reports`, `/api/reports/{id}`, `{id}/pdf?internal=1` | `reports.view` |
+| POST | `/api/traffic/weekly/analysis` (5 por minuto; aceita `compare_from`, `compare_to`) | `ai.use` |
 | POST, PATCH, DELETE | `/api/reports…`, `{id}/refresh`, `{id}/links`, `links/{id}` | `reports.manage` |
 | POST | `/api/reports/{id}/analyze` (5 por minuto) | `ai.use` |
 | GET, PUT, DELETE, POST | `/api/ai/settings`, `/api/ai/models` | `ai.manage` |

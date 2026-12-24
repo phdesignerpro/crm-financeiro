@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleDollarSign, Eye, MousePointerClick, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
+import CompareSelect, { NO_COMPARE, compareParams, type Compare, type Range } from '../components/CompareSelect'
 import Tabs from '../components/Tabs'
 import { Change, Funnel, Kpi, Performance, Share, type Point } from '../components/TrafficDashboard'
 import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Select, TextArea, useSubmit } from '../components/ui'
@@ -17,7 +18,7 @@ interface Metrics {
   conversion: number | null; ctr: number | null; cpc: number | null; cpm: number | null; cpl: number | null; cpa: number | null; roas: number | null
 }
 interface Report {
-  period: { from: string; to: string }; totals: Metrics; previous: Metrics; last_date: string | null
+  period: Range; compare: Range; totals: Metrics; previous: Metrics; last_date: string | null
   series: Point[]
   granularity: 'day' | 'month'
   insights: { tone: 'good' | 'warn' | 'info'; title: string; detail: string; action: string }[]
@@ -53,6 +54,7 @@ export default function TrafficPage() {
   const [account, setAccount] = useState('')
   // Fica aqui para o período não se perder ao trocar de aba.
   const [period, setPeriod] = useState<Range>({ from: '', to: '' })
+  const [compare, setCompare] = useState<Compare>(NO_COMPARE)
   const data = useAccounts()
   if (data.isPending) return <Loading />
   if (data.isError) return <Alert>{data.error.message}</Alert>
@@ -77,7 +79,7 @@ export default function TrafficPage() {
         </div>
       </div>
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
-      {tab === 'Resultados' && (data.data.accounts.length === 0 ? <Empty>Comece cadastrando uma conta na aba "Contas" e importe um relatório.</Empty> : <Results client={client} account={account} draft={period} setDraft={setPeriod} />)}
+      {tab === 'Resultados' && (data.data.accounts.length === 0 ? <Empty>Comece cadastrando uma conta na aba "Contas" e importe um relatório.</Empty> : <Results client={client} account={account} draft={period} setDraft={setPeriod} compare={compare} setCompare={setCompare} />)}
       {tab === 'Relatório semanal' && (client ? <Weekly key={client} client={client} /> : <Empty>Escolha o cliente acima.</Empty>)}
       {tab === 'Importar' && (selected ? <Import key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
       {tab === 'Otimizações' && (selected ? <Notes key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
@@ -85,8 +87,6 @@ export default function TrafficPage() {
     </>
   )
 }
-
-type Range = { from: string; to: string }
 
 /** A Meta guarda 37 meses e o servidor busca um ano por chamada: divide o período pedido em partes. */
 async function syncMeta(account: number, from: string, to: string) {
@@ -115,12 +115,12 @@ function presets(timeZone: string): [string, Range][] {
   ]
 }
 
-function Results({ client, account, draft, setDraft }: { client: string; account: string; draft: Range; setDraft: (range: Range) => void }) {
+function Results({ client, account, draft, setDraft, compare, setCompare }: { client: string; account: string; draft: Range; setDraft: (range: Range) => void; compare: Compare; setCompare: (value: Compare) => void }) {
   const { organization } = useSession()
   // Enquanto o ano é digitado o campo passa por datas como 0002: só consulta datas completas.
   const ready = (d: string) => (d >= '2000-01-01' ? d : '')
   const range = { from: ready(draft.from), to: ready(draft.to) }
-  const params = new URLSearchParams(Object.entries({ client_id: client, account_id: account, ...range }).filter(([, v]) => v)).toString()
+  const params = new URLSearchParams(Object.entries({ client_id: client, account_id: account, ...range, ...compareParams(compare, draft) }).filter(([, v]) => v)).toString()
   const query = useQuery({ queryKey: ['ad-report', params], queryFn: () => api<Report>(`/traffic/report?${params}`), placeholderData: keepPreviousData })
   if (query.isPending) return <Loading />
   if (query.isError) return (
@@ -144,6 +144,10 @@ function Results({ client, account, draft, setDraft }: { client: string; account
           ))}
         </div>
         <p className="pb-2 text-sm text-muted">{data.last_date ? `Dados até ${date(data.last_date)}` : 'Sem dados no período'}</p>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <CompareSelect value={compare} onChange={setCompare} period={data.period} compared={data.compare} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -225,28 +229,31 @@ function Weekly({ client }: { client: string }) {
   const refresh = useRefresh()
   const [dates, setDates] = useState<Range>({ from: '', to: '' })
   const ready = dates.from >= '2000-01-01' && dates.to >= dates.from
-  const params = new URLSearchParams({ client_id: client, ...(ready ? dates : {}) }).toString()
-  const query = useQuery({ queryKey: ['ad-report', 'weekly', params], queryFn: () => api<{ period: Range; text: string | null; stale: string[]; sync: number[] }>(`/traffic/weekly?${params}`), placeholderData: keepPreviousData })
+  const [compare, setCompare] = useState<Compare>(NO_COMPARE)
+  const extra = compareParams(compare, dates)
+  const params = new URLSearchParams({ client_id: client, ...(ready ? dates : {}), ...extra }).toString()
+  const query = useQuery({ queryKey: ['ad-report', 'weekly', params], queryFn: () => api<{ period: Range; compare: Range; text: string | null; stale: string[]; sync: number[] }>(`/traffic/weekly?${params}`), placeholderData: keepPreviousData })
   // O texto editado vale até o relatório gerado mudar.
   const [edit, setEdit] = useState({ base: '', value: '' })
   const [copied, setCopied] = useState(false)
   // Busca na Meta o período e o anterior, usado na comparação.
   const sync = useSubmit(async () => {
-    const { period, sync: ids } = query.data!
-    const days = Math.round((Date.parse(period.to) - Date.parse(period.from)) / 86_400_000) + 1
-    const from = new Date(Date.parse(period.from) - days * 86_400_000).toISOString().slice(0, 10)
-    for (const id of ids) await syncMeta(id, from, period.to)
+    const { period, compare: old, sync: ids } = query.data!
+    for (const id of ids) {
+      await syncMeta(id, old.from, old.to)
+      await syncMeta(id, period.from, period.to)
+    }
     await refresh()
   })
   const [notes, setNotes] = useState('')
   const ai = useSubmit(async () => {
     const { period, text } = query.data!
-    const result = await api<{ text: string }>('/traffic/weekly/analysis', 'POST', { client_id: Number(client), ...period, notes })
+    const result = await api<{ text: string }>('/traffic/weekly/analysis', 'POST', { client_id: Number(client), ...period, ...extra, notes })
     setEdit({ base: text ?? '', value: result.text })
   })
   if (query.isPending) return <Loading />
-  if (query.isError) return <div className="space-y-3"><Alert>{problem(query.error)}</Alert><Button variant="secondary" onClick={() => setDates({ from: '', to: '' })}>Voltar à última semana</Button></div>
-  const { period, text, stale, sync: meta } = query.data
+  if (query.isError) return <div className="space-y-3"><Alert>{problem(query.error)}</Alert><Button variant="secondary" onClick={() => { setDates({ from: '', to: '' }); setCompare(NO_COMPARE) }}>Voltar à última semana</Button></div>
+  const { period, compare: compared, text, stale, sync: meta } = query.data
   const base = text ?? ''
   const value = edit.base === base ? edit.value : base
 
@@ -261,6 +268,7 @@ function Weekly({ client }: { client: string }) {
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Field label="De" type="date" value={dates.from || period.from} onChange={(e) => setDates({ to: dates.to || period.to, from: e.target.value })} />
         <Field label="Até" type="date" value={dates.to || period.to} onChange={(e) => setDates({ from: dates.from || period.from, to: e.target.value })} />
+        <CompareSelect value={compare} onChange={setCompare} period={period} compared={compared} />
         {can('traffic.manage') && meta.length > 0 && <Button variant="secondary" disabled={sync.busy} onClick={() => sync.submit()}>{sync.busy ? 'Buscando…' : 'Atualizar dados da Meta'}</Button>}
       </div>
       <div className="space-y-3">

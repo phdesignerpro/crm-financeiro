@@ -45,6 +45,17 @@ class WeeklyReportTest extends TestCase
         $this->assertStringNotContainsString('Parada', $ai);
     }
 
+    public function test_periodo_de_comparacao_escolhido(): void
+    {
+        $section = ['platform' => 'meta', 'kind' => 'message', 'totals' => ['spend' => 100.0, 'leads' => 20, 'cpl' => 5.0], 'previous' => ['spend' => 400.0, 'leads' => 40, 'cpl' => 10.0], 'campaigns' => []];
+        $text = (new WeeklyReport)->text([$section], CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-07'), null,
+            [CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30')]);
+
+        foreach (['Comparação com o período comparado* (01/11 a 30/11)', 'em relação ao período comparado', 'durações diferentes (7 e 30 dias)'] as $expected) {
+            $this->assertStringContainsString($expected, $text);
+        }
+    }
+
     public function test_semana_pior_e_sem_base_de_comparacao(): void
     {
         $worse = $this->text(['spend' => 100.0, 'leads' => 5, 'cpl' => 20.0], ['spend' => 100.0, 'leads' => 10, 'cpl' => 10.0], 'form');

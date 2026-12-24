@@ -101,6 +101,14 @@ class ReportTest extends TestCase
         $long = $this->getJson("/api/traffic/weekly?client_id={$client}&from=2024-01-01&to=2026-12-31")->assertOk()->json('text');
         $this->assertStringContainsString('01/01/2024 a 31/12/2026', $long);
         $this->assertStringContainsString('dados do período anterior', $long);
+        // Período de comparação escolhido, na mensagem, nos resultados e no relatório.
+        $pick = 'from=2026-12-01&to=2026-12-07&compare_from=2026-12-01&compare_to=2026-12-02';
+        $text = $this->getJson("/api/traffic/weekly?client_id={$client}&{$pick}")->assertOk()->json('text');
+        $this->assertStringContainsString('com o período comparado* (01/12 a 02/12)', $text);
+        $this->assertStringContainsString('durações diferentes (7 e 2 dias)', $text);
+        $this->getJson("/api/traffic/report?{$pick}")->assertOk()->assertJsonPath('compare.to', '2026-12-02')->assertJsonPath('previous.leads', 10);
+        $this->postJson('/api/reports', ['client_id' => $client, 'from' => '2026-12-08', 'to' => '2026-12-14', 'compare_from' => '2026-12-01', 'compare_to' => '2026-12-07'])
+            ->assertCreated()->assertJsonPath('data.compare.from', '2026-12-01')->assertJsonPath('data.traffic.previous.leads', 10);
         $this->getJson('/api/traffic/report?from=2020-01-01&to=2026-12-31')->assertOk()->assertJsonPath('granularity', 'month');
         Http::assertSent(fn (Request $r) => str_contains($r->body(), 'Campanha Verao') && str_contains($r->body(), 'Troquei o criativo') && ! str_contains($r->body(), 'Segredo'));
     }

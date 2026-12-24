@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0 — Comparação de períodos (aguardando homologação)
+
+- Tráfego → Resultados e Relatório semanal: escolha com o que comparar (período anterior, mesmos dias do mês anterior ou datas livres). O texto avisa quando os períodos têm durações diferentes, e a IA recebe os dois períodos.
+- Relatórios: datas de comparação opcionais; tela, PDF e link do cliente mostram a comparação, com leads e custo anteriores por campanha.
+- Relatórios sem o limite de 3 meses por período.
+- Sem migração de banco.
+
 ## 0.14.2
 
 - Concordância no relatório quando o período não é de 7 dias ("do período anterior").

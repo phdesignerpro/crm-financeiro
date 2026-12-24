@@ -18,20 +18,23 @@ class ClientReport
 {
     public function __construct(private TrafficReport $traffic) {}
 
-    public function build(Client $client, CarbonImmutable $from, CarbonImmutable $to): array
+    public function build(Client $client, CarbonImmutable $from, CarbonImmutable $to, ?array $compare = null): array
     {
         $zone = app(CurrentOrganization::class)->get()->timezone;
         $start = CarbonImmutable::parse($from->toDateString(), $zone)->startOfDay()->utc();
         $end = CarbonImmutable::parse($to->toDateString(), $zone)->endOfDay()->utc();
-        $days = (int) $from->diffInDays($to) + 1;
+        [$compareFrom, $compareTo] = TrafficReport::comparison($from, $to, $compare['from'] ?? null, $compare['to'] ?? null);
 
         $accounts = AdAccount::where('client_id', $client->id)->get()->keyBy('id');
         $rows = $this->traffic->rows($accounts->keys()->all(), $from, $to);
-        $traffic = $rows->isEmpty() ? null : [
+        $before = $this->traffic->rows($accounts->keys()->all(), $compareFrom, $compareTo);
+        $byCampaign = $before->groupBy('campaign_id');
+        $traffic = $rows->isEmpty() && $before->isEmpty() ? null : [
             'totals' => $this->traffic->metrics($rows),
-            'previous' => $this->traffic->metrics($this->traffic->rows($accounts->keys()->all(), $from->subDays($days), $from->subDay())),
+            'previous' => $this->traffic->metrics($before),
             'campaigns' => $rows->groupBy('campaign_id')->map(fn ($group) => [
                 'name' => $group->first()->campaign, 'platform' => $accounts[$group->first()->account_id]->platform,
+                'previous' => $byCampaign->has($group->first()->campaign_id) ? $this->traffic->metrics($byCampaign[$group->first()->campaign_id]) : null,
             ] + $this->traffic->metrics($group))->sortByDesc('spend')->take(30)->values()->all(),
         ];
 
@@ -48,6 +51,7 @@ class ClientReport
             ->join('sites', 'sites.id', '=', 'site_logs.site_id')->where('sites.client_id', $client->id)->orderBy('date')->limit(100)->get(['site_logs.date', 'site_logs.body', 'sites.name']);
 
         return [
+            'compare' => ['from' => $compareFrom->toDateString(), 'to' => $compareTo->toDateString()],
             'traffic' => $traffic,
             'social' => [
                 'published' => $published->map(fn ($p) => ['title' => $p->title, 'date' => $p->published_at->timezone($zone)->toDateString(), 'platforms' => $p->platforms, 'url' => $p->published_url])->all(),

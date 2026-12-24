@@ -12,6 +12,7 @@ use App\Services\Ai\Intelligence;
 use App\Services\Audit;
 use App\Services\ClientReport;
 use App\Services\Pdf;
+use App\Services\TrafficReport;
 use App\Support\CurrentOrganization;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -39,15 +40,15 @@ class ReportController extends Controller
             'client_id' => ['required', 'integer'],
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-        ]);
+        ] + TrafficReport::comparisonRules());
+        $compare = empty($data['compare_from']) ? null : ['from' => $data['compare_from'], 'to' => $data['compare_to']];
         $client = Client::findOrFail($data['client_id']);
         [$from, $to] = [CarbonImmutable::parse($data['from']), CarbonImmutable::parse($data['to'])];
-        abort_if($from->diffInDays($to) > 92, 422, 'Escolha um período de até 3 meses.');
 
         $report = Report::create([
             'client_id' => $client->id, 'period_from' => $from, 'period_to' => $to, 'created_by' => $request->user()->id,
             'title' => mb_substr("{$client->trade_name} · {$from->format('d/m/Y')} a {$to->format('d/m/Y')}", 0, 191),
-            'data' => $builder->build($client, $from, $to),
+            'data' => $builder->build($client, $from, $to, $compare),
         ]);
 
         return response()->json($this->present($report), 201);
@@ -72,7 +73,7 @@ class ReportController extends Controller
     public function refresh(Report $report, ClientReport $builder)
     {
         Gate::authorize('reports.manage');
-        $report->update(['data' => $builder->build($report->client, $report->period_from->toImmutable(), $report->period_to->toImmutable())]);
+        $report->update(['data' => $builder->build($report->client, $report->period_from->toImmutable(), $report->period_to->toImmutable(), $report->data['compare'] ?? null)]);
 
         return $this->present($report);
     }

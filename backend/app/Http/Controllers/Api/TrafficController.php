@@ -77,7 +77,7 @@ class TrafficController extends Controller
             'account_id' => ['nullable', 'integer'],
             'from' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from', 'before:2100-01-01'],
-        ]);
+        ] + TrafficReport::comparisonRules());
         $to = CarbonImmutable::parse($filters['to'] ?? CarbonImmutable::now($zone)->toDateString());
         $from = CarbonImmutable::parse($filters['from'] ?? $to->startOfMonth()->toDateString());
         $days = (int) $from->diffInDays($to) + 1;
@@ -88,8 +88,8 @@ class TrafficController extends Controller
         $ids = $accounts->keys()->all();
 
         $rows = $report->rows($ids, $from, $to);
-        // Período anterior com a mesma quantidade de dias.
-        $previous = $report->rows($ids, $from->subDays($days), $from->subDay());
+        [$compareFrom, $compareTo] = TrafficReport::comparison($from, $to, $filters['compare_from'] ?? null, $filters['compare_to'] ?? null);
+        $previous = $report->rows($ids, $compareFrom, $compareTo);
         // Até 3 meses, um ponto por dia; acima disso, por mês.
         $monthly = $days > 93;
         $bucket = fn (string $date) => substr($date, 0, $monthly ? 7 : 10);
@@ -120,6 +120,7 @@ class TrafficController extends Controller
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'totals' => $totals,
             'previous' => $before,
+            'compare' => ['from' => $compareFrom->toDateString(), 'to' => $compareTo->toDateString()],
             'series' => $series,
             'granularity' => $monthly ? 'month' : 'day',
             'last_date' => $rows->max(fn ($r) => substr((string) $r->date, 0, 10)),
@@ -141,7 +142,8 @@ class TrafficController extends Controller
 
         return [
             'period' => ['from' => $week['from']->toDateString(), 'to' => $week['to']->toDateString()],
-            'text' => $week['sections'] ? $writer->text($week['sections'], $week['from'], $week['to']) : null,
+            'compare' => ['from' => $week['compare'][0]->toDateString(), 'to' => $week['compare'][1]->toDateString()],
+            'text' => $week['sections'] ? $writer->text($week['sections'], $week['from'], $week['to'], null, $week['compare']) : null,
             'stale' => $meta->filter(fn ($a) => ! $a->synced_at || CarbonImmutable::parse($a->synced_at)->lt($end))->pluck('name')->values(),
             'sync' => $meta->pluck('id')->values(),
         ];
@@ -157,7 +159,7 @@ class TrafficController extends Controller
         abort_if(! $week['sections'], 422, 'Sem resultados neste período para analisar.');
         @set_time_limit(200);
 
-        $pick = fn (array $m) => array_intersect_key($m, array_flip(['spend', 'impressions', 'clicks', 'leads', 'ctr', 'cpc', 'cpl', 'conversion']));
+        $pick = fn (array $m) => array_intersect_key($m, array_flip(['spend', 'impressions', 'clicks', 'leads', 'sales', 'revenue', 'ctr', 'cpc', 'cpm', 'cpl', 'conversion', 'roas']));
         $platforms = array_map(fn ($s) => [
             'canal' => self::PLATFORMS[$s['platform']],
             'o_que_e_lead' => AdSync::LEAD_EVENTS[$s['kind']]['label'],
@@ -171,6 +173,9 @@ class TrafficController extends Controller
         try {
             $analysis = $intelligence->weekly([
                 'periodo' => [$week['from']->toDateString(), $week['to']->toDateString()],
+                'dias_do_periodo' => (int) $week['from']->diffInDays($week['to']) + 1,
+                'periodo_de_comparacao' => [$week['compare'][0]->toDateString(), $week['compare'][1]->toDateString()],
+                'dias_da_comparacao' => (int) $week['compare'][0]->diffInDays($week['compare'][1]) + 1,
                 'canais' => $platforms,
                 'meta_de_custo_por_lead' => $week['accounts']->whereNotNull('target_cpl')->pluck('target_cpl', 'name'),
                 'otimizacoes' => AdNote::whereIn('account_id', $ids)->whereBetween('date', [$week['from']->toDateString(), $week['to']->toDateString()])->pluck('body'),
@@ -180,7 +185,7 @@ class TrafficController extends Controller
             abort(422, $e->getMessage());
         }
 
-        return ['text' => $writer->text($week['sections'], $week['from'], $week['to'], $analysis->result)];
+        return ['text' => $writer->text($week['sections'], $week['from'], $week['to'], $analysis->result, $week['compare'])];
     }
 
     private function week(Request $request, TrafficReport $report): array
@@ -190,7 +195,7 @@ class TrafficController extends Controller
             'client_id' => ['required', 'integer'],
             'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to', 'after_or_equal:2000-01-01'],
             'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from', 'before:2100-01-01'],
-        ]);
+        ] + TrafficReport::comparisonRules());
         $monday = CarbonImmutable::parse(CarbonImmutable::now($zone)->startOfWeek(CarbonImmutable::MONDAY)->toDateString());
         $from = CarbonImmutable::parse($filters['from'] ?? $monday->subDays(7)->toDateString());
         $to = CarbonImmutable::parse($filters['to'] ?? $monday->subDay()->toDateString());
@@ -200,7 +205,8 @@ class TrafficController extends Controller
         $accounts = AdAccount::where('client_id', $client->id)->get();
         $ids = $accounts->pluck('id')->all();
         $rows = $report->rows($ids, $from, $to);
-        $previous = $report->rows($ids, $from->subDays($days), $from->subDay());
+        $compare = TrafficReport::comparison($from, $to, $filters['compare_from'] ?? null, $filters['compare_to'] ?? null);
+        $previous = $report->rows($ids, ...$compare);
         $campaigns = fn ($set) => $set->groupBy('campaign_id')->map(fn ($g) => ['name' => $g->first()->campaign] + $report->metrics($g))->values()->all();
 
         $sections = [];
@@ -222,7 +228,7 @@ class TrafficController extends Controller
             ];
         }
 
-        return compact('from', 'to', 'accounts', 'sections');
+        return compact('from', 'to', 'compare', 'accounts', 'sections');
     }
 
     /** Com `dry_run`, apenas mostra o que seria importado. */

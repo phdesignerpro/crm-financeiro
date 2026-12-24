@@ -21,13 +21,21 @@ class WeeklyReport
     /**
      * @param  list<array{platform: string, kind: string, totals: array, previous: array, campaigns: list<array>}>  $sections
      * @param  array{analise: string, proximos_passos: list<string>}|null  $ai  substitui a análise por regras
+     * @param  array{0: CarbonImmutable, 1: CarbonImmutable}|null  $compare  período de comparação; sem ele, o imediatamente anterior
      */
-    public function text(array $sections, CarbonImmutable $from, CarbonImmutable $to, ?array $ai = null): string
+    public function text(array $sections, CarbonImmutable $from, CarbonImmutable $to, ?array $ai = null, ?array $compare = null): string
     {
         $days = (int) $from->diffInDays($to) + 1;
-        $before = $days === 7 ? 'semana anterior' : 'período anterior';
+        [$oldFrom, $oldTo] = $compare ?? [$from->subDays($days), $from->subDay()];
+        $oldDays = (int) $oldFrom->diffInDays($oldTo) + 1;
+        $previousPeriod = $oldDays === $days && $oldTo->toDateString() === $from->subDay()->toDateString();
+        $before = match (true) {
+            ! $previousPeriod => 'período comparado',
+            $days === 7 => 'semana anterior',
+            default => 'período anterior',
+        };
         // Períodos longos ou que viram o ano mostram o ano nas datas.
-        $format = $days > 31 || $from->subDays($days)->year !== $to->year ? 'd/m/Y' : 'd/m';
+        $format = max($days, $oldDays) > 31 || $oldFrom->year !== $to->year ? 'd/m/Y' : 'd/m';
         $names = array_map(fn ($s) => self::PLATFORMS[$s['platform']][0], $sections);
 
         $lines = [
@@ -55,11 +63,14 @@ class WeeklyReport
                 continue;
             }
             array_push($lines,
-                "📈 *Comparação com a {$before}* ({$from->subDays($days)->format($format)} a {$from->subDay()->format($format)}):",
+                "📈 *Comparação com a {$before}* ({$oldFrom->format($format)} a {$oldTo->format($format)}):",
                 '💰 Investimento: '.$this->compare($old['spend'], $now['spend'], true),
                 '💬 '.ucfirst($kind['many']).': '.$this->compare($old['leads'], $now['leads'], false));
             if ($old['cpl'] !== null && $now['cpl'] !== null) {
                 $lines[] = "📉 Custo por {$kind['one']}: ".$this->compare($old['cpl'], $now['cpl'], true);
+            }
+            if ($oldDays !== $days) {
+                $lines[] = "⚠️ Os períodos têm durações diferentes ({$days} e {$oldDays} dias), o que influencia os totais.";
             }
             $lines[] = '';
             if (! $ai) {
@@ -72,9 +83,9 @@ class WeeklyReport
 
         // "semana" é feminino, "período" não.
         return trim(strtr(implode("\n", $lines), [
-            'da período anterior' => 'do período anterior',
-            'à período anterior' => 'ao período anterior',
-            'com a período anterior' => 'com o período anterior',
+            'da período ' => 'do período ',
+            'à período ' => 'ao período ',
+            'com a período ' => 'com o período ',
         ]));
     }
 

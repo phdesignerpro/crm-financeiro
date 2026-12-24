@@ -26,10 +26,11 @@ function List({ show }: { show: (id: number) => void }) {
   // Mês anterior completo, o caso mais comum.
   const [range, setRange] = useState(() => {
     const now = new Date()
-    return { client_id: '', from: new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString('sv'), to: new Date(now.getFullYear(), now.getMonth(), 0).toLocaleDateString('sv') }
+    return { client_id: '', compare_from: '', compare_to: '', from: new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString('sv'), to: new Date(now.getFullYear(), now.getMonth(), 0).toLocaleDateString('sv') }
   })
   const form = useSubmit(async () => {
-    const created = await api<Report>('/reports', 'POST', range)
+    const { compare_from, compare_to, ...base } = range
+    const created = await api<Report>('/reports', 'POST', compare_from || compare_to ? range : base)
     await client.invalidateQueries({ queryKey: ['reports'] })
     show(created.id)
   })
@@ -44,8 +45,11 @@ function List({ show }: { show: (id: number) => void }) {
             <div className="min-w-56"><Select label="Cliente do relatório" {...bind('client_id')} required><option value="">Escolha</option>{query.data?.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></div>
             <Field label="De" type="date" {...bind('from')} required />
             <Field label="Até" type="date" {...bind('to')} required />
+            <Field label="Comparar de (opcional)" type="date" {...bind('compare_from')} />
+            <Field label="Comparar até (opcional)" type="date" {...bind('compare_to')} />
             <Button type="submit" disabled={form.busy}>Gerar relatório</Button>
           </form>
+          <p className="mt-2 text-sm text-muted">Sem datas de comparação, usa o período anterior com a mesma duração.</p>
           <div className="mt-2"><Alert>{form.message}</Alert></div>
         </Card>
       )}

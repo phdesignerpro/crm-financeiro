@@ -9,6 +9,25 @@ use Illuminate\Support\Collection;
 /** Indicadores calculados no servidor; quando não há base (divisão por zero), o valor é nulo. */
 class TrafficReport
 {
+    /** Período de comparação: o informado ou, por padrão, o imediatamente anterior com a mesma duração. */
+    public static function comparison(CarbonImmutable $from, CarbonImmutable $to, ?string $start = null, ?string $end = null): array
+    {
+        if ($start && $end) {
+            return [CarbonImmutable::parse($start), CarbonImmutable::parse($end)];
+        }
+
+        return [$from->subDays((int) $from->diffInDays($to) + 1), $from->subDay()];
+    }
+
+    /** Regras de validação dos campos `compare_from` e `compare_to`. */
+    public static function comparisonRules(): array
+    {
+        return [
+            'compare_from' => ['nullable', 'date_format:Y-m-d', 'required_with:compare_to', 'after_or_equal:2000-01-01'],
+            'compare_to' => ['nullable', 'date_format:Y-m-d', 'required_with:compare_from', 'after_or_equal:compare_from', 'before:2100-01-01'],
+        ];
+    }
+
     public function metrics(Collection $rows): array
     {
         $sum = fn (string $field) => (float) $rows->sum(fn ($r) => (float) $r->{$field});

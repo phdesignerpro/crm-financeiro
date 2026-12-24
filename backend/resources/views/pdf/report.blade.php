@@ -31,18 +31,24 @@
     @endif
 
     @if ($data['traffic'])
-        @php($t = $data['traffic']['totals'])
+        @php
+            $t = $data['traffic']['totals'];
+            $p = $data['traffic']['previous'];
+            $change = fn ($a, $b) => $a === null || ! $b ? '—' : ($a >= $b ? '+' : '-').number_format(abs(($a - $b) / $b * 100), 1, ',', '.').'%';
+            $comparedRange = isset($data['compare']) ? ' ('.$day($data['compare']['from']).' a '.$day($data['compare']['to']).')' : '';
+        @endphp
         <h2>Tráfego pago</h2>
         <table>
-            <tr><th>Investimento</th><th>Cliques</th><th>CTR</th><th>Leads</th><th>Custo por lead</th><th>Vendas</th><th>ROAS</th></tr>
-            <tr><td>{{ $money($t['spend']) }}</td><td>{{ $num($t['clicks']) }}</td><td>{{ $num($t['ctr']) }}%</td><td>{{ $num($t['leads']) }}</td><td>{{ $money($t['cpl']) }}</td><td>{{ $num($t['sales']) }}</td><td>{{ $t['roas'] === null ? '—' : $num($t['roas']).'x' }}</td></tr>
+            <tr><th>Indicador</th><th>Período</th><th>Comparação{{ $comparedRange }}</th><th>Variação</th></tr>
+            @foreach ([['Investimento', 'spend', $money], ['Impressões', 'impressions', $num], ['Cliques', 'clicks', $num], ['CTR (%)', 'ctr', $num], ['Leads', 'leads', $num], ['Custo por lead', 'cpl', $money], ['Vendas', 'sales', $num], ['ROAS', 'roas', $num]] as [$label, $key, $format])
+                <tr><td>{{ $label }}</td><td>{{ $format($t[$key]) }}</td><td>{{ $format($p[$key]) }}</td><td>{{ $change($t[$key], $p[$key]) }}</td></tr>
+            @endforeach
         </table>
-        @php($p = $data['traffic']['previous'])
-        <p class="muted">Período anterior: investimento {{ $money($p['spend']) }}, {{ $num($p['leads']) }} leads, custo por lead {{ $money($p['cpl']) }}.</p>
+        <p></p>
         <table>
-            <tr><th>Campanha</th><th>Plataforma</th><th>Investimento</th><th>Cliques</th><th>Leads</th><th>Custo por lead</th></tr>
+            <tr><th>Campanha</th><th>Plataforma</th><th>Investimento</th><th>Cliques</th><th>Leads</th><th>Custo por lead</th><th>Leads antes</th><th>Custo antes</th></tr>
             @foreach ($data['traffic']['campaigns'] as $c)
-                <tr><td>{{ $c['name'] }}</td><td>{{ $platforms[$c['platform']] }}</td><td>{{ $money($c['spend']) }}</td><td>{{ $num($c['clicks']) }}</td><td>{{ $num($c['leads']) }}</td><td>{{ $money($c['cpl']) }}</td></tr>
+                <tr><td>{{ $c['name'] }}</td><td>{{ $platforms[$c['platform']] }}</td><td>{{ $money($c['spend']) }}</td><td>{{ $num($c['clicks']) }}</td><td>{{ $num($c['leads']) }}</td><td>{{ $money($c['cpl']) }}</td><td>{{ $num($c['previous']['leads'] ?? null) }}</td><td>{{ $money($c['previous']['cpl'] ?? null) }}</td></tr>
             @endforeach
         </table>
     @endif

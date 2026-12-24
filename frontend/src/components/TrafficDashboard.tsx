@@ -17,7 +17,7 @@ export function Change({ now, before, lower }: { now: number | null; before: num
   const good = lower ? change < 0 : change > 0
   return (
     <p className={`text-xs ${lower === undefined ? 'text-muted' : good ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-      {change > 0 ? '▲' : '▼'} {Math.abs(change).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% vs. período anterior
+      {change > 0 ? '▲' : '▼'} {Math.abs(change).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% vs. comparação
     </p>
   )
 }

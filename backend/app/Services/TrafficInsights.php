@@ -28,7 +28,7 @@ class TrafficInsights
         $cpl = $change('cpl');
         if ($cpl !== null && abs($cpl) >= 15) {
             $add($cpl > 0 ? 'warn' : 'good', 'Custo por lead '.($cpl > 0 ? 'subiu ' : 'caiu ').$this->number(abs($cpl), 0).'%',
-                "De {$this->money($previous['cpl'])} para {$this->money($totals['cpl'])} em relação ao período anterior.",
+                "De {$this->money($previous['cpl'])} para {$this->money($totals['cpl'])} em relação ao período comparado.",
                 $cpl > 0 ? 'Veja quais campanhas encareceram e teste novos criativos ou públicos.' : 'Registre em Otimizações o que mudou, para repetir.');
         }
         $ctr = $change('ctr');
