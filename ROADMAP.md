@@ -21,7 +21,7 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.15 | Comparação de períodos (tráfego e relatórios) | Aprovada |
 | 0.16 | Google Ads por API | Aprovada |
 | 0.17 | Gestor de tráfego IA | Aprovada |
-| 0.18 | Saúde da empresa: imposto estimado, custos e lucro | Em homologação |
+| 0.18 | Saúde da empresa: imposto estimado, custos e lucro | Aprovada |
 | 1.0 | Automações finais, revisão de segurança, desempenho, produção | — |
 | 2.0 | Portal do cliente (depois de cerca de 30 dias de uso da 1.0) | — |
 

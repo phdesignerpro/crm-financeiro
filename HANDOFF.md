@@ -12,12 +12,12 @@ Processo: uma versão por vez; só avançar após aprovação do responsável.
 Pendências em produção: SMTP não configurado; upload de 10 MB não confirmado; sem rotina de cópia dos backups para fora.
 Versões 0.12.0 (painel de campanhas) e 0.13.0/0.14.x (relatório semanal com análise, `app/Services/WeeklyReport.php`): IA testada com chave real e aprovada; 0.11.1 aprovada. 0.15.x (comparação de períodos, `TrafficReport::comparison`) aprovada. Não iniciar a próxima sem aprovação. A análise de tráfego são regras em `app/Services/TrafficInsights.php`.
 IA confirmada com chave real no relatório semanal; os outros provedores só com respostas simuladas.
-Google Ads (0.16.x) e Gestor IA (0.17.0) aprovadas, com conta real. 0.18.0 (saúde da empresa: `app/Services/{TaxEstimate,CompanyHealth}.php`) em homologação. Portal do cliente adiado para a 2.0.
+Google Ads (0.16.x) e Gestor IA (0.17.0) aprovadas, com conta real. 0.18.0 (saúde da empresa: `app/Services/{TaxEstimate,CompanyHealth}.php`) aprovada (0.18.1). Portal do cliente adiado para a 2.0.
 
 Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.10.md e SECURITY.md.
 
 ## Próximos passos
-1. Homologar a 0.18.0 e conferir com o contador a base do imposto (data da nota ou do recebimento).
+1. Conferir com o contador a base do imposto (data da nota ou do recebimento).
 2. Contratos e cobrança (pedido do responsável, ainda sem escopo fechado).
 3. V1.0: automações, revisão de segurança, desempenho e documentação final.
 
