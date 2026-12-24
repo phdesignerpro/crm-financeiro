@@ -18,7 +18,7 @@ Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/
 
 ## Próximos passos
 1. Conferir com o contador a base do imposto (data da nota ou do recebimento).
-2. Contratos e cobrança (pedido do responsável, ainda sem escopo fechado).
+2. Contratos: ficam manuais por ora (arquivo em Cliente → Arquivos ou no Drive); o responsável vai pensar no formato. Cobrança: não iniciada.
 3. V1.0: automações, revisão de segurança, desempenho e documentação final.
 
 ## Para continuar o desenvolvimento
