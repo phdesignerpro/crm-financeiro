@@ -68,6 +68,9 @@ return [
     // Datas são gravadas em UTC e exibidas no fuso da organização (padrão America/Sao_Paulo).
     'timezone' => 'UTC',
 
+    // Contato exibido na política de privacidade e nos termos.
+    'contact_email' => env('CONTACT_EMAIL', 'contato@phgrowth.com.br'),
+
     'audit_retention_days' => (int) env('AUDIT_RETENTION_DAYS', 365),
 
     /*

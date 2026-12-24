@@ -270,6 +270,11 @@ Route::prefix('api')->group(function () {
     Route::any('{any}', fn () => abort(404))->where('any', '.*');
 });
 
+// Páginas públicas, sem JavaScript: o Google as confere na tela de consentimento.
+Route::view('sobre', 'legal.sobre');
+Route::view('privacidade', 'legal.privacidade');
+Route::view('termos', 'legal.termos');
+
 // Demais caminhos entregam o frontend compilado (React Router cuida das telas).
 Route::fallback(function () {
     $index = public_path('app/index.html');

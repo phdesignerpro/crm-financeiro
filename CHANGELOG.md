@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1
+
+- Páginas públicas `/sobre`, `/privacidade` e `/termos`, pedidas pela tela de consentimento do Google. E-mail de contato em `CONTACT_EMAIL` (padrão contato@phgrowth.com.br).
+- Sem migração de banco.
+
 ## 0.16.0 — Google Ads (aguardando homologação)
 
 - Integrações: conexão com o Google Ads (OAuth), vínculo de contas (inclusive de conta administradora) com os clientes e escolha do que conta como lead. Compras entram como vendas e faturamento.
