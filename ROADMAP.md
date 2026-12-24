@@ -25,7 +25,7 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.19 | Pastas do cliente no Google Drive | Aprovada |
 | 0.20 | Identidade visual PH Growth | Aprovada |
 | 0.21 | Versão para celular | Aprovada |
-| 1.0 | Automações finais, revisão de segurança, desempenho, produção | Em homologação |
+| 1.0 | Automações finais, revisão de segurança, desempenho, produção | Aprovada |
 | 2.0 | Portal do cliente (depois de cerca de 30 dias de uso da 1.0) | — |
 
 ## Prazos externos a antecipar

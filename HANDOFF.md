@@ -17,7 +17,7 @@ Google Ads (0.16.x) e Gestor IA (0.17.0) aprovadas, com conta real. 0.18.0 (saú
 Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.10.md e SECURITY.md.
 
 ## Próximos passos
-1. Homologar a 1.0: e-mail (`app:configurar-email`), cron do `backup.sh`, cópia semanal para fora e 2FA do proprietário.
+1. 1.0 em produção e aprovada: e-mail testado, backup diário no cron, primeira cópia baixada e 2FA do proprietário ativo. Cópia para fora é manual, semanal.
 2. Cerca de 30 dias de uso, anotando ajustes. Depois, portal do cliente (2.0).
 3. Em aberto: formato dos contratos e cobrança.
 
