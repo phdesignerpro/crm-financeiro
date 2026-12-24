@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.2
+
+- Google Ads: vincular usa a mesma lista de contas exibida na tela, sem consultar o Google de novo; se a consulta falhar, mostra o motivo em vez de "conta não encontrada".
+- Sem migração de banco.
+
 ## 0.16.1
 
 - Páginas públicas `/sobre`, `/privacidade` e `/termos`, pedidas pela tela de consentimento do Google. E-mail de contato em `CONTACT_EMAIL` (padrão contato@phgrowth.com.br).

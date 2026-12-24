@@ -12,6 +12,7 @@ use App\Services\Google\GoogleAds;
 use App\Services\Google\GoogleException;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -109,7 +110,11 @@ class GoogleIntegrationController extends Controller
     {
         Gate::authorize('integrations.manage');
 
-        return ['accounts' => $this->load()];
+        [$settings, $accounts] = $this->load();
+        // Vincular usa a mesma lista que a pessoa está vendo, sem consultar o Google de novo.
+        Cache::put($this->cacheKey($settings), $accounts, now()->addMinutes(30));
+
+        return ['accounts' => $accounts];
     }
 
     public function linkAccount(Request $request)
@@ -122,8 +127,13 @@ class GoogleIntegrationController extends Controller
         ]);
         Client::findOrFail($data['client_id']);
         // O nome e o caminho de acesso vêm do Google, não do navegador.
-        $found = collect($this->load())->firstWhere('id', $data['external_id'])
-            ?? throw ValidationException::withMessages(['external_id' => 'Conta não encontrada no Google Ads conectado.']);
+        $settings = $this->connected();
+        $found = collect(Cache::get($this->cacheKey($settings), []))->firstWhere('id', $data['external_id']);
+        if (! $found) {
+            [, $accounts, $failure] = $this->load();
+            $found = collect($accounts)->firstWhere('id', $data['external_id'])
+                ?? throw ValidationException::withMessages(['external_id' => $failure?->getMessage() ?? 'Conta não encontrada no Google Ads conectado.']);
+        }
         $id = $found['id'];
         $dashed = preg_replace('/^(\d{3})(\d{3})(\d+)$/', '$1-$2-$3', $id);
 
@@ -137,17 +147,34 @@ class GoogleIntegrationController extends Controller
         return response()->noContent();
     }
 
-    private function load(): array
+    private function connected(): GoogleSetting
     {
         $settings = GoogleSetting::first();
         if (! $settings?->refresh_token) {
             throw ValidationException::withMessages(['client_id' => 'Conecte o Google Ads primeiro.']);
         }
 
+        return $settings;
+    }
+
+    /** Muda quando a conexão muda, para não reaproveitar contas de outra autorização. */
+    private function cacheKey(GoogleSetting $settings): string
+    {
+        return "google.accounts.{$settings->organization_id}.".md5((string) $settings->getRawOriginal('refresh_token'));
+    }
+
+    /** @return array{0: GoogleSetting, 1: array, 2: ?GoogleException} */
+    private function load(): array
+    {
+        $settings = $this->connected();
+        $failure = null;
+
         try {
-            return $this->google->accounts($settings);
+            $accounts = $this->google->accounts($settings, $failure);
         } catch (GoogleException $e) {
             throw ValidationException::withMessages(['client_id' => $e->getMessage()]);
         }
+
+        return [$settings, $accounts, $failure];
     }
 }

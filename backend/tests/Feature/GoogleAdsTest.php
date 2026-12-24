@@ -108,6 +108,23 @@ class GoogleAdsTest extends TestCase
         $this->assertEquals(8, (float) AdMetric::sole()->leads);
     }
 
+    public function test_vincular_usa_a_lista_exibida_mesmo_se_o_google_falhar_depois(): void
+    {
+        $client = $this->scenario();
+        $calls = 0;
+        $this->google(['googleads.googleapis.com/v26/customers/1112223333/*' => function () use (&$calls) {
+            return ++$calls === 1
+                ? Http::response([['results' => [['customerClient' => ['id' => '4445556666', 'descriptiveName' => 'Padaria Google']]]]])
+                : Http::response([['error' => ['message' => 'Falha passageira']]], 503);
+        }]);
+        $this->connect();
+        $this->getJson('/api/integrations/google/accounts')->assertOk()->assertJsonCount(1, 'accounts');
+
+        $this->putJson('/api/integrations/google/account', ['client_id' => $client, 'external_id' => '4445556666', 'lead_event' => 'all'])->assertNoContent();
+        // Conta fora da lista: consulta de novo e mostra o motivo do Google.
+        $this->putJson('/api/integrations/google/account', ['client_id' => $client, 'external_id' => '9998887777', 'lead_event' => 'all'])->assertStatus(422)->assertSee('Falha passageira');
+    }
+
     public function test_projeto_sem_acesso_explica_o_que_fazer(): void
     {
         $client = $this->scenario();

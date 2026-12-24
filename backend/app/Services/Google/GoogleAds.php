@@ -61,9 +61,10 @@ class GoogleAds
     /**
      * Contas de anúncios que o usuário conectado enxerga, inclusive as de contas administradoras.
      *
+     * @param  ?GoogleException  $failure  última falha, quando só parte das contas pôde ser lida
      * @return list<array{id: string, name: string, currency: ?string, login_id: string}>
      */
-    public function accounts(GoogleSetting $settings): array
+    public function accounts(GoogleSetting $settings, ?GoogleException &$failure = null): array
     {
         $direct = $this->send(fn ($http) => $http->get(self::BASE.'customers:listAccessibleCustomers'), $settings)['resourceNames'] ?? [];
         $accounts = [];
