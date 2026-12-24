@@ -24,7 +24,7 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.18 | Saúde da empresa: imposto estimado, custos e lucro | Aprovada |
 | 0.19 | Pastas do cliente no Google Drive | Aprovada |
 | 0.20 | Identidade visual PH Growth | Aprovada |
-| 0.21 | Versão para celular | Em homologação |
+| 0.21 | Versão para celular | Aprovada |
 | 1.0 | Automações finais, revisão de segurança, desempenho, produção | — |
 | 2.0 | Portal do cliente (depois de cerca de 30 dias de uso da 1.0) | — |
 
