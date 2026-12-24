@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.17.0 — Gestor de tráfego IA (aguardando homologação)
+## 0.17.0 — Gestor de tráfego IA
 
 - Tráfego → Gestor IA: diagnóstico por área, plano de ação explicado, termos para negativar, textos para testar e glossário. Lê na hora palavras-chave, índice de qualidade, termos pesquisados, anúncios, orçamento e conversões (Google), criativos, públicos e posicionamentos (Meta) e o HTML da página de destino. Só sugere; nada é alterado nas plataformas.
 - Usa o provedor, a chave e o limite mensal do Intelligence; cada análise envia bem mais dados que a semanal e custa mais. Ainda não testado com conta e chave reais.
@@ -17,7 +17,7 @@
 - Páginas públicas `/sobre`, `/privacidade` e `/termos`, pedidas pela tela de consentimento do Google. E-mail de contato em `CONTACT_EMAIL` (padrão contato@phgrowth.com.br).
 - Sem migração de banco.
 
-## 0.16.0 — Google Ads (aguardando homologação)
+## 0.16.0 — Google Ads
 
 - Integrações: conexão com o Google Ads (OAuth), vínculo de contas (inclusive de conta administradora) com os clientes e escolha do que conta como lead. Compras entram como vendas e faturamento.
 - Tráfego pago: "Buscar no Google", atualização automática pelo cron e inclusão no "Atualizar dados dos anúncios" do relatório semanal.
@@ -44,19 +44,19 @@
 
 - Tráfego pago sem limite de período nos resultados e no relatório semanal; a busca na Meta divide períodos longos sozinha (a Meta guarda 37 meses). Datas com o ano em períodos longos.
 
-## 0.14.0 — Análise do relatório semanal (aguardando homologação)
+## 0.14.0 — Análise do relatório semanal
 
 - Botão "Gerar análise com IA": escreve a análise e os próximos passos a partir das campanhas do período e do anterior, das otimizações registradas e de uma observação opcional. Não envia o nome do cliente; usa o provedor, a chave e o limite do Intelligence. Ainda não testado com chave real.
 - A análise automática (sem IA) agora diz como está o resultado e sugere próximos passos com base nas campanhas.
 - Sem migração de banco.
 
-## 0.13.0 — Relatório semanal para o cliente (aguardando homologação)
+## 0.13.0 — Relatório semanal para o cliente
 
 - Aba "Relatório semanal" no Tráfego pago: mensagem pronta no formato da agência, com comparação com a semana anterior e análise por regras (sem IA), editável, com copiar e abrir no WhatsApp.
 - Vem com a última semana completa (segunda a domingo); o período pode ser alterado. Avisa quando os dados da Meta podem estar incompletos.
 - Sem migração de banco.
 
-## 0.12.0 — Painel de campanhas (aguardando homologação)
+## 0.12.0 — Painel de campanhas
 
 - Resultados do Tráfego pago em formato de painel: indicadores com tendência, gráfico de desempenho (diário, semanal ou mensal), funil, divisão da verba e resumo das campanhas com situação.
 - Atalhos de período (7 dias, 30 dias, este mês, mês passado).
