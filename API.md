@@ -51,6 +51,7 @@ integrações externas nesta versão.
 | POST, DELETE `/clients/{id}/accounts[/{id}]` | `clients.manage` |
 | GET `/clients/{id}/services` | `clients.view` |
 | POST, PATCH, DELETE `/clients/{id}/services[/{id}]` | `clients.manage` e `clients.financial` |
+| GET, POST, PATCH, DELETE `/clients/{id}/folders[/{id}]` | `clients.view` (ler), `clients.manage` (alterar) |
 | GET `/clients/{id}/documents[/{id}]` | `clients.view` (contratos: `clients.financial`) |
 | POST, DELETE `/clients/{id}/documents[/{id}]` (multipart `title`, `category`, `file`) | `clients.manage` |
 | GET, POST `/clients/{id}/activities` (`type`, `body`) | `clients.view`; `clients.manage` |

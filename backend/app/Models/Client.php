@@ -37,6 +37,11 @@ class Client extends Model
         return $this->hasMany(ClientAccount::class);
     }
 
+    public function folders(): HasMany
+    {
+        return $this->hasMany(ClientFolder::class);
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(ClientDocument::class);

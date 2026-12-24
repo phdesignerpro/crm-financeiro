@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ClientActivityController;
 use App\Http\Controllers\Api\ClientContactController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientDocumentController;
+use App\Http\Controllers\Api\ClientFolderController;
 use App\Http\Controllers\Api\ClientServiceController;
 use App\Http\Controllers\Api\CoachController;
 use App\Http\Controllers\Api\CrmReportController;
@@ -265,6 +266,10 @@ Route::prefix('api')->group(function () {
             Route::post('services', [ClientServiceController::class, 'store']);
             Route::patch('services/{service}', [ClientServiceController::class, 'update']);
             Route::delete('services/{service}', [ClientServiceController::class, 'destroy']);
+            Route::get('folders', [ClientFolderController::class, 'index']);
+            Route::post('folders', [ClientFolderController::class, 'store']);
+            Route::patch('folders/{folder}', [ClientFolderController::class, 'update']);
+            Route::delete('folders/{folder}', [ClientFolderController::class, 'destroy']);
             Route::get('documents', [ClientDocumentController::class, 'index']);
             Route::post('documents', [ClientDocumentController::class, 'store']);
             Route::get('documents/{document}', [ClientDocumentController::class, 'download']);

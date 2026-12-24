@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import ClientForm from '../components/ClientForm'
+import ClientFolders from '../components/ClientFolders'
 import Tabs from '../components/Tabs'
 import { Alert, Badge, Button, Card, Empty, Field, Loading, Modal, PageHeader, Pager, Select, TextArea, useSubmit } from '../components/ui'
 import { api } from '../lib/api'
@@ -11,7 +12,7 @@ import { date, formatDocument, money, parseAmount } from '../lib/format'
 import { formatDateTime, useSession } from '../lib/session'
 import type { Paginated } from '../lib/types'
 
-const TABS = ['Visão geral', 'Serviços', 'Documentos', 'Histórico'] as const
+const TABS = ['Visão geral', 'Serviços', 'Arquivos', 'Histórico'] as const
 
 /** Recarrega tudo o que depende de um cliente depois de uma alteração. */
 function useRefresh() {
@@ -55,7 +56,7 @@ export default function ClientPage() {
 
       {tab === 'Visão geral' && <Overview client={client} />}
       {tab === 'Serviços' && <Services clientId={client.id} />}
-      {tab === 'Documentos' && <Documents clientId={client.id} />}
+      {tab === 'Arquivos' && <Documents clientId={client.id} />}
       {tab === 'Histórico' && <History clientId={client.id} />}
       {editing && <ClientForm client={client} onClose={() => setEditing(false)} onSaved={() => setEditing(false)} />}
     </>
@@ -304,6 +305,7 @@ function Documents({ clientId }: { clientId: number }) {
 
   return (
     <div className="space-y-4">
+      <ClientFolders clientId={clientId} />
       <Card title="Contratos e documentos">
         {query.isPending ? <Loading /> : query.isError ? <Alert>{query.error.message}</Alert> : query.data.length === 0 ? <Empty>Nenhum arquivo.</Empty> : (
           <ul className="divide-y divide-line text-sm">

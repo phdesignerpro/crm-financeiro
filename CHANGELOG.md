@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0 — Pastas do cliente
+
+- Cliente → Arquivos (antes "Documentos"): atalhos para as pastas do Google Drive (pasta do cliente, materiais, documentos, calendário editorial, conteúdos, relatórios e outras). Só o link é guardado; o acesso continua controlado pelo Drive.
+- Com migração de banco.
+
 ## 0.18.1
 
 - Entradas recorrentes para clientes fixos: "Repetir todo mês" no lançamento (vale também para despesa). A aba "Despesas fixas" virou "Recorrentes", com entradas e saídas, cliente e nota fiscal.
