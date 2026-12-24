@@ -70,7 +70,12 @@ class WeeklyReport
             array_push($lines, ...$this->block($ai['analise'], $ai['proximos_passos']));
         }
 
-        return trim(implode("\n", $lines));
+        // "semana" é feminino, "período" não.
+        return trim(strtr(implode("\n", $lines), [
+            'da período anterior' => 'do período anterior',
+            'à período anterior' => 'ao período anterior',
+            'com a período anterior' => 'com o período anterior',
+        ]));
     }
 
     /** @return list<string> */

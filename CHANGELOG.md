@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.2
+
+- Concordância no relatório quando o período não é de 7 dias ("do período anterior").
+
 ## 0.14.1
 
 - Tráfego pago sem limite de período nos resultados e no relatório semanal; a busca na Meta divide períodos longos sozinha (a Meta guarda 37 meses). Datas com o ano em períodos longos.

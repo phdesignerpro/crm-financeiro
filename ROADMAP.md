@@ -15,9 +15,9 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.9 | PH Growth Intelligence, benchmarks, relatórios, custos de IA | Relatórios aprovados; IA sem teste com chave real |
 | 0.10 | Integração com a Meta (publicação e Meta Ads); Google Ads depois | Aprovada |
 | 0.11 | Visual novo e análise de tráfego | Aprovada |
-| 0.12 | Painel de campanhas no Tráfego pago | Em homologação |
-| 0.13 | Relatório semanal para o cliente | Em homologação |
-| 0.14 | Análise do relatório semanal (IA e sugestões) | Em homologação |
+| 0.12 | Painel de campanhas no Tráfego pago | Aprovada |
+| 0.13 | Relatório semanal para o cliente | Aprovada |
+| 0.14 | Análise do relatório semanal (IA e sugestões) | Aprovada |
 | 1.0 | Portal do cliente, automações finais, revisão de segurança, desempenho, produção | — |
 
 ## Prazos externos a antecipar

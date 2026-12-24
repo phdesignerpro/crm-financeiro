@@ -100,6 +100,7 @@ class ReportTest extends TestCase
         // Sem limite de tamanho do período.
         $long = $this->getJson("/api/traffic/weekly?client_id={$client}&from=2024-01-01&to=2026-12-31")->assertOk()->json('text');
         $this->assertStringContainsString('01/01/2024 a 31/12/2026', $long);
+        $this->assertStringContainsString('dados do período anterior', $long);
         $this->getJson('/api/traffic/report?from=2020-01-01&to=2026-12-31')->assertOk()->assertJsonPath('granularity', 'month');
         Http::assertSent(fn (Request $r) => str_contains($r->body(), 'Campanha Verao') && str_contains($r->body(), 'Troquei o criativo') && ! str_contains($r->body(), 'Segredo'));
     }
