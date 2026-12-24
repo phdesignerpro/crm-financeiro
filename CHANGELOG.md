@@ -5,7 +5,7 @@
 - Tráfego pago: período, comparação, cliente e conta escolhidos valem para Resultados e Relatório semanal e continuam ao trocar de tela (enquanto a aba do navegador estiver aberta). Botão "Última semana completa" volta ao padrão do relatório.
 - Sem migração de banco.
 
-## 0.15.0 — Comparação de períodos (aguardando homologação)
+## 0.15.0 — Comparação de períodos
 
 - Tráfego → Resultados e Relatório semanal: escolha com o que comparar (período anterior, mesmos dias do mês anterior ou datas livres). O texto avisa quando os períodos têm durações diferentes, e a IA recebe os dois períodos.
 - Relatórios: datas de comparação opcionais; tela, PDF e link do cliente mostram a comparação, com leads e custo anteriores por campanha.

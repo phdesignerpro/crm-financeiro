@@ -18,7 +18,7 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.12 | Painel de campanhas no Tráfego pago | Aprovada |
 | 0.13 | Relatório semanal para o cliente | Aprovada |
 | 0.14 | Análise do relatório semanal (IA e sugestões) | Aprovada |
-| 0.15 | Comparação de períodos (tráfego e relatórios) | Em homologação |
+| 0.15 | Comparação de períodos (tráfego e relatórios) | Aprovada |
 | 1.0 | Portal do cliente, automações finais, revisão de segurança, desempenho, produção | — |
 
 ## Prazos externos a antecipar
