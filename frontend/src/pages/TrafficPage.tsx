@@ -88,6 +88,20 @@ export default function TrafficPage() {
 
 type Range = { from: string; to: string }
 
+/** A Meta guarda 37 meses e o servidor busca um ano por chamada: divide o período pedido em partes. */
+async function syncMeta(account: number, from: string, to: string) {
+  const oldest = new Date()
+  oldest.setUTCMonth(oldest.getUTCMonth() - 37)
+  oldest.setUTCDate(oldest.getUTCDate() + 2)
+  const day = (time: number) => new Date(time).toISOString().slice(0, 10)
+  let rows = 0
+  for (let start = Math.max(Date.parse(from), Date.parse(day(oldest.getTime()))); start <= Date.parse(to); start += 365 * 86_400_000) {
+    const end = Math.min(start + 364 * 86_400_000, Date.parse(to))
+    rows += (await api<{ rows: number }>(`/traffic/accounts/${account}/sync`, 'POST', { from: day(start), to: day(end) })).rows
+  }
+  return rows
+}
+
 /** Atalhos de período, no fuso da agência. */
 function presets(timeZone: string): [string, Range][] {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date())
@@ -221,7 +235,7 @@ function Weekly({ client }: { client: string }) {
     const { period, sync: ids } = query.data!
     const days = Math.round((Date.parse(period.to) - Date.parse(period.from)) / 86_400_000) + 1
     const from = new Date(Date.parse(period.from) - days * 86_400_000).toISOString().slice(0, 10)
-    for (const id of ids) await api(`/traffic/accounts/${id}/sync`, 'POST', { from, to: period.to })
+    for (const id of ids) await syncMeta(id, from, period.to)
     await refresh()
   })
   const [notes, setNotes] = useState('')
@@ -444,7 +458,7 @@ function SyncModal({ account, onClose }: { account: Account; onClose: () => void
   const [result, setResult] = useState('')
   const form = useSubmit(async () => {
     setResult('')
-    const { rows } = await api<{ rows: number }>(`/traffic/accounts/${account.id}/sync`, 'POST', range)
+    const rows = await syncMeta(account.id, range.from, range.to)
     setResult(rows ? `${rows} resultado(s) diário(s) importado(s). Na aba Resultados, escolha o mesmo período.` : 'A Meta não tem resultados nesse período.')
     await refresh()
   })
@@ -458,7 +472,7 @@ function SyncModal({ account, onClose }: { account: Account; onClose: () => void
           <Field label="De" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} required />
           <Field label="Até" type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} required />
         </div>
-        <p className="text-muted">Até um ano por vez. A Meta guarda cerca de 37 meses.</p>
+        <p className="text-muted">A Meta guarda cerca de 37 meses; períodos longos demoram um pouco mais.</p>
         <Button type="submit" disabled={form.busy}>{form.busy ? 'Buscando…' : 'Buscar'}</Button>
       </form>
     </Modal>

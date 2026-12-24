@@ -26,11 +26,13 @@ class WeeklyReport
     {
         $days = (int) $from->diffInDays($to) + 1;
         $before = $days === 7 ? 'semana anterior' : 'período anterior';
+        // Períodos longos ou que viram o ano mostram o ano nas datas.
+        $format = $days > 31 || $from->subDays($days)->year !== $to->year ? 'd/m/Y' : 'd/m';
         $names = array_map(fn ($s) => self::PLATFORMS[$s['platform']][0], $sections);
 
         $lines = [
             '⭐ *Relatório de Desempenho - '.implode(' e ', $names).'* ⭐',
-            "📅 Período Analisado: {$from->format('d/m')} a {$to->format('d/m')}",
+            "📅 Período Analisado: {$from->format($format)} a {$to->format($format)}",
         ];
 
         foreach ($sections as $s) {
@@ -53,7 +55,7 @@ class WeeklyReport
                 continue;
             }
             array_push($lines,
-                "📈 *Comparação com a {$before}* ({$from->subDays($days)->format('d/m')} a {$from->subDay()->format('d/m')}):",
+                "📈 *Comparação com a {$before}* ({$from->subDays($days)->format($format)} a {$from->subDay()->format($format)}):",
                 '💰 Investimento: '.$this->compare($old['spend'], $now['spend'], true),
                 '💬 '.ucfirst($kind['many']).': '.$this->compare($old['leads'], $now['leads'], false));
             if ($old['cpl'] !== null && $now['cpl'] !== null) {

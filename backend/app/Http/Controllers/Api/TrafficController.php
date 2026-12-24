@@ -75,13 +75,12 @@ class TrafficController extends Controller
         $filters = $request->validate([
             'client_id' => ['nullable', 'integer'],
             'account_id' => ['nullable', 'integer'],
-            'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from', 'before:2100-01-01'],
         ]);
         $to = CarbonImmutable::parse($filters['to'] ?? CarbonImmutable::now($zone)->toDateString());
         $from = CarbonImmutable::parse($filters['from'] ?? $to->startOfMonth()->toDateString());
         $days = (int) $from->diffInDays($to) + 1;
-        abort_if($days > 1100, 422, 'Escolha um período de até 3 anos.');
 
         $accounts = AdAccount::whereHas('client', fn ($q) => $q->whereNull('deleted_at'))
             ->when($filters['client_id'] ?? null, fn ($q, $id) => $q->where('client_id', $id))
@@ -189,14 +188,13 @@ class TrafficController extends Controller
         $zone = app(CurrentOrganization::class)->get()->timezone;
         $filters = $request->validate([
             'client_id' => ['required', 'integer'],
-            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to', 'after_or_equal:2000-01-01'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from', 'before:2100-01-01'],
         ]);
         $monday = CarbonImmutable::parse(CarbonImmutable::now($zone)->startOfWeek(CarbonImmutable::MONDAY)->toDateString());
         $from = CarbonImmutable::parse($filters['from'] ?? $monday->subDays(7)->toDateString());
         $to = CarbonImmutable::parse($filters['to'] ?? $monday->subDay()->toDateString());
         $days = (int) $from->diffInDays($to) + 1;
-        abort_if($days > 93, 422, 'Escolha um período de até 3 meses.');
 
         $client = Client::findOrFail($filters['client_id']);
         $accounts = AdAccount::where('client_id', $client->id)->get();
