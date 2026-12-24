@@ -12,7 +12,7 @@ Processo: uma versão por vez; só avançar após aprovação do responsável.
 Pendências em produção: SMTP não configurado; upload de 10 MB não confirmado; sem rotina de cópia dos backups para fora.
 Versões 0.12.0 (painel de campanhas) e 0.13.0/0.14.x (relatório semanal com análise, `app/Services/WeeklyReport.php`): IA testada com chave real e aprovada; 0.11.1 aprovada. 0.15.x (comparação de períodos, `TrafficReport::comparison`) aprovada. Não iniciar a próxima sem aprovação. A análise de tráfego são regras em `app/Services/TrafficInsights.php`.
 IA confirmada com chave real no relatório semanal; os outros provedores só com respostas simuladas.
-Google Ads por API ainda não existe (Meta Ads e publicação já funcionam).
+Google Ads por API (0.16.0, `app/Services/Google/`) em homologação, ainda não testado com conta real. O usuário precisa criar o projeto no Google Cloud e obter nível Explorer ou Basic. Portal do cliente adiado para a 2.0.
 
 Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.10.md e SECURITY.md.
 

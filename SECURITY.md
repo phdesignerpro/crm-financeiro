@@ -88,3 +88,9 @@ e não deve ser declarado "totalmente seguro".
 - Arquivos ficam privados; a Meta os baixa por endereço com assinatura HMAC no caminho, válido por 3 horas.
 - A chamada que publica não é repetida automaticamente, para não postar duas vezes.
 - Somente leitura nos anúncios: nenhuma campanha ou orçamento é alterado.
+
+## Google Ads (0.16.0)
+
+- Chave secreta e token de renovação cifrados no banco e nunca devolvidos ao navegador; o token de acesso fica só em memória.
+- O retorno do OAuth exige sessão autenticada, permissão `integrations.manage` e `state` aleatório de uso único ligado à organização. O resultado volta para a tela como código, sem texto vindo da URL.
+- Escopo `adwords` (o único da Google Ads API). O sistema só lê: nenhuma campanha ou orçamento é alterado.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\FinanceGenerator;
+use App\Services\Google\AdSync as GoogleAdSync;
 use App\Services\Meta\AdSync;
 use App\Services\Meta\Publisher;
 use App\Services\SiteMonitor;
@@ -23,12 +24,15 @@ Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true
 Schedule::call(fn () => app(FinanceGenerator::class)->currentMonthForAll())
     ->dailyAt('04:11')->timezone('America/Sao_Paulo')->name('finance')->withoutOverlapping();
 
-// Publicação dos conteúdos agendados e sincronização dos anúncios (Meta).
+// Publicação dos conteúdos agendados e sincronização dos anúncios (Meta e Google).
 Schedule::call(fn () => app(Publisher::class)->publishDue())
     ->everyMinute()->name('publish')->withoutOverlapping(10);
 
 Schedule::call(fn () => app(AdSync::class)->syncDue())
     ->hourlyAt(23)->name('meta-sync')->withoutOverlapping(30);
+
+Schedule::call(fn () => app(GoogleAdSync::class)->syncDue())
+    ->hourlyAt(41)->name('google-sync')->withoutOverlapping(30);
 
 // Sites monitorados (lote pequeno para caber na hospedagem compartilhada) e avisos de vencimento.
 Schedule::call(fn () => app(SiteMonitor::class)->checkDue())

@@ -71,7 +71,7 @@ export default function TrafficPage() {
 
   return (
     <>
-      <PageHeader title="Tráfego pago" description="Resultados de Meta Ads e Google Ads por cliente, pela integração com a Meta ou por relatórios exportados." />
+      <PageHeader title="Tráfego pago" description="Resultados de Meta Ads e Google Ads por cliente, pela integração com as plataformas ou por relatórios exportados." />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="min-w-52">
           <Select label="Cliente" value={client} onChange={(e) => { setClient(e.target.value); setAccount('') }}>
@@ -96,8 +96,8 @@ export default function TrafficPage() {
   )
 }
 
-/** A Meta guarda 37 meses e o servidor busca um ano por chamada: divide o período pedido em partes. */
-async function syncMeta(account: number, from: string, to: string) {
+/** A busca vai até 37 meses atrás e o servidor traz um ano por chamada: divide o período pedido em partes. */
+async function syncAds(account: number, from: string, to: string) {
   const oldest = new Date()
   oldest.setUTCMonth(oldest.getUTCMonth() - 37)
   oldest.setUTCDate(oldest.getUTCDate() + 2)
@@ -242,12 +242,12 @@ function Weekly({ client, dates, setDates, compare, setCompare }: { client: stri
   // O texto editado vale até o relatório gerado mudar.
   const [edit, setEdit] = useState({ base: '', value: '' })
   const [copied, setCopied] = useState(false)
-  // Busca na Meta o período e o anterior, usado na comparação.
+  // Busca nas plataformas o período e o anterior, usado na comparação.
   const sync = useSubmit(async () => {
     const { period, compare: old, sync: ids } = query.data!
     for (const id of ids) {
-      await syncMeta(id, old.from, old.to)
-      await syncMeta(id, period.from, period.to)
+      await syncAds(id, old.from, old.to)
+      await syncAds(id, period.from, period.to)
     }
     await refresh()
   })
@@ -276,11 +276,11 @@ function Weekly({ client, dates, setDates, compare, setCompare }: { client: stri
         <Field label="Até" type="date" value={dates.to || period.to} onChange={(e) => setDates({ from: dates.from || period.from, to: e.target.value })} />
         <CompareSelect value={compare} onChange={(v) => setCompare(v, period)} period={period} compared={compared} />
         {(dates.from || dates.to) && <Button variant="secondary" onClick={() => { setDates({ from: '', to: '' }); setCompare(NO_COMPARE, dates) }}>Última semana completa</Button>}
-        {can('traffic.manage') && meta.length > 0 && <Button variant="secondary" disabled={sync.busy} onClick={() => sync.submit()}>{sync.busy ? 'Buscando…' : 'Atualizar dados da Meta'}</Button>}
+        {can('traffic.manage') && meta.length > 0 && <Button variant="secondary" disabled={sync.busy} onClick={() => sync.submit()}>{sync.busy ? 'Buscando…' : 'Atualizar dados dos anúncios'}</Button>}
       </div>
       <div className="space-y-3">
         <Alert>{sync.error && problem(sync.error)}</Alert>
-        {stale.length > 0 && <Alert tone="info">Os dados podem estar incompletos neste período ({stale.join(', ')}). Clique em "Atualizar dados da Meta" antes de enviar.</Alert>}
+        {stale.length > 0 && <Alert tone="info">Os dados podem estar incompletos neste período ({stale.join(', ')}). Clique em "Atualizar dados dos anúncios" antes de enviar.</Alert>}
         {!text ? <Empty>Sem resultados deste cliente no período nem no anterior.</Empty> : (
           <>
             {can('ai.use') && (
@@ -451,7 +451,7 @@ function AccountList({ accounts, clients }: { accounts: Account[]; clients: Acco
             <span className="text-muted">{a.client} · {PLATFORMS[a.platform]}{a.external_id && ` · ${a.external_id}`}{a.target_cpl && ` · meta de CPL ${money(a.target_cpl)}`}</span>
             {manage && (
               <span className="ml-auto flex gap-1">
-                {a.platform === 'meta' && a.external_id && <Button onClick={() => setSyncing(a)}>Buscar na Meta</Button>}
+                {a.external_id && <Button onClick={() => setSyncing(a)}>Buscar {a.platform === 'meta' ? 'na Meta' : 'no Google'}</Button>}
                 <Button variant="secondary" onClick={() => setEditing(a)}>Editar</Button>
                 <Button variant="danger" onClick={() => window.confirm(`Excluir "${a.name}" e todos os resultados dela?`) && void api(`/traffic/accounts/${a.id}`, 'DELETE').then(refresh)}>Excluir</Button>
               </span>
@@ -473,13 +473,13 @@ function SyncModal({ account, onClose }: { account: Account; onClose: () => void
   const [result, setResult] = useState('')
   const form = useSubmit(async () => {
     setResult('')
-    const rows = await syncMeta(account.id, range.from, range.to)
-    setResult(rows ? `${rows} resultado(s) diário(s) importado(s). Na aba Resultados, escolha o mesmo período.` : 'A Meta não tem resultados nesse período.')
+    const rows = await syncAds(account.id, range.from, range.to)
+    setResult(rows ? `${rows} resultado(s) diário(s) importado(s). Na aba Resultados, escolha o mesmo período.` : 'Não há resultados nesse período.')
     await refresh()
   })
 
   return (
-    <Modal title={`Buscar na Meta · ${account.name}`} onClose={onClose}>
+    <Modal title={`Buscar ${account.platform === 'meta' ? 'na Meta' : 'no Google'} · ${account.name}`} onClose={onClose}>
       <form onSubmit={form.submit} className="space-y-3 text-sm">
         <Alert>{form.error && (Object.values(form.error.errors)[0]?.[0] ?? form.error.message)}</Alert>
         {result && <p role="status">{result}</p>}
@@ -487,7 +487,7 @@ function SyncModal({ account, onClose }: { account: Account; onClose: () => void
           <Field label="De" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} required />
           <Field label="Até" type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} required />
         </div>
-        <p className="text-muted">A Meta guarda cerca de 37 meses; períodos longos demoram um pouco mais.</p>
+        <p className="text-muted">A busca vai até 37 meses atrás; períodos longos demoram um pouco mais.</p>
         <Button type="submit" disabled={form.busy}>{form.busy ? 'Buscando…' : 'Buscar'}</Button>
       </form>
     </Modal>

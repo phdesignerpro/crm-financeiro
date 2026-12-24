@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 — Google Ads (aguardando homologação)
+
+- Integrações: conexão com o Google Ads (OAuth), vínculo de contas (inclusive de conta administradora) com os clientes e escolha do que conta como lead. Compras entram como vendas e faturamento.
+- Tráfego pago: "Buscar no Google", atualização automática pelo cron e inclusão no "Atualizar dados dos anúncios" do relatório semanal.
+- Usa a Google Ads API v26, sem developer token (desativado pelo Google); o nível de acesso é o do projeto do Google Cloud. Ainda não testado com uma conta real.
+- Com migração de banco (`google_settings` e `ad_accounts.login_id`).
+
 ## 0.15.1
 
 - Tráfego pago: período, comparação, cliente e conta escolhidos valem para Resultados e Relatório semanal e continuam ao trocar de tela (enquanto a aba do navegador estiver aberta). Botão "Última semana completa" volta ao padrão do relatório.

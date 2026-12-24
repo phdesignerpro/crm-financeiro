@@ -8,11 +8,14 @@ use App\Models\AdCampaign;
 use App\Models\AdMetric;
 use App\Models\AdNote;
 use App\Models\Client;
+use App\Models\GoogleSetting;
 use App\Services\AdCsv;
 use App\Services\AdImporter;
 use App\Services\Ai\AiException;
 use App\Services\Ai\Intelligence;
 use App\Services\Audit;
+use App\Services\Google\AdSync as GoogleAdSync;
+use App\Services\Google\GoogleException;
 use App\Services\Meta\AdSync;
 use App\Services\Meta\MetaException;
 use App\Services\TrafficInsights;
@@ -136,16 +139,17 @@ class TrafficController extends Controller
         $week = $this->week($request, $report);
         $zone = app(CurrentOrganization::class)->get()->timezone;
 
-        // Conta da Meta sincronizada antes do fim do período pode estar com dias faltando.
+        // Conta integrada e sincronizada antes do fim do período pode estar com dias faltando.
         $end = CarbonImmutable::parse($week['to']->toDateString(), $zone)->addDay();
-        $meta = $week['accounts']->filter(fn ($a) => $a->platform === 'meta' && $a->external_id);
+        $google = GoogleSetting::first()?->refresh_token !== null;
+        $linked = $week['accounts']->filter(fn ($a) => $a->external_id && ($a->platform === 'meta' || $google));
 
         return [
             'period' => ['from' => $week['from']->toDateString(), 'to' => $week['to']->toDateString()],
             'compare' => ['from' => $week['compare'][0]->toDateString(), 'to' => $week['compare'][1]->toDateString()],
             'text' => $week['sections'] ? $writer->text($week['sections'], $week['from'], $week['to'], null, $week['compare']) : null,
-            'stale' => $meta->filter(fn ($a) => ! $a->synced_at || CarbonImmutable::parse($a->synced_at)->lt($end))->pluck('name')->values(),
-            'sync' => $meta->pluck('id')->values(),
+            'stale' => $linked->filter(fn ($a) => ! $a->synced_at || CarbonImmutable::parse($a->synced_at)->lt($end))->pluck('name')->values(),
+            'sync' => $linked->pluck('id')->values(),
         ];
     }
 
@@ -283,9 +287,10 @@ class TrafficController extends Controller
         return ['deleted' => $deleted];
     }
 
-    /** Busca os resultados na API da Meta. */
-    public function sync(Request $request, AdAccount $account, AdSync $sync)
+    /** Busca os resultados na API da plataforma da conta. */
+    public function sync(Request $request, AdAccount $account)
     {
+        $sync = app($account->platform === 'google' ? GoogleAdSync::class : AdSync::class);
         Gate::authorize('traffic.manage');
         $data = $request->validate([
             'from' => ['nullable', 'required_with:to', 'date_format:Y-m-d'],
@@ -294,15 +299,15 @@ class TrafficController extends Controller
         $from = isset($data['from']) ? CarbonImmutable::parse($data['from']) : null;
         $to = isset($data['to']) ? CarbonImmutable::parse($data['to']) : null;
         if ($from) {
-            // A Meta guarda cerca de 37 meses de resultados.
-            abort_if($from->lt(CarbonImmutable::now()->subMonths(37)), 422, 'A Meta guarda só os últimos 37 meses.');
+            // A Meta guarda cerca de 37 meses; o Google segue o mesmo limite aqui.
+            abort_if($from->lt(CarbonImmutable::now()->subMonths(37)), 422, 'A busca vai só até 37 meses atrás.');
             abort_if($from->diffInDays($to) >= 366, 422, 'Busque até um ano por vez.');
         }
         @set_time_limit(300);
 
         try {
             $rows = $sync->account($account, $from, $to);
-        } catch (MetaException $e) {
+        } catch (MetaException|GoogleException $e) {
             abort(422, $e->getMessage());
         }
 

@@ -74,3 +74,8 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 
 - `meta_settings`, `social_channels` (tokens cifrados) e `social_publications` (única por conteúdo e rede).
 - Novas colunas: `social_posts.auto_publish`, `ad_accounts.lead_event/synced_at/sync_error`, `ad_campaigns.external_id`.
+
+## Google Ads (0.16.0)
+
+- `google_settings` (uma por organização): client ID, chave secreta e token de renovação cifrados, frequência de atualização.
+- `ad_accounts.login_id`: conta administradora usada para acessar a conta de anúncios.

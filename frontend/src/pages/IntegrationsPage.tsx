@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import GoogleIntegration from '../components/GoogleIntegration'
 import { Alert, Button, Card, Empty, Field, Loading, PageHeader, Select, useSubmit } from '../components/ui'
 import { api } from '../lib/api'
 import { formatDateTime, useSession } from '../lib/session'
@@ -21,9 +22,10 @@ export default function IntegrationsPage() {
   if (query.isError) return <Alert>{query.error.message}</Alert>
   return (
     <>
-      <PageHeader title="Integrações" description="Meta: publicar no Instagram e Facebook e puxar os resultados do Meta Ads." />
+      <PageHeader title="Integrações" description="Meta: publicar no Instagram e Facebook e puxar os resultados do Meta Ads. Google: puxar os resultados do Google Ads." />
       <Connection data={query.data} />
       {query.data.meta && <Clients data={query.data} />}
+      <GoogleIntegration clients={query.data.clients} />
     </>
   )
 }

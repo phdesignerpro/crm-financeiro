@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FinanceEntryController;
 use App\Http\Controllers\Api\FinanceReportController;
 use App\Http\Controllers\Api\FinanceSetupController;
+use App\Http\Controllers\Api\GoogleIntegrationController;
 use App\Http\Controllers\Api\IntegrationController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\LeadController;
@@ -209,6 +210,16 @@ Route::prefix('api')->group(function () {
             Route::put('meta/page', 'linkPage');
             Route::delete('meta/page/{client}', 'unlinkPage')->whereNumber('client');
             Route::put('meta/account', 'linkAccount');
+        });
+
+        Route::prefix('integrations/google')->controller(GoogleIntegrationController::class)->group(function () {
+            Route::get('/', 'show');
+            Route::put('/', 'save')->middleware('throttle:10,1,google');
+            Route::delete('/', 'disconnect');
+            Route::post('authorize', 'authorizeUrl')->middleware('throttle:10,1,google');
+            Route::get('callback', 'callback')->middleware('throttle:10,1,google');
+            Route::get('accounts', 'accounts')->middleware('throttle:20,1,google-accounts');
+            Route::put('account', 'linkAccount')->middleware('throttle:20,1,google-accounts');
         });
 
         Route::prefix('crm')->group(function () {

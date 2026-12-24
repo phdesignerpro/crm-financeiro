@@ -19,9 +19,11 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.13 | Relatório semanal para o cliente | Aprovada |
 | 0.14 | Análise do relatório semanal (IA e sugestões) | Aprovada |
 | 0.15 | Comparação de períodos (tráfego e relatórios) | Aprovada |
-| 1.0 | Portal do cliente, automações finais, revisão de segurança, desempenho, produção | — |
+| 0.16 | Google Ads por API | Em homologação |
+| 1.0 | Automações finais, revisão de segurança, desempenho, produção | — |
+| 2.0 | Portal do cliente (depois de cerca de 30 dias de uso da 1.0) | — |
 
 ## Prazos externos a antecipar
 
 - **Meta** (V0.6/0.7): app no Meta for Developers, verificação da empresa e análise das permissões. Iniciar antes.
-- **Google Ads** (V0.7): developer token aprovado em uma conta administradora (MCC) e tela de consentimento OAuth.
+- **Google Ads** (V0.16): projeto no Google Cloud com a Google Ads API ativada, nível de acesso Explorer ou Basic e tela de consentimento publicada. O developer token foi desativado pelo Google.
