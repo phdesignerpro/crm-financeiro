@@ -18,15 +18,22 @@ e não deve ser declarado "totalmente seguro".
   pública, entregues como download; contratos só com `clients.financial`.
 - Links de contas aceitam apenas http/https.
 - Tokens de convite com hash; links sensíveis usam o fragmento da URL (não vai para logs do servidor).
-- `composer audit` e `npm audit` sem vulnerabilidades conhecidas em 23/12/2026.
+- `composer audit` e `npm audit` sem vulnerabilidades conhecidas em 24/12/2026.
+
+## Revisão da 1.0 (24/12/2026)
+
+Revisão interna, feita por quem desenvolveu: controllers conferidos quanto à autorização (as exceções são rotas por
+código/assinatura ou dados do próprio usuário), modelos com isolamento por organização, nenhuma consulta montada com
+texto do usuário, nenhum `{!! !!}` nem `dangerouslySetInnerHTML`, dependências auditadas. Backup e restauração
+testados em ambiente local.
 
 ## Ainda pendente
 
-- Backup externo automatizado e teste de restauração (procedimento manual em DEPLOYMENT.md).
+- Teste de invasão ou revisão independente antes de vender como SaaS.
+- Testar uma restauração a partir de um backup de produção; a cópia para fora é manual.
 - Obrigar 2FA por função; troca de e-mail com confirmação.
-- LGPD: exportação e anonimização de dados de titulares, política de privacidade e termos.
-- Antivírus em anexos, criptografia de tokens de integrações (V0.6+).
-- Revisão de segurança independente antes da V1.0 ou de vender como SaaS.
+- LGPD: exportação e anonimização de dados de titulares.
+- Antivírus em anexos.
 
 ## Cuidados operacionais
 

@@ -68,21 +68,33 @@ Os backups ficam no mesmo servidor: copie-os periodicamente para fora e apague o
 Anexos de até 10 MB dependem de `upload_max_filesize` ≥ 12M e `post_max_size` ≥ 14M. O pacote traz
 `public_html/.user.ini` com esses valores; confirme em hPanel → Configuração PHP.
 
+## E-mail
+
+No servidor, dentro de `ph-app`: `php artisan app:configurar-email`. Pede o endereço, a senha da caixa (não aparece)
+e um destinatário de teste; só grava no `.env` se o teste for enviado.
+
 ## Backup e restauração
 
-Guarde **fora da Hostinger**: o dump do banco, `ph-app/.env` e `ph-app/storage/app`.
+`ph-app/backup.sh` grava banco e arquivos em `~/backups/diario/AAAA-MM-DD/` (7 dias) e o mais recente em
+`~/backups/ultimo.tar`. Agende no hPanel → Cron Jobs, uma vez por dia:
 
-```bash
-mysqldump --single-transaction --no-tablespaces -u USUARIO_DB -p NOME_DB | gzip > ~/backup-$(date +%F).sql.gz
+```
+/bin/bash /home/USUARIO/domains/app.phgrowth.com.br/ph-app/backup.sh
 ```
 
-```bash
-tar -czf ~/arquivos-$(date +%F).tar.gz -C ~/domains/app.phgrowth.com.br/ph-app .env storage/app
+O `app:doctor` acusa se o último backup tem mais de 48 h.
+
+**Cópia fora da Hostinger** (faça toda semana, no seu computador):
+
+```
+scp -P PORTA USUARIO@SERVIDOR:backups/ultimo.tar "PASTA_PRIVADA/backup.tar"
 ```
 
-Restauração: instale a mesma versão, devolva `.env` e `storage/app`, importe o dump com
-`gunzip -c backup.sql.gz | mysql -u USUARIO_DB -p NOME_DB` e rode `php artisan config:cache`.
-Teste uma restauração antes de confiar no backup. Os backups do próprio hPanel são um complemento.
+O arquivo contém dados de clientes: não compartilhe a pasta. Ele **não** inclui o `.env`; guarde uma cópia do
+`.env` (ou ao menos a `APP_KEY`) num gerenciador de senhas. Sem a `APP_KEY` não se recuperam 2FA e tokens.
+
+**Restaurar:** `tar -xf backup.tar`, `gunzip -c banco.sql.gz | mysql -u USUARIO_DB -p NOME_DB`,
+`tar -xzf arquivos.tar.gz -C ph-app`, recoloque o `.env` e rode `php artisan config:cache`.
 
 ## Gerar o pacote
 

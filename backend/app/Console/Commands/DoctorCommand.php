@@ -51,6 +51,12 @@ class DoctorCommand extends Command
             $this->check('Cron executando', false);
         }
 
+        if (app()->isProduction()) {
+            $backup = storage_path('framework/ultimo-backup');
+            $when = is_file($backup) ? trim((string) file_get_contents($backup)) : '';
+            $this->check('Backup nas últimas 48 h ('.($when ?: 'nunca').')', $when !== '' && now()->diffInHours($when, true) <= 48);
+        }
+
         return $this->failed ? self::FAILURE : self::SUCCESS;
     }
 

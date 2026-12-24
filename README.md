@@ -1,6 +1,6 @@
 # PH Growth Studio
 
-Plataforma de gestão para agência de marketing digital (PH Growth). Versão atual: **0.21.0 — Celular**.
+Plataforma de gestão para agência de marketing digital (PH Growth). Versão atual: **1.0.0**.
 
 Backend Laravel 13 (API), frontend React + TypeScript + Vite + Tailwind, banco MariaDB/MySQL. Sem Docker, Redis,
 VPS ou serviços pagos. Português do Brasil, fuso `America/Sao_Paulo`.

@@ -35,4 +35,12 @@
 
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
+
+    # Os arquivos compilados mudam de nome a cada versão: o navegador pode guardá-los por um ano.
+    SetEnvIf Request_URI "^/app/assets/" arquivo_versionado
+    Header set Cache-Control "public, max-age=31536000, immutable" env=arquivo_versionado
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
 </IfModule>

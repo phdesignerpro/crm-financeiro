@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- Backup diário (`backup.sh`), com 7 dias guardados e aviso no `app:doctor` se atrasar.
+- `php artisan app:configurar-email`: configura o SMTP e testa, sem mostrar a senha.
+- Compressão e cache de longa duração dos arquivos do sistema, para abrir mais rápido.
+- Revisão de segurança e desempenho (ver SECURITY.md). Sem migração de banco.
+
 ## 0.21.0 — Celular
 
 - Tabelas de usuários, auditoria, projetos e financeiro viram cartões em telas pequenas.

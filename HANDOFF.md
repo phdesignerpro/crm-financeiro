@@ -17,9 +17,9 @@ Google Ads (0.16.x) e Gestor IA (0.17.0) aprovadas, com conta real. 0.18.0 (saú
 Concluído: ver CHANGELOG.md. Decisões: ver ARCHITECTURE.md. Pendências: docs/HOMOLOGACAO-V0.10.md e SECURITY.md.
 
 ## Próximos passos
-1. Conferir com o contador a base do imposto (data da nota ou do recebimento).
-2. Contratos: ficam manuais por ora (arquivo em Cliente → Arquivos ou no Drive); o responsável vai pensar no formato. Cobrança: não iniciada.
-3. V1.0: automações, revisão de segurança, desempenho e documentação final.
+1. Homologar a 1.0: e-mail (`app:configurar-email`), cron do `backup.sh`, cópia semanal para fora e 2FA do proprietário.
+2. Cerca de 30 dias de uso, anotando ajustes. Depois, portal do cliente (2.0).
+3. Em aberto: formato dos contratos e cobrança.
 
 ## Para continuar o desenvolvimento
 - Novo módulo: seguir a lista em "Isolamento entre organizações" (ARCHITECTURE.md).
