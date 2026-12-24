@@ -1,6 +1,6 @@
 # PH Growth Studio
 
-Plataforma de gestão para agência de marketing digital (PH Growth). Versão atual: **0.16.0 — Google Ads por API**.
+Plataforma de gestão para agência de marketing digital (PH Growth). Versão atual: **0.17.0 — Gestor de tráfego IA**.
 
 Backend Laravel 13 (API), frontend React + TypeScript + Vite + Tailwind, banco MariaDB/MySQL. Sem Docker, Redis,
 VPS ou serviços pagos. Português do Brasil, fuso `America/Sao_Paulo`.

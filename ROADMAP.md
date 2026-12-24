@@ -19,7 +19,8 @@ Cada versão só começa depois da aprovação da anterior.
 | 0.13 | Relatório semanal para o cliente | Aprovada |
 | 0.14 | Análise do relatório semanal (IA e sugestões) | Aprovada |
 | 0.15 | Comparação de períodos (tráfego e relatórios) | Aprovada |
-| 0.16 | Google Ads por API | Em homologação |
+| 0.16 | Google Ads por API | Em uso (conta real vinculada e importando) |
+| 0.17 | Gestor de tráfego IA | Em homologação |
 | 1.0 | Automações finais, revisão de segurança, desempenho, produção | — |
 | 2.0 | Portal do cliente (depois de cerca de 30 dias de uso da 1.0) | — |
 

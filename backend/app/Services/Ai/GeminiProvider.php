@@ -29,7 +29,7 @@ class GeminiProvider implements AiProvider
     public function generate(string $key, string $model, string $system, string $prompt, array $schema): array
     {
         try {
-            $response = $this->http($key, 150)->post(self::BASE.'/models/'.rawurlencode($model).':generateContent', [
+            $response = $this->http($key, 220)->post(self::BASE.'/models/'.rawurlencode($model).':generateContent', [
                 'systemInstruction' => ['parts' => [['text' => $system]]],
                 'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
                 'generationConfig' => ['responseMimeType' => 'application/json', 'responseJsonSchema' => $schema],

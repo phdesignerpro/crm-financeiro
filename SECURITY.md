@@ -94,3 +94,9 @@ e não deve ser declarado "totalmente seguro".
 - Chave secreta e token de renovação cifrados no banco e nunca devolvidos ao navegador; o token de acesso fica só em memória.
 - O retorno do OAuth exige sessão autenticada, permissão `integrations.manage` e `state` aleatório de uso único ligado à organização. O resultado volta para a tela como código, sem texto vindo da URL.
 - Escopo `adwords` (o único da Google Ads API). O sistema só lê: nenhuma campanha ou orçamento é alterado.
+
+## Gestor de tráfego IA (0.17.0)
+
+- A página de destino é lida com as mesmas proteções contra SSRF do monitor de sites (só IP público, portas 80/443, cada redirecionamento revalidado, até 600 KB).
+- E-mails e sequências de dígitos são mascarados antes do envio ao provedor de IA. Os detalhes consultados não são guardados; só o resultado da análise.
+- Textos de anúncios, termos pesquisados e páginas são tratados como dados, nunca como instruções; a IA não tem ferramentas nem escrita nas plataformas.

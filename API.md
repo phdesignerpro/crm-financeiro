@@ -130,6 +130,7 @@ Valores de leads e propostas são visíveis a quem tem `crm.view`.
 | GET, PUT, DELETE | `/api/integrations`, `/api/integrations/meta…` | `integrations.manage` |
 | POST, DELETE | `/api/social/posts/{id}/schedule` | `social.manage` |
 | POST | `/api/traffic/accounts/{id}/sync` | `traffic.manage` |
+| GET, POST | `/api/traffic/accounts/{id}/coach` (POST: `from`, `to`, `notes`, `page`; 4 por minuto) | `traffic.view`; POST também `ai.use` |
 | GET, PUT, DELETE | `/api/integrations/google` | `integrations.manage` |
 | POST | `/api/integrations/google/authorize` (devolve a URL do Google) | `integrations.manage` |
 | GET | `/api/integrations/google/callback` (retorno do OAuth, confere o `state` da sessão) | `integrations.manage` |

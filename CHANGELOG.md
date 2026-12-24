@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0 — Gestor de tráfego IA (aguardando homologação)
+
+- Tráfego → Gestor IA: diagnóstico por área, plano de ação explicado, termos para negativar, textos para testar e glossário. Lê na hora palavras-chave, índice de qualidade, termos pesquisados, anúncios, orçamento e conversões (Google), criativos, públicos e posicionamentos (Meta) e o HTML da página de destino. Só sugere; nada é alterado nas plataformas.
+- Usa o provedor, a chave e o limite mensal do Intelligence; cada análise envia bem mais dados que a semanal e custa mais. Ainda não testado com conta e chave reais.
+- Política de privacidade atualizada com os novos dados.
+- Com migração de banco (`ai_analyses`: conta e período).
+
 ## 0.16.2
 
 - Google Ads: vincular usa a mesma lista de contas exibida na tela, sem consultar o Google de novo; se a consulta falhar, mostra o motivo em vez de "conta não encontrada".

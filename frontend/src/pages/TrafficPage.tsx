@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleDollarSign, Eye, MousePointerClick, Trash2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
+import CampaignCoach from '../components/CampaignCoach'
 import CompareSelect, { NO_COMPARE, compareParams, type Compare, type Range } from '../components/CompareSelect'
 import Tabs from '../components/Tabs'
 import { Change, Funnel, Kpi, Performance, Share, type Point } from '../components/TrafficDashboard'
@@ -47,7 +48,7 @@ const TONES = {
   info: { label: 'Para saber', box: 'border-line bg-canvas' },
 }
 
-const TABS = ['Resultados', 'Relatório semanal', 'Importar', 'Otimizações', 'Contas'] as const
+const TABS = ['Resultados', 'Gestor IA', 'Relatório semanal', 'Importar', 'Otimizações', 'Contas'] as const
 
 export default function TrafficPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Resultados')
@@ -88,6 +89,7 @@ export default function TrafficPage() {
       </div>
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === 'Resultados' && (data.data.accounts.length === 0 ? <Empty>Comece cadastrando uma conta na aba "Contas" e importe um relatório.</Empty> : <Results client={client} account={account} draft={period} setDraft={setPeriod} compare={compare} setCompare={chooseCompare} />)}
+      {tab === 'Gestor IA' && (selected ? <CampaignCoach key={selected.id} account={selected} period={period} setPeriod={setPeriod} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
       {tab === 'Relatório semanal' && (client ? <Weekly key={client} client={client} dates={period} setDates={setPeriod} compare={compare} setCompare={chooseCompare} /> : <Empty>Escolha o cliente acima.</Empty>)}
       {tab === 'Importar' && (selected ? <Import key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
       {tab === 'Otimizações' && (selected ? <Notes key={selected.id} account={selected} /> : <Empty>Escolha a conta de anúncios acima.</Empty>)}
@@ -195,7 +197,7 @@ function Results({ client, account, draft, setDraft, compare, setCompare }: { cl
       )}
 
       {data.insights.length > 0 && (
-        <Card title="Análise do período" description="Calculada pelo sistema a partir destes números, sem IA. As referências são gerais e servem para chamar atenção." className="mt-4">
+        <Card title="Análise do período" description="Calculada pelo sistema a partir destes números, sem IA; para o diagnóstico detalhado, abra a aba Gestor IA. As referências são gerais e servem para chamar atenção." className="mt-4">
           <ul className="grid gap-3 md:grid-cols-2">
             {data.insights.map((i) => (
               <li key={i.title} className={`rounded-xl border p-3 text-sm ${TONES[i.tone].box}`}>

@@ -33,7 +33,7 @@ class AnthropicProvider implements AiProvider
         ];
 
         try {
-            $client = $this->client($key, 150);
+            $client = $this->client($key, 220);
             $message = in_array($model, self::FALLBACK, true)
                 ? $client->beta->messages->create(...$request, fallbacks: 'default', betas: ['server-side-fallback-2026-07-01'])
                 : $client->messages->create(...$request);

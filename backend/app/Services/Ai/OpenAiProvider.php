@@ -28,7 +28,7 @@ class OpenAiProvider implements AiProvider
     public function generate(string $key, string $model, string $system, string $prompt, array $schema): array
     {
         try {
-            $response = $this->http($key, 150)->post(self::BASE.'/chat/completions', [
+            $response = $this->http($key, 220)->post(self::BASE.'/chat/completions', [
                 'model' => $model,
                 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $prompt]],
                 'max_completion_tokens' => 16000,

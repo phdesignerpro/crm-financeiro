@@ -9,7 +9,7 @@
     <ul>
         <li><strong>Usuários da plataforma:</strong> nome, e-mail, senha (guardada somente como resumo criptográfico), sessões e registro das ações feitas no sistema.</li>
         <li><strong>Clientes e contatos da agência:</strong> dados cadastrais e comerciais, documentos, projetos, conteúdos e lançamentos informados pela equipe.</li>
-        <li><strong>Google Ads:</strong> identificação e nome das contas de anúncios, nomes de campanhas e resultados diários (investimento, impressões, cliques, conversões e valor das conversões).</li>
+        <li><strong>Google Ads:</strong> identificação e nome das contas de anúncios, nomes de campanhas e resultados diários (investimento, impressões, cliques, conversões e valor das conversões). Quando a equipe pede uma análise, são consultados também palavras-chave, termos pesquisados, textos dos anúncios, configurações das campanhas e ações de conversão.</li>
         <li><strong>Meta (Facebook, Instagram e Meta Ads):</strong> Páginas, perfis e contas de anúncios vinculados, resultados de campanhas e os conteúdos publicados pela plataforma.</li>
     </ul>
 
@@ -23,7 +23,7 @@
     <h2>Compartilhamento</h2>
     <ul>
         <li><strong>Cliente da agência:</strong> vê os resultados das próprias campanhas nos relatórios, PDFs e links que a equipe envia.</li>
-        <li><strong>Inteligência artificial, quando a equipe pede uma análise:</strong> nomes de campanhas, resultados, anotações de otimização, títulos de conteúdos e observações escritas pela equipe são enviados ao provedor configurado pela agência (Anthropic, OpenAI ou Google) somente para gerar aquele texto. Isso inclui resultados do Google Ads.</li>
+        <li><strong>Inteligência artificial, quando a equipe pede uma análise:</strong> nomes de campanhas, palavras-chave, termos pesquisados, textos e criativos de anúncios, configurações, resultados, o conteúdo público das páginas de destino, anotações de otimização, títulos de conteúdos e observações escritas pela equipe são enviados ao provedor configurado pela agência (Anthropic, OpenAI ou Google) somente para gerar aquele texto. Isso inclui resultados do Google Ads.</li>
         <li><strong>Infraestrutura:</strong> hospedagem na Hostinger.</li>
         <li><strong>Autoridades:</strong> quando houver obrigação legal.</li>
     </ul>

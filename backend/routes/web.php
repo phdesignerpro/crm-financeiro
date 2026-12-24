@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ClientContactController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ClientDocumentController;
 use App\Http\Controllers\Api\ClientServiceController;
+use App\Http\Controllers\Api\CoachController;
 use App\Http\Controllers\Api\CrmReportController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FinanceEntryController;
@@ -161,6 +162,8 @@ Route::prefix('api')->group(function () {
             Route::get('accounts/{account}/notes', 'notes');
             Route::post('accounts/{account}/notes', 'storeNote');
             Route::delete('notes/{note}', 'destroyNote');
+            Route::get('accounts/{account}/coach', [CoachController::class, 'show']);
+            Route::post('accounts/{account}/coach', [CoachController::class, 'store'])->middleware('throttle:4,1,coach');
             Route::post('accounts/{account}/sync', 'sync')->middleware('throttle:10,1,meta-sync');
             Route::get('report', 'report');
             Route::get('weekly', 'weekly');

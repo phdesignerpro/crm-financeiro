@@ -13,6 +13,32 @@ class SiteProbe
     /** @return array{status: ?int, ms: ?int, error: ?string, ssl_expires_on: ?string} */
     public function check(string $url): array
     {
+        return $this->request($url);
+    }
+
+    /**
+     * Lê o HTML de uma página (até 600 KB). Cada redirecionamento passa de novo pelas mesmas proteções.
+     *
+     * @return array{url: string, status: ?int, ms: ?int, error: ?string, body: string}
+     */
+    public function read(string $url): array
+    {
+        for ($hop = 0; $hop < 4; $hop++) {
+            $body = '';
+            $next = null;
+            $result = $this->request($url, $body, $next);
+            if (! $next) {
+                break;
+            }
+            $url = $next;
+        }
+
+        return ['url' => $url, 'status' => $result['status'], 'ms' => $result['ms'], 'error' => $result['error'], 'body' => $body];
+    }
+
+    private function request(string $url, ?string &$body = null, ?string &$next = null): array
+    {
+        $read = func_num_args() > 1;
         $parts = parse_url($url);
         $scheme = strtolower($parts['scheme'] ?? '');
         $host = $parts['host'] ?? '';
@@ -42,10 +68,19 @@ class SiteProbe
             CURLOPT_TIMEOUT => self::TIMEOUT,
             CURLOPT_CERTINFO => true,
             CURLOPT_USERAGENT => 'PHGrowthStudio-Monitor/1.0',
-            // Basta o status: aborta no primeiro pedaço do corpo.
-            CURLOPT_WRITEFUNCTION => fn () => 0,
+            // Só status: aborta no primeiro pedaço do corpo. Na leitura, para ao passar de 600 KB.
+            CURLOPT_ENCODING => '',
+            CURLOPT_WRITEFUNCTION => function ($curl, string $chunk) use ($read, &$body): int {
+                if (! $read || strlen((string) $body) > 600_000) {
+                    return 0;
+                }
+                $body .= $chunk;
+
+                return strlen($chunk);
+            },
         ]);
         curl_exec($curl);
+        $next = curl_getinfo($curl, CURLINFO_REDIRECT_URL) ?: null;
 
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $expires = null;

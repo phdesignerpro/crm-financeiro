@@ -10,7 +10,7 @@ class AiAnalysis extends Model
 {
     use BelongsToOrganization;
 
-    protected $fillable = ['report_id', 'user_id', 'provider', 'model', 'status', 'result', 'input_tokens', 'output_tokens', 'cost', 'error'];
+    protected $fillable = ['report_id', 'user_id', 'provider', 'model', 'status', 'result', 'input_tokens', 'output_tokens', 'cost', 'error', 'ad_account_id', 'period_from', 'period_to'];
 
     protected function casts(): array
     {

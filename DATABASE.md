@@ -79,3 +79,7 @@ Relações: `organizations` 1—N `roles`, `memberships`, `invitations`, `audit_
 
 - `google_settings` (uma por organização): client ID, chave secreta e token de renovação cifrados, frequência de atualização.
 - `ad_accounts.login_id`: conta administradora usada para acessar a conta de anúncios.
+
+## Gestor de tráfego IA (0.17.0)
+
+- `ai_analyses` ganhou `ad_account_id`, `period_from` e `period_to`.

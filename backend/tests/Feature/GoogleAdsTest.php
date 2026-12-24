@@ -125,6 +125,22 @@ class GoogleAdsTest extends TestCase
         $this->putJson('/api/integrations/google/account', ['client_id' => $client, 'external_id' => '9998887777', 'lead_event' => 'all'])->assertStatus(422)->assertSee('Falha passageira');
     }
 
+    public function test_gestor_ia_analisa_a_conta_e_guarda_o_resultado(): void
+    {
+        $client = $this->scenario();
+        $answer = ['resumo' => 'Conta estável.', 'diagnostico' => [], 'acoes' => [], 'negativar' => [], 'textos_sugeridos' => [], 'faltou' => [], 'glossario' => []];
+        $this->google(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => json_encode($answer)]]]]]])]);
+        $this->connect();
+        $this->putJson('/api/integrations/google/account', ['client_id' => $client, 'external_id' => '4445556666', 'lead_event' => 'all'])->assertNoContent();
+        $id = AdAccount::sole()->id;
+        $this->putJson('/api/ai/settings', ['provider' => 'gemini', 'api_key' => 'chave-de-teste-123456789', 'model' => 'gemini-teste', 'monthly_limit' => 5])->assertSuccessful();
+
+        $this->postJson("/api/traffic/accounts/{$id}/coach", ['from' => '2026-12-01', 'to' => '2026-12-07', 'notes' => 'Fale com maria@exemplo.com'])
+            ->assertSuccessful()->assertJsonPath('result.resumo', 'Conta estável.')->assertJsonPath('from', '2026-12-01');
+        $this->getJson("/api/traffic/accounts/{$id}/coach")->assertOk()->assertJsonCount(1, 'analyses');
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'generativelanguage') && str_contains($r->body(), 'termos_pesquisados'));
+    }
+
     public function test_projeto_sem_acesso_explica_o_que_fazer(): void
     {
         $client = $this->scenario();
