@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../lib/api'
 import HeaderTools from './HeaderTools'
+import Logo, { Wordmark } from './Logo'
 import QuickSearch from './QuickSearch'
 import { Loading } from './ui'
 import { useResetSession, useSession } from '../lib/session'
@@ -72,11 +73,8 @@ export default function AppLayout() {
 
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-graphite text-zinc-300 transition-transform lg:visible lg:translate-x-0 ${open ? 'translate-x-0' : 'invisible -translate-x-full'}`}>
         <div className="flex items-center gap-3 px-5 pb-4 pt-5">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-sm font-extrabold text-white">PH</span>
-          <div>
-            <p className="text-xl font-extrabold leading-none tracking-tight text-white">studio</p>
-            <p className="mt-1 text-[10px] uppercase tracking-widest text-zinc-500">Agency management</p>
-          </div>
+          <Logo onDark />
+          <p className="text-lg font-extrabold leading-none tracking-tight text-white"><Wordmark /></p>
           <button type="button" className="ml-auto lg:hidden" onClick={() => setOpen(false)} aria-label="Fechar menu"><X size={18} /></button>
         </div>
 
@@ -99,7 +97,7 @@ export default function AppLayout() {
             <div key={group.title} className="mt-3 space-y-0.5">
               <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">{group.title}</p>
               {group.links.map(({ to, label, icon: Icon }) => (
-                <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${item} ${isActive ? 'bg-brand/25 text-white' : 'text-zinc-400 hover:bg-white/5 hover:text-white'}`}>
+                <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${item} ${isActive ? 'bg-brand text-white' : 'text-zinc-400 hover:bg-white/5 hover:text-white'}`}>
                   <Icon size={17} />{label}
                   {to === '/tarefas' && !!myTasks.data?.total && <span className="ml-auto rounded-md bg-white/10 px-1.5 text-xs">{myTasks.data.total}</span>}
                 </NavLink>

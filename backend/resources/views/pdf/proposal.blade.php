@@ -1,6 +1,6 @@
 @php
     $money = fn ($value) => 'R$ '.number_format((float) $value, 2, ',', '.');
-    $color = preg_match('/^#[0-9a-fA-F]{6}$/', $organization->primary_color) ? $organization->primary_color : '#7c3aed';
+    $color = preg_match('/^#[0-9a-fA-F]{6}$/', $organization->primary_color) ? $organization->primary_color : '#d5020a';
 @endphp
 <!doctype html>
 <html lang="pt-BR">

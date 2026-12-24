@@ -2,7 +2,7 @@
     $money = fn ($v) => $v === null ? '—' : 'R$ '.number_format((float) $v, 2, ',', '.');
     $num = fn ($v) => $v === null ? '—' : rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
     $day = fn ($v) => \Carbon\CarbonImmutable::parse($v)->format('d/m/Y');
-    $color = preg_match('/^#[0-9a-fA-F]{6}$/', $organization->primary_color) ? $organization->primary_color : '#7c3aed';
+    $color = preg_match('/^#[0-9a-fA-F]{6}$/', $organization->primary_color) ? $organization->primary_color : '#d5020a';
     $platforms = ['meta' => 'Meta Ads', 'google' => 'Google Ads'];
 @endphp
 <!doctype html>

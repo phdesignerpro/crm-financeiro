@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Moon, Sun } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import Logo, { Wordmark } from '../components/Logo'
 import { Alert, Button, Field, Loading, useSubmit } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import { useResetSession } from '../lib/session'
@@ -12,7 +13,7 @@ function AuthShell({ title, description, children }: { title: string; descriptio
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="hidden flex-col justify-between bg-graphite p-12 text-white lg:flex">
-        <p className="flex items-center gap-3 font-semibold"><span className="grid h-10 w-10 place-items-center rounded-lg bg-brand text-sm font-bold">PH</span>PH Growth Studio</p>
+        <p className="flex items-center gap-3 text-xl font-extrabold tracking-tight"><Logo onDark className="h-14" /><span><Wordmark /></span></p>
         <p className="max-w-md text-3xl font-semibold leading-snug">A operação da sua agência em um só lugar.</p>
         <p className="text-sm text-zinc-400">PH Growth</p>
       </div>
@@ -21,7 +22,7 @@ function AuthShell({ title, description, children }: { title: string; descriptio
           {dark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
         <div className="w-full max-w-sm">
-          <span className="mb-6 grid h-10 w-10 place-items-center rounded-lg bg-brand text-sm font-bold text-white lg:hidden">PH</span>
+          <div className="mb-6 lg:hidden"><Logo className="h-14" /></div>
           <h1 className="text-2xl font-semibold">{title}</h1>
           {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           <div className="mt-6 space-y-4">{children}</div>

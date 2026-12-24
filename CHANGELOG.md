@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 — Identidade PH Growth
+
+- Logo da PH Growth no menu, nas telas de acesso e no ícone da aba; menu preto, destaques em vermelho e modo escuro neutro.
+- A cor padrão passa a ser o vermelho da marca. Quem escolheu outra cor em Organização mantém a sua.
+- Com migração de banco.
+
 ## 0.19.0 — Pastas do cliente
 
 - Cliente → Arquivos (antes "Documentos"): atalhos para as pastas do Google Drive (pasta do cliente, materiais, documentos, calendário editorial, conteúdos, relatórios e outras). Só o link é guardado; o acesso continua controlado pelo Drive.
